@@ -88,5 +88,10 @@ create policy "contas: apagar as minhas" on public.contas
 
 -- GRANT: dá ao papel "authenticated" (quem fez login) a permissão de usar a tabela.
 -- Seu projeto não dá essa permissão sozinho (opção desligada ao criar), então é aqui.
--- Sem grant para "anon" (quem não fez login): para ele a tabela nem existe.
 grant select, insert, update, delete on public.contas to authenticated;
+
+-- REVOKE: tira permissões. O Supabase ainda entrega sozinho TRUNCATE (esvaziar a tabela),
+-- REFERENCES e TRIGGER a todo mundo. O app não usa nenhuma delas, então ficam só as 4 acima
+-- para quem fez login, e nada para "anon" (quem não fez login): para ele a tabela nem existe.
+revoke all on public.contas from anon;
+revoke truncate, references, trigger on public.contas from authenticated;

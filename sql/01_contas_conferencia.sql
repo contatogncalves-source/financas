@@ -14,11 +14,12 @@ with itens as (
   select 2, 'políticas', '4',
          (select count(*)::text from pg_policies where schemaname = 'public' and tablename = 'contas')
   union all
-  -- 3) Permissões de quem fez login (deve ser SELECT, INSERT, UPDATE, DELETE).
-  select 3, 'permissões authenticated', '4',
-         (select count(*)::text from information_schema.role_table_grants
-           where table_schema = 'public' and table_name = 'contas' and grantee = 'authenticated'
-             and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE'))
+  -- 3) Permissões de quem fez login: exatamente SELECT, INSERT, UPDATE e DELETE, nada além.
+  -- string_agg junta os nomes num texto só, em ordem alfabética.
+  select 3, 'permissões authenticated', 'DELETE, INSERT, SELECT, UPDATE',
+         (select string_agg(privilege_type, ', ' order by privilege_type)
+            from information_schema.role_table_grants
+           where table_schema = 'public' and table_name = 'contas' and grantee = 'authenticated')
   union all
   -- 4) Permissões de quem NÃO fez login (deve ser nenhuma).
   select 4, 'permissões anon', '0',
