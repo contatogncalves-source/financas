@@ -141,6 +141,10 @@ window.addEventListener('hashchange', () => {
   if (usuario) mostrarTela(telaDaRota(location.hash));
 });
 
+// Registra o service worker (sw.js), que deixa o app instalável e abrindo sem internet.
+// "in navigator" confere se o navegador sabe fazer isso antes de tentar.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
 if (banco) {
   // O Supabase avisa já na abertura se há sessão guardada, e depois a cada entrada/saída.
   aoMudarSessao(aplicarSessao);

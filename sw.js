@@ -1,0 +1,68 @@
+// sw.js — "service worker": um ajudante que o navegador roda por trás do app.
+//
+// Por que fica na raiz e não em javascript/: um service worker só controla a pasta
+// onde está e as de dentro. Na raiz, ele cuida do app inteiro.
+//
+// O que ele faz aqui: guarda uma cópia da casca do app (HTML, CSS, JS, ícones).
+// - Com internet: sempre busca a versão nova na rede e atualiza a cópia ("rede primeiro").
+//   Assim, o que for publicado aparece no celular na próxima abertura.
+// - Sem internet: usa a cópia, e o app ainda abre em vez de mostrar o dinossauro do Chrome.
+// Os dados (Supabase) NÃO passam por aqui: vão sempre direto à rede.
+// A biblioteca do Supabase (da CDN) também é guardada: sem ela, o app nem abriria offline.
+
+// Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
+const VERSAO = 'v1';
+const CACHE = `financas-${VERSAO}`;
+// Mesmo endereço do <script> no index.html (versão fixa, nunca muda de conteúdo).
+const BIBLIOTECA_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+
+const CASCA = [
+  './',
+  'index.html',
+  'css/estilo.css',
+  'javascript/app.js',
+  'javascript/config.js',
+  'javascript/login.js',
+  'javascript/mensagens.js',
+  'javascript/rotas.js',
+  'javascript/supabase.js',
+  'manifest.webmanifest',
+  'icones/icone-192.png',
+  'icones/icone-512.png',
+  BIBLIOTECA_SUPABASE,
+];
+
+// "install": roda uma vez quando o navegador encontra este arquivo (ou uma versão nova dele).
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CASCA)));
+  self.skipWaiting(); // ativa já, sem esperar fechar todas as abas
+});
+
+// "activate": apaga as cópias de versões antigas.
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(
+    caches.keys()
+      .then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// "fetch": roda a cada arquivo que o app pede.
+self.addEventListener('fetch', (evento) => {
+  const pedido = evento.request;
+  // Só leitura (GET) de arquivos do próprio site ou da biblioteca. O resto segue normal, sem cache.
+  const doSite = new URL(pedido.url).origin === self.location.origin;
+  if (pedido.method !== 'GET' || !(doSite || pedido.url === BIBLIOTECA_SUPABASE)) return;
+
+  evento.respondWith(
+    fetch(pedido)
+      .then((resposta) => {
+        // Rede respondeu: guarda uma cópia atualizada e entrega a resposta.
+        const copia = resposta.clone();
+        if (resposta.ok) caches.open(CACHE).then((cache) => cache.put(pedido, copia));
+        return resposta;
+      })
+      // Sem rede: usa a cópia. "ignoreSearch" ignora o que vem depois do "?" na URL.
+      .catch(() => caches.match(pedido, { ignoreSearch: true })),
+  );
+});
