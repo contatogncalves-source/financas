@@ -24,7 +24,7 @@
   --foco: rgba(59, 130, 246, 0.5);
   --fonte-titulo: 'Bricolage Grotesque', system-ui, sans-serif;
   --fonte-texto: 'Inter', system-ui, sans-serif;
-  --altura-barra: 72px;
+  --altura-barra: 64px;
 }
 
 /* 2) Base */
@@ -34,7 +34,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--texto);
-  font: 400 16px/1.5 var(--fonte-texto);
+  font: 400 15px/1.5 var(--fonte-texto);
   -webkit-tap-highlight-color: transparent; /* tira o "flash" azul ao tocar no Android */
 }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -47,8 +47,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   color: var(--tinta);
   line-height: 1.0;
   letter-spacing: -0.03em; /* letras mais juntas, como pede o DESIGN.md */
-  font-size: 40px;
-  margin: 0 0 20px;
+  font-size: 32px;
+  margin: 0 0 16px;
 }
 
 /* 3) Casca e cabeçalho */
@@ -60,7 +60,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .ola { font-size: 14px; color: var(--apagado); }
 
 #tela {
-  padding: 24px 20px calc(var(--altura-barra) + 32px); /* espaço embaixo para a barra não cobrir o conteúdo */
+  padding: 20px 16px calc(var(--altura-barra) + 28px); /* espaço embaixo para a barra não cobrir o conteúdo */
   max-width: 720px;
   margin: 0 auto;
 }
@@ -79,7 +79,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   color: var(--apagado); text-decoration: none;
   font: 600 11px var(--fonte-texto);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  min-width: 72px; min-height: 48px; justify-content: center;
+  min-width: 64px; min-height: 44px; justify-content: center;
 }
 #navegacao a svg { width: 40px; height: 28px; padding: 2px 8px; }
 #navegacao a[aria-current="page"] { color: var(--tinta); }
@@ -87,7 +87,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 
 /* Botão do meio, em destaque (escuro, "saltado" para cima da barra) */
 #botao-menu {
-  width: 60px; height: 60px; margin-top: -26px;
+  width: 52px; height: 52px; margin-top: -22px;
   border: 0; border-radius: 9999px; cursor: pointer;
   background: var(--tinta); color: var(--canvas);
   display: grid; place-items: center;
@@ -112,7 +112,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 #popup-areas.aberto { opacity: 1; transform: none; pointer-events: auto; visibility: visible; }
 #popup-areas a {
   flex-direction: row; justify-content: flex-start; gap: 8px;
-  min-width: 0; min-height: 48px; padding: 8px 10px;
+  min-width: 0; min-height: 44px; padding: 8px 10px;
   background: var(--osso); border-radius: 10px;
   color: var(--tinta); font-size: 13px; line-height: 1.2;
 }
@@ -137,7 +137,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   }
   .marca i { width: 22px; height: 22px; border-radius: 9999px; background: var(--laranja); }
   #tela { padding: 24px 32px 48px; }
-  .titulo-grande { font-size: 48px; margin-bottom: 24px; }
+  .titulo-grande { font-size: 40px; margin-bottom: 20px; }
 
   #navegacao {
     top: 0; bottom: 0; right: auto; width: 232px; height: auto;
@@ -167,19 +167,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 /* 6) Tela de login */
 .login { max-width: 400px; margin: 0 auto; padding: calc(72px + env(safe-area-inset-top)) 24px 32px; }
 .login-marca { width: 44px; height: 44px; border-radius: 9999px; background: var(--laranja); margin-bottom: 32px; }
-.login-titulo { font-size: 48px; margin: 0; }
+.login-titulo { font-size: 40px; margin: 0; }
 .login-sub { color: var(--apagado); margin: 12px 0 40px; }
 .login-erro { color: var(--tinta); font-size: 14px; background: var(--osso); border-radius: 10px; padding: 12px 16px; margin: 0 0 20px; }
 label { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
 input {
-  width: 100%; min-height: 48px; margin-bottom: 20px; padding: 12px 20px;
+  width: 100%; min-height: 44px; margin-bottom: 16px; padding: 10px 18px;
   font: 400 16px var(--fonte-texto); /* 16px: abaixo disso o celular dá zoom ao tocar no campo */
   color: var(--tinta); background: var(--cartao);
   border: 1px solid var(--linha); border-radius: 9999px;
 }
 .botao-principal {
-  width: 100%; min-height: 52px; margin-top: 8px; padding: 14px;
-  font: 600 16px var(--fonte-texto); color: #fff;
+  width: 100%; min-height: 46px; margin-top: 8px; padding: 12px;
+  font: 600 15px var(--fonte-texto); color: #fff;
   background: var(--laranja); border: 0; border-radius: 9999px; cursor: pointer;
 }
 .botao-principal:active { background: var(--laranja-forte); }
@@ -187,7 +187,7 @@ input {
 
 /* 7) Peças de conteúdo */
 .botao-secundario {
-  min-height: 48px; padding: 12px 24px; cursor: pointer;
+  min-height: 44px; padding: 10px 20px; cursor: pointer;
   font: 600 14px var(--fonte-texto); color: var(--tinta);
   background: transparent; border: 1px solid var(--linha); border-radius: 9999px;
 }
@@ -195,29 +195,29 @@ input {
 .ficha small { display: block; color: var(--apagado); font-size: 14px; }
 .ficha span { color: var(--tinta); overflow-wrap: anywhere; /* e-mail longo quebra em vez de vazar */ }
 .em-breve { background: var(--osso); border-radius: 10px; padding: 20px; }
-.em-breve strong { display: block; font: 700 20px var(--fonte-titulo); color: var(--tinta); margin-bottom: 4px; }
+.em-breve strong { display: block; font: 700 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 4px; }
 
 /* 8) Contas e cartões (mockup da etapa 2) */
 .topo-area { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-.topo-area .titulo-grande { margin: 0; font-size: 34px; }
-.botao-novo { width: auto; flex: none; white-space: nowrap; min-height: 44px; margin: 0; padding: 10px 18px; font-size: 15px; }
-h2.secao { font: 700 18px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.01em; margin: 24px 0 10px; }
+.topo-area .titulo-grande { margin: 0; font-size: 28px; }
+.botao-novo { width: auto; flex: none; white-space: nowrap; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 14px; }
+h2.secao { font: 700 16px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.01em; margin: 24px 0 10px; }
 h2.secao:first-child { margin-top: 0; }
 .item {
   display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
   background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px;
-  padding: 14px 16px; margin-bottom: 8px; cursor: pointer; font: inherit; color: inherit;
+  padding: 11px 14px; margin-bottom: 6px; cursor: pointer; font: inherit; color: inherit;
 }
 .item:hover { border-color: rgba(32, 32, 32, 0.3); }
-.item .sigla { flex: none; width: 36px; height: 36px; border-radius: 9999px; background: var(--osso); color: var(--tinta); font: 700 14px var(--fonte-titulo); display: grid; place-items: center; }
+.item .sigla { flex: none; width: 32px; height: 32px; border-radius: 9999px; background: var(--osso); color: var(--tinta); font: 700 14px var(--fonte-titulo); display: grid; place-items: center; }
 .item .info { flex: 1; min-width: 0; display: block; }
 .item .topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .item .nome { min-width: 0; color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
 .item .valor { flex: none; color: var(--tinta); font-weight: 600; white-space: nowrap; }
 .item .valor small { margin-left: 4px; color: var(--apagado); font-weight: 400; font-size: 12px; }
-.item .det { display: block; color: var(--apagado); font-size: 13px; line-height: 1.4; }
+.item .det { display: block; color: var(--apagado); font-size: 12px; line-height: 1.4; }
 .vazio { text-align: center; background: var(--osso); border-radius: 10px; padding: 32px 20px; }
-.vazio strong { display: block; font: 700 20px var(--fonte-titulo); color: var(--tinta); margin-bottom: 6px; }
+.vazio strong { display: block; font: 700 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 6px; }
 .vazio p { margin: 0 0 16px; }
 
 /* Formulário em <dialog>: painel no centro (computador) ou folha que sobe de baixo (celular) */
@@ -231,7 +231,7 @@ dialog.folha {
 .folha form { padding: 24px; }
 dialog.folha::backdrop { background: rgba(32, 32, 32, 0.28); } /* o fundo escuro atrás */
 .folha .alca { display: none; }
-.folha h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
+.folha h3 { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
 @media (max-width: 899px) {
   dialog.folha {
     width: 100%; max-width: 100%; margin: auto 0 0; /* encosta embaixo */
@@ -245,9 +245,9 @@ dialog.folha::backdrop { background: rgba(32, 32, 32, 0.28); } /* o fundo escuro
 .segmento button[aria-pressed="true"] { background: var(--cartao); color: var(--tinta); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
 .linha2 { display: flex; gap: 10px; }
 .linha2 > div { flex: 1; min-width: 0; }
-.folha input, .folha select { margin-bottom: 16px; }
+.folha input, .folha select { margin-bottom: 12px; }
 select {
-  width: 100%; min-height: 48px; padding: 12px 20px; font: 400 16px var(--fonte-texto); color: var(--tinta);
+  width: 100%; min-height: 44px; padding: 10px 18px; font: 400 16px var(--fonte-texto); color: var(--tinta);
   background: var(--cartao); border: 1px solid var(--linha); border-radius: 9999px;
 }
 [aria-invalid="true"] { border-color: var(--tinta); border-width: 1.5px; }
