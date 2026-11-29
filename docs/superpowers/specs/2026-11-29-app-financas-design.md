@@ -206,6 +206,8 @@ Cada etapa termina com teste do Gustavo no celular e no PC antes da próxima.
 - Venda ou resgate de investimento devolve o dinheiro para a conta escolhida (6.5).
 - A categoria da meta é o tipo dela (Viagem etc.). A forma de transação é a conta ou o cartão debitado (6.4).
 - A retirada de uma meta volta para a última conta ou cartão usado num aporte (6.4).
+- Excluir uma conta ou cartão que tem transações é **bloqueado** com uma mensagem que diz quantas
+  transações existem. Nada é apagado junto (decisão de 2026-11-29, etapa 3).
 
 ## 11. Fica a critério de quem constrói
 
