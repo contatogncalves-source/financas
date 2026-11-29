@@ -25,10 +25,11 @@
   .dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; text-transform: none; }
   .dia:first-of-type { margin-top: 0; }
   .entrada { color: var(--verde) !important; }
-  /* selo do cartão/conta na ponta da sigla: escuro = cartão de crédito, claro = conta corrente */
+  /* selo do cartão/conta na ponta da sigla: na cor do banco; redondo = cartão de crédito, quadrado = conta corrente */
   .sigla { position: relative; margin-right: 4px; }
-  .selo { position: absolute; right: -8px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9999px; background: var(--tinta); color: var(--canvas); font: 700 7.5px/16px var(--fonte-texto); text-align: center; box-shadow: 0 0 0 2px var(--cartao); letter-spacing: 0; }
-  .selo.conta { background: var(--cartao); color: var(--tinta); box-shadow: 0 0 0 1px var(--linha), 0 0 0 3px var(--cartao); }
+  .selo { position: absolute; right: -8px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9999px; background: var(--banco, var(--tinta)); color: var(--banco-texto, var(--canvas)); font: 700 7.5px/16px var(--fonte-texto); text-align: center; box-shadow: 0 0 0 2px var(--cartao); letter-spacing: 0; }
+  /* conta corrente: o mesmo selo, mas quadrado (cartão de crédito é redondo) */
+  .selo.conta { border-radius: 4px; }
   .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
   .folha-m { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
   .folha-m .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
@@ -40,13 +41,13 @@
 <body>
 <template id="itens">
   <p class="dia">Hoje</p>
-  <div class="item"><span class="sigla">ME<span class="selo" title="Nubank roxinho">NU</span></span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
-  <div class="item"><span class="sigla">SA<span class="selo conta" title="Conta Itaú">IT</span></span><span class="info"><span class="topo"><span class="nome">Salário novembro</span><span class="valor entrada">+ R$ 5.200,00</span></span><span class="det">Salário · Conta Itaú · 08:02</span></span></div>
+  <div class="item"><span class="sigla">ME<span class="selo" title="Nubank roxinho" style="--banco:#820AD1;--banco-texto:#fff">NU</span></span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
+  <div class="item"><span class="sigla">SA<span class="selo conta" title="Conta Itaú" style="--banco:#EC7000;--banco-texto:#fff">IT</span></span><span class="info"><span class="topo"><span class="nome">Salário novembro</span><span class="valor entrada">+ R$ 5.200,00</span></span><span class="det">Salário · Conta Itaú · 08:02</span></span></div>
   <p class="dia">Ontem</p>
-  <div class="item"><span class="sigla">RE<span class="selo" title="Itaú Platinum">IT</span></span><span class="info"><span class="topo"><span class="nome">Pizza com a família</span><span class="valor">− R$ 89,90</span></span><span class="det">Restaurante · Itaú Platinum · 21:47</span></span></div>
-  <div class="item"><span class="sigla">TR<span class="selo" title="Nubank roxinho">NU</span></span><span class="info"><span class="topo"><span class="nome">Uber para o trabalho</span><span class="valor">− R$ 23,40</span></span><span class="det">Transporte · Nubank roxinho · 07:55</span></span></div>
+  <div class="item"><span class="sigla">RE<span class="selo" title="Itaú Platinum" style="--banco:#EC7000;--banco-texto:#fff">IT</span></span><span class="info"><span class="topo"><span class="nome">Pizza com a família</span><span class="valor">− R$ 89,90</span></span><span class="det">Restaurante · Itaú Platinum · 21:47</span></span></div>
+  <div class="item"><span class="sigla">TR<span class="selo" title="Nubank roxinho" style="--banco:#820AD1;--banco-texto:#fff">NU</span></span><span class="info"><span class="topo"><span class="nome">Uber para o trabalho</span><span class="valor">− R$ 23,40</span></span><span class="det">Transporte · Nubank roxinho · 07:55</span></span></div>
   <p class="dia">Sex, 27 nov</p>
-  <div class="item"><span class="sigla">SA<span class="selo conta" title="Conta Itaú">IT</span></span><span class="info"><span class="topo"><span class="nome">Farmácia</span><span class="valor">− R$ 61,30</span></span><span class="det">Saúde · Conta Itaú · 18:10</span></span></div>
+  <div class="item"><span class="sigla">SA<span class="selo conta" title="Conta Itaú" style="--banco:#EC7000;--banco-texto:#fff">IT</span></span><span class="info"><span class="topo"><span class="nome">Farmácia</span><span class="valor">− R$ 61,30</span></span><span class="det">Saúde · Conta Itaú · 18:10</span></span></div>
 </template>
 <template id="topo">
   <div class="topo-area"><h1 class="titulo-grande">Transações</h1><button class="botao-principal botao-novo">+ Nova</button></div>
@@ -70,7 +71,7 @@
       <button class="botao-secundario" style="min-height:40px;padding:8px 16px">Limpar filtros</button>
     </div>
     <p class="dia">Hoje</p>
-    <div class="item"><span class="sigla">ME<span class="selo" title="Nubank roxinho">NU</span></span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
+    <div class="item"><span class="sigla">ME<span class="selo" title="Nubank roxinho" style="--banco:#820AD1;--banco-texto:#fff">NU</span></span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
   </div></div></div>
 
   <div><p class="rotulo">Celular · estados vazios</p><div class="cel"><div class="miolo">
