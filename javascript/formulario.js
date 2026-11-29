@@ -6,6 +6,7 @@
 
 import { formatarReais } from './dinheiro.js';
 import { mensagemDeErro } from './mensagens.js';
+import { logoDoBanco } from './bancos.js';
 
 const SEM_CONEXAO = mensagemDeErro({ message: 'Failed to fetch' });
 
@@ -15,6 +16,22 @@ export function elemento(etiqueta, classe, texto) {
   if (classe) el.className = classe;
   if (texto !== undefined) el.textContent = texto;
   return el;
+}
+
+// Selo redondo com a logo do banco da conta (ou as iniciais do banco, se não tivermos a logo).
+export function seloDaConta(conta) {
+  const selo = elemento('span', 'selo');
+  selo.title = conta.descricao;
+  const logo = logoDoBanco(conta.banco);
+  if (logo) {
+    const img = elemento('img');
+    img.src = logo;
+    img.alt = '';
+    selo.append(img);
+  } else {
+    selo.textContent = conta.banco.slice(0, 2).toUpperCase();
+  }
+  return selo;
 }
 
 // HTML de um campo com rótulo. "sufixo" diferencia campos de mesmo nome em grupos diferentes.
@@ -30,8 +47,11 @@ export function centavosParaCampo(centavos) {
   return centavos < 0 ? `-${texto}` : texto;
 }
 
-// Falta de internet tem frase própria; o resto usa a frase da ação (salvar, excluir, carregar).
+// Falta de internet tem frase própria; regras do banco (raise exception) mostram a frase delas;
+// o resto usa a frase da ação (salvar, excluir, carregar).
 export function mensagemErro(error, padrao) {
+  // P0001 = erro de um "raise exception" do nosso SQL: a frase já foi escrita para o Gustavo ler.
+  if (error?.code === 'P0001') return error.message;
   return mensagemDeErro(error) === SEM_CONEXAO ? SEM_CONEXAO : padrao;
 }
 

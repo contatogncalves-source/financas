@@ -4,15 +4,17 @@
 // conta, categoria, tipo). Os limites de data são montados no fuso de São Paulo (datas.js),
 // para uma compra às 23:30 do dia 30 não cair no dia seguinte.
 // O formulário reaproveita as peças de formulario.js, as mesmas da tela de contas.
+// Etapa 4: a lista lê da visão "lancamentos" (sql/03_faturas.sql), que abre cada compra parcelada
+// em uma parcela por mês ("Notebook 2/7"). Tocar numa parcela abre a compra toda.
 
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { validarTransacao, CATEGORIAS_PADRAO, qualVazio } from './transacoes-regras.js';
 import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './datas.js';
-import { logoDoBanco } from './bancos.js';
+import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
-  mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
+  mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento, seloDaConta,
 } from './formulario.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
@@ -37,17 +39,19 @@ export async function desenharTransacoes(tela) {
   const botaoNova = tela.querySelector('.botao-novo');
   botaoNova.addEventListener('click', () => abrirFormulario(null));
 
-  // Promise.all = faz as duas buscas ao mesmo tempo e espera as duas.
+  // Promise.all = faz as buscas ao mesmo tempo e espera todas. As assinaturas são cobradas
+  // junto, para as cobranças de hoje já aparecerem na lista.
   const [respContas, respCategorias] = await Promise.all([
     banco.from('contas').select('id, descricao, banco, tipo').order('criado_em'),
-    banco.from('transacoes').select('categoria'),
+    banco.from('categorias_usadas').select('categoria'),
+    cobrarAssinaturas(),
   ]);
   const erro = respContas.error || respCategorias.error;
   if (erro) return mostrarFalhaNaLista(erro, () => desenharTransacoes(tela));
 
   contas = respContas.data;
-  // new Set = conjunto sem repetidos (como set() no Python); ... espalha os itens numa lista.
-  categorias = [...new Set([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria)])];
+  categorias = [];
+  juntarCategorias([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria)]);
 
   if (contas.length === 0) {
     botaoNova.hidden = true;
@@ -59,6 +63,13 @@ export async function desenharTransacoes(tela) {
   }
   desenharFiltros(tela.querySelector('.filtros'));
   await carregar();
+}
+
+// Junta categorias sem repetir, ignorando maiúsculas: "mercado" não entra se "Mercado" já está.
+function juntarCategorias(novas) {
+  for (const cat of novas) {
+    if (!categorias.some((c) => c.toLowerCase() === cat.toLowerCase())) categorias.push(cat);
+  }
 }
 
 // --- Filtros ---
@@ -76,7 +87,8 @@ function desenharFiltros(area) {
       </select>
       <input type="date" class="filtro-dia" aria-label="Dia específico">
       <button type="button" class="botao-secundario limpar-filtros">Limpar filtros</button>
-    </div>`;
+    </div>
+    <button type="button" class="chip leve botao-assinaturas">Assinaturas</button>`;
   for (const c of contas) area.querySelector('.filtro-conta').append(new Option(c.descricao, c.id));
   for (const cat of categorias) area.querySelector('.filtro-categoria').append(new Option(cat, cat));
 
@@ -112,6 +124,7 @@ function desenharFiltros(area) {
     botao.setAttribute('aria-expanded', String(aberto));
   });
   area.querySelector('.limpar-filtros').addEventListener('click', () => { limparFiltros(); atualizar(); carregar(); });
+  area.querySelector('.botao-assinaturas').addEventListener('click', () => abrirAssinaturas(contas, carregar));
   atualizar();
 }
 
@@ -126,7 +139,8 @@ async function carregar() {
   areaLista.textContent = 'Carregando…';
   const { inicio, fim } = filtro.dia ? intervaloDoDia(filtro.dia) : intervaloDoMes(filtro.mes);
   // gte = "maior ou igual", lt = "menor que": do início (incluso) até o fim (fora).
-  let consulta = banco.from('transacoes').select('*')
+  // "lancamentos" = uma linha por parcela (compra à vista = uma linha só)
+  let consulta = banco.from('lancamentos').select('*')
     .gte('data_hora', inicio).lt('data_hora', fim)
     .order('data_hora', { ascending: false });
   for (const nome of ['conta_id', 'categoria', 'tipo']) {
@@ -193,33 +207,31 @@ function itemDaLista(t, conta, hora) {
   item.type = 'button';
 
   const sigla = elemento('span', 'sigla', t.categoria.slice(0, 2).toUpperCase());
-  // Selo no canto: a logo do banco da conta/cartão usado (ou as iniciais, se não houver logo).
-  const selo = elemento('span', 'selo');
-  if (conta) {
-    selo.title = conta.descricao;
-    const logo = logoDoBanco(conta.banco);
-    if (logo) {
-      const img = elemento('img');
-      img.src = logo;
-      img.alt = '';
-      selo.append(img);
-    } else {
-      selo.textContent = conta.banco.slice(0, 2).toUpperCase();
-    }
-    sigla.append(selo);
-  }
+  // Selo no canto: a logo do banco da conta/cartão usado.
+  if (conta) sigla.append(seloDaConta(conta));
   item.append(sigla);
 
   const info = elemento('span', 'info');
   const topo = elemento('span', 'topo');
-  topo.append(elemento('span', 'nome', t.titulo));
+  const nome = elemento('span', 'nome', t.titulo);
+  // Etiquetas: "2/7" numa parcela, "Assinatura" numa cobrança de assinatura.
+  if (t.parcelas > 1) nome.append(elemento('span', 'etiqueta', `${t.parcela}/${t.parcelas}`));
+  if (t.assinatura_id) nome.append(elemento('span', 'etiqueta', 'Assinatura'));
+  topo.append(nome);
   const entrada = t.tipo === 'entrada';
   topo.append(elemento('span', entrada ? 'valor entrada' : 'valor', `${entrada ? '+' : '−'} ${formatarReais(t.valor)}`));
   info.append(topo, elemento('span', 'det', `${t.categoria} · ${conta ? conta.descricao : '?'} · ${hora}`));
   item.append(info);
 
-  item.addEventListener('click', () => abrirFormulario(t));
+  item.addEventListener('click', () => abrirCompra(t));
   return item;
+}
+
+// A lista mostra parcelas; para editar, buscamos a compra inteira (valor total, data da compra).
+async function abrirCompra(lancamento) {
+  const { data, error } = await banco.from('transacoes').select('*').eq('id', lancamento.id).single();
+  if (error) return mostrarFalhaNaLista(error, carregar);
+  abrirFormulario(data, lancamento.parcela);
 }
 
 function estadoVazio(titulo, texto, rotuloBotao, acao) {
@@ -244,7 +256,8 @@ function mostrarFalhaNaLista(error, tentarDeNovo) {
 
 // --- Formulário ---
 
-function abrirFormulario(transacao) {
+// parcela: qual parcela foi tocada na lista (só para o aviso "Parcela 2 de 7").
+function abrirFormulario(transacao, parcela = 1) {
   if (!dialogo) criarDialogo();
   emEdicao = transacao;
   const form = dialogo.querySelector('form');
@@ -252,6 +265,14 @@ function abrirFormulario(transacao) {
   limparErros(dialogo);
   dialogo.querySelector('h3').textContent = transacao ? 'Editar' : 'Nova';
   dialogo.querySelector('.excluir').hidden = !transacao;
+
+  // Aviso no topo: editar uma parcelada muda a compra toda; uma cobrança de assinatura, só ela.
+  const aviso = dialogo.querySelector('.aviso');
+  aviso.hidden = !(transacao && (transacao.parcelas > 1 || transacao.assinatura_id));
+  if (transacao?.parcelas > 1) aviso.textContent = `Parcela ${parcela} de ${transacao.parcelas}. Salvar muda a compra toda.`;
+  else if (transacao?.assinatura_id) aviso.textContent = 'Cobrança de assinatura. Salvar muda só esta cobrança.';
+  // "Repetir" só ao criar: uma compra já lançada não vira assinatura.
+  dialogo.querySelector('.campo-repetir').hidden = Boolean(transacao);
 
   // Lista de contas atualizada (pode ter mudado na tela de contas).
   const seletor = form.conta_id;
@@ -267,6 +288,7 @@ function abrirFormulario(transacao) {
     form.hora.value = hora;
     seletor.value = transacao.conta_id;
     form.categoria.value = transacao.categoria;
+    form.parcelas.value = transacao.parcelas > 1 ? transacao.parcelas : '';
   } else {
     const { data, hora } = agora();
     form.data.value = data;
@@ -274,12 +296,41 @@ function abrirFormulario(transacao) {
     seletor.value = contas.some((c) => c.id === ultimaConta) ? ultimaConta : '';
   }
   escolherTipo(transacao ? transacao.tipo : 'saida');
+  escolherRepetir(transacao?.parcelas > 1 ? 'parcelada' : 'nao');
   dialogo.showModal();
+}
+
+// A conta escolhida é cartão de crédito?
+const ehCartao = (id) => contas.find((c) => c.id === id)?.tipo === 'credito';
+
+// Mostra o que cada opção de "Repetir" pede: Parcelas (parcelada) ou o dia da cobrança (assinatura).
+function escolherRepetir(repetir) {
+  const form = dialogo.querySelector('form');
+  // Parcelar só no cartão: numa conta corrente o botão some e a escolha volta para "Não".
+  // (Na edição de uma parcelada fica como está; se a conta virar corrente, o aviso de erro explica.)
+  const cartao = ehCartao(form.conta_id.value);
+  dialogo.querySelector('[data-repetir="parcelada"]').hidden = !cartao;
+  if (repetir === 'parcelada' && !cartao && !emEdicao) repetir = 'nao';
+  form.repetir.value = repetir;
+  for (const botao of dialogo.querySelectorAll('[data-repetir]')) {
+    botao.setAttribute('aria-pressed', String(botao.dataset.repetir === repetir));
+  }
+  const parcelada = repetir === 'parcelada';
+  dialogo.querySelector('.campo-parcelas').hidden = !parcelada;
+  // Sem o campo Parcelas, o valor ocupa a linha toda.
+  dialogo.querySelector('.linha-valor').classList.toggle('linha2', parcelada);
+  dialogo.querySelector('label[for="campo-valor"]').textContent = parcelada ? 'Valor total da compra' : 'Valor';
+  dialogo.querySelector('label[for="campo-data"]').textContent =
+    parcelada ? 'Data da compra' : repetir === 'assinatura' ? 'Primeira cobrança' : 'Data';
+  const ajuda = dialogo.querySelector('.ajuda-assinatura');
+  ajuda.hidden = repetir !== 'assinatura';
+  const dia = Number(form.data.value.slice(8)) || '?';
+  ajuda.textContent = `Cobra todo dia ${dia} até você desativar.`;
 }
 
 function escolherTipo(tipo) {
   dialogo.querySelector('form').tipo.value = tipo;
-  for (const botao of dialogo.querySelectorAll('.segmento button')) {
+  for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
     botao.setAttribute('aria-pressed', String(botao.dataset.tipo === tipo));
   }
 }
@@ -293,6 +344,7 @@ function criarDialogo() {
     <form novalidate>
       <div class="alca" aria-hidden="true"></div>
       <h3 id="titulo-form-transacao">Nova</h3>
+      <p class="aviso" hidden></p>
       <p class="login-erro erro-geral" role="alert" hidden></p>
       <input type="hidden" name="tipo">
       <div class="segmento" role="group" aria-label="Tipo">
@@ -300,7 +352,11 @@ function criarDialogo() {
         <button type="button" data-tipo="entrada">Entrada</button>
       </div>
       ${campo('titulo', 'Título', 'maxlength="60"')}
-      ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00" autocomplete="off"')}
+      <div class="linha-valor">
+        ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00" autocomplete="off"')}
+        <div class="campo campo-parcelas" hidden><label for="campo-parcelas">Parcelas</label>
+          <input id="campo-parcelas" name="parcelas" inputmode="numeric" placeholder="2 a 48" autocomplete="off"></div>
+      </div>
       <div class="linha2">
         ${campo('data', 'Data', 'type="date"')}
         ${campo('hora', 'Hora', 'type="time"')}
@@ -309,6 +365,16 @@ function criarDialogo() {
         <div class="campo"><label for="campo-conta_id">Conta ou cartão</label>
           <select id="campo-conta_id" name="conta_id"></select></div>
         ${campo('categoria', 'Categoria', 'maxlength="30" list="categorias-sugeridas" autocomplete="off"')}
+      </div>
+      <div class="campo campo-repetir">
+        <span class="rotulo-campo" id="rotulo-repetir">Repetir</span>
+        <input type="hidden" name="repetir">
+        <div class="segmento" role="group" aria-labelledby="rotulo-repetir">
+          <button type="button" data-repetir="nao">Não</button>
+          <button type="button" data-repetir="parcelada">Parcelada</button>
+          <button type="button" data-repetir="assinatura">Assinatura</button>
+        </div>
+        <p class="ajuda ajuda-assinatura" hidden></p>
       </div>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
@@ -319,9 +385,16 @@ function criarDialogo() {
     <datalist id="categorias-sugeridas"></datalist>`;
   document.body.append(dialogo);
 
-  for (const botao of dialogo.querySelectorAll('.segmento button')) {
+  for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
     botao.addEventListener('click', () => escolherTipo(botao.dataset.tipo));
   }
+  for (const botao of dialogo.querySelectorAll('[data-repetir]')) {
+    botao.addEventListener('click', () => escolherRepetir(botao.dataset.repetir));
+  }
+  // Trocar a conta ou a data atualiza "Parcelada" (só cartão) e o dia da assinatura.
+  const form = dialogo.querySelector('form');
+  form.conta_id.addEventListener('change', () => escolherRepetir(form.repetir.value));
+  form.data.addEventListener('change', () => escolherRepetir(form.repetir.value));
   ligarFechamento(dialogo);
   dialogo.querySelector('form').addEventListener('submit', salvar);
   dialogo.querySelector('.excluir').addEventListener('click', excluir);
@@ -340,19 +413,33 @@ async function salvar(evento) {
   if (botao.disabled) return; // já está salvando (toque duplo)
 
   limparErros(dialogo);
-  const { erros, registro } = validarTransacao(lerFormulario());
-  if (!registro) return mostrarErrosDosCampos(dialogo, erros);
+  const dados = lerFormulario();
+  dados.tipoConta = contas.find((c) => c.id === dados.conta_id)?.tipo;
+  const { erros, registro } = validarTransacao(dados);
+  if (!registro) {
+    // Na edição o "Repetir" fica escondido; o erro dele (ex.: parcelada numa conta corrente) vai no topo.
+    if (erros.repetir && emEdicao) mostrarErroGeral(dialogo, erros.repetir);
+    return mostrarErrosDosCampos(dialogo, erros);
+  }
 
+  // "repetir" não é coluna do banco; o resto (com parcelas) vai para a tabela.
+  const { repetir, ...linha } = registro;
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogo, () => {
+  const { error } = await enquantoEspera(dialogo, async () => {
+    if (repetir === 'assinatura') {
+      const resposta = await banco.from('assinaturas').insert({ conta_id: linha.conta_id, titulo: linha.titulo,
+        valor: linha.valor, categoria: linha.categoria, inicio: linha.data_hora });
+      if (!resposta.error) await cobrarAssinaturas(); // já lança a 1ª cobrança se ela for hoje ou antes
+      return resposta;
+    }
     const tabela = banco.from('transacoes');
-    return emEdicao ? tabela.update(registro).eq('id', emEdicao.id) : tabela.insert(registro);
+    return emEdicao ? tabela.update(linha).eq('id', emEdicao.id) : tabela.insert(linha);
   });
   botao.textContent = 'Salvar';
 
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   ultimaConta = registro.conta_id;
-  if (!categorias.includes(registro.categoria)) categorias.push(registro.categoria);
+  juntarCategorias([registro.categoria]);
   // Se a transação salva é de outro mês (ou de outro dia que o filtrado), vamos até ela,
   // para ela não "sumir". Os filtros são redesenhados para incluir uma categoria nova.
   const { data, mes } = deDataHora(registro.data_hora);
@@ -363,7 +450,10 @@ async function salvar(evento) {
 }
 
 async function excluir() {
-  if (!confirm(`Excluir "${emEdicao.titulo}"? Isso não pode ser desfeito.`)) return;
+  const pergunta = emEdicao.parcelas > 1
+    ? `Excluir a compra inteira (${emEdicao.parcelas} parcelas)? Isso não pode ser desfeito.`
+    : `Excluir "${emEdicao.titulo}"? Isso não pode ser desfeito.`;
+  if (!confirm(pergunta)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('transacoes').delete().eq('id', emEdicao.id));
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();
