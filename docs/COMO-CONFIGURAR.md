@@ -41,4 +41,39 @@ O Supabase guarda seus dados na nuvem e cuida do login. O plano gratuito é sufi
 6. **Teste no computador.** Abra o app em `http://localhost:8000` (o Claude deixa o servidor rodando)
    e entre com o e-mail e a senha do passo 2.
 
-<!-- Partes 2 (GitHub Pages) e 3 (instalar no Android) entram na Tarefa 5. -->
+## Parte 2 — GitHub Pages (colocar o site no ar)
+
+O GitHub guarda o código e, com o **GitHub Pages**, publica o site de graça com HTTPS.
+O HTTPS é obrigatório para o celular aceitar instalar o app.
+
+1. **Crie a conta** em <https://github.com>, se ainda não tiver.
+2. **Crie o repositório:** botão **+** (canto superior direito) → **New repository**.
+   - Repository name: `financas`.
+   - Visibilidade: **Public**. O Pages gratuito só funciona em repositório público.
+     Isso deixa público só o **código** e os documentos da pasta `docs/`. Seus dados financeiros
+     ficam no Supabase, protegidos pelo login, e nunca vão para o GitHub.
+   - **Não** marque "Add a README", ".gitignore" nem "license": o repositório precisa nascer vazio.
+   - Clique em **Create repository** e copie o endereço que aparece, algo como
+     `https://github.com/SEU-USUARIO/financas.git`.
+3. **Envie o código.** Passe o endereço para o Claude. Com o seu "pode", ele roda:
+
+   ```powershell
+   git remote add origin https://github.com/SEU-USUARIO/financas.git
+   git push -u origin main
+   ```
+
+   Na primeira vez, o Windows abre uma janela do **Git Credential Manager** para você
+   entrar na sua conta do GitHub pelo navegador. Quem faz esse login é você.
+4. **Ligue o Pages:** no repositório, **Settings → Pages**. Em *Build and deployment*,
+   escolha **Deploy from a branch**, branch **main**, pasta **/ (root)**, e clique em **Save**.
+   Em 1 a 2 minutos, o site fica no ar em `https://SEU-USUARIO.github.io/financas/`.
+
+## Parte 3 — Instalar no Android
+
+1. No celular, abra `https://SEU-USUARIO.github.io/financas/` no **Chrome**.
+2. Toque no menu **⋮** → **Instalar app** (em alguns aparelhos, **Adicionar à tela inicial**).
+3. O ícone laranja aparece na tela inicial. Abrindo por ele, o app ocupa a tela inteira,
+   sem a barra do navegador.
+
+No computador, é só abrir o mesmo endereço. Pelo Chrome ou pelo Edge, dá para instalar também,
+pelo ícone de instalar na barra de endereço.
