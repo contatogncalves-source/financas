@@ -15,13 +15,14 @@ export function situacoesDasFaturas(faturas, hoje) {
   let jaTemAberta = false;
   return ordenadas.map((f) => {
     const restante = f.total - f.pago;
+    // A primeira ainda não fechada é a do mês corrente; as seguintes são futuras.
+    // Ela conta como "a do mês" mesmo se já foi paga antes de fechar (senão a seguinte viraria "aberta").
+    const doMes = f.fechamento >= hoje && !jaTemAberta;
+    if (f.fechamento >= hoje) jaTemAberta = true;
     let situacao;
     if (restante <= 0) situacao = 'paga';
-    else if (f.fechamento >= hoje) {
-      // a primeira ainda não fechada é a aberta; as seguintes são futuras
-      situacao = jaTemAberta ? 'futura' : 'aberta';
-      jaTemAberta = true;
-    } else situacao = f.vencimento < hoje ? 'vencida' : 'fechada';
+    else if (f.fechamento >= hoje) situacao = doMes ? 'aberta' : 'futura';
+    else situacao = f.vencimento < hoje ? 'vencida' : 'fechada';
     // { ...f, x } = cópia do objeto com campos a mais (como dict(f, x=...) no Python)
     return { ...f, restante, situacao };
   });

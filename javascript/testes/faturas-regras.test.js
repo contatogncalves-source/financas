@@ -33,3 +33,8 @@ test('sem aberta mostra a última não paga; vazia = -1', () => {
   assert.equal(faturaParaMostrar(lista), 0);
   assert.equal(faturaParaMostrar([]), -1);
 });
+test('fatura aberta já paga: a seguinte continua futura', () => {
+  const lista = situacoesDasFaturas([f('2026-12-01', '2026-12-05', '2026-12-12', 5000, 5000),
+    f('2027-01-01', '2027-01-05', '2027-01-12', 3000)], '2026-11-29');
+  assert.deepEqual(lista.map((x) => x.situacao), ['paga', 'futura']);
+});
