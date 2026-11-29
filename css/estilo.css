@@ -128,7 +128,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 
 /* 5) Navegação no computador: coluna lateral fixa, todas as áreas à vista */
 @media (min-width: 900px) {
-  body { padding-left: 232px; }
+  #casca { padding-left: 232px; } /* só a casca abre espaço para a coluna; o login fica centralizado */
   .cabecalho { padding: 28px 32px 0; max-width: 784px; margin: 0 auto; }
   .marca {
     display: flex; align-items: center; gap: 10px;
@@ -155,10 +155,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   #navegacao a, #popup-areas a {
     flex-direction: row; justify-content: flex-start; gap: 10px;
     min-height: 44px; padding: 10px 12px; border-radius: 12px;
-    background: none; color: var(--apagado); font-size: 15px; outline: none;
+    background: none; color: var(--apagado); font-size: 15px;
   }
   #navegacao a svg, #popup-areas a svg { width: 24px; height: 24px; padding: 0; background: none !important; }
-  #navegacao a[aria-current="page"], #popup-areas a[aria-current="page"] { background: var(--osso); color: var(--tinta); outline: none; }
+  #navegacao a[aria-current="page"], #popup-areas a[aria-current="page"] { background: var(--osso); color: var(--tinta); }
+  #navegacao a:focus-visible, #popup-areas a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
   #navegacao a:hover { color: var(--tinta); }
   .item-perfil { margin-top: auto; }
 }

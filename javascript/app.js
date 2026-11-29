@@ -9,9 +9,11 @@ import { telaDaRota } from './rotas.js';
 import { NOME_EXIBIDO } from './config.js';
 import { banco } from './supabase.js';
 import { entrar, sair, aoMudarSessao } from './login.js';
+import { sessaoMudou } from './sessao.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
-let usuario = null;
+// Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
+let usuario;
 
 const casca = document.getElementById('casca');
 const secaoLogin = document.getElementById('login');
@@ -103,6 +105,11 @@ function mostrarErroLogin(texto) {
 
 // Mostra o login ou a casca, conforme haja alguém logado.
 function aplicarSessao(novoUsuario) {
+  // Renovação do login ou app voltando para a frente: nada a redesenhar.
+  if (!sessaoMudou(usuario, novoUsuario)) {
+    usuario = novoUsuario;
+    return;
+  }
   usuario = novoUsuario;
   secaoLogin.hidden = Boolean(usuario);
   casca.hidden = !usuario;
@@ -154,5 +161,5 @@ if (banco) {
   botaoEntrar.disabled = true;
   mostrarErroLogin(window.supabase
     ? 'O app ainda não foi configurado: preencha javascript/config.js (veja docs/COMO-CONFIGURAR.md).'
-    : 'Sem conexão com a internet. Tente de novo.');
+    : 'Sem conexão com a internet. Conecte-se e recarregue a página.');
 }

@@ -11,7 +11,7 @@
 // A biblioteca do Supabase (da CDN) também é guardada: sem ela, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v1';
+const VERSAO = 'v2';
 const CACHE = `financas-${VERSAO}`;
 // Mesmo endereço do <script> no index.html (versão fixa, nunca muda de conteúdo).
 const BIBLIOTECA_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
@@ -25,6 +25,7 @@ const CASCA = [
   'javascript/login.js',
   'javascript/mensagens.js',
   'javascript/rotas.js',
+  'javascript/sessao.js',
   'javascript/supabase.js',
   'manifest.webmanifest',
   'icones/icone-192.png',
@@ -55,7 +56,10 @@ self.addEventListener('fetch', (evento) => {
   if (pedido.method !== 'GET' || !(doSite || pedido.url === BIBLIOTECA_SUPABASE)) return;
 
   evento.respondWith(
-    fetch(pedido)
+    // cache: 'no-cache' faz o navegador conferir com o servidor se há versão nova,
+    // em vez de usar a cópia de até 10 minutos que o GitHub Pages permite guardar.
+    // (Usamos pedido.url porque o pedido de abrir a página não pode ser copiado com opções novas.)
+    (doSite ? fetch(pedido.url, { cache: 'no-cache' }) : fetch(pedido))
       .then((resposta) => {
         // Rede respondeu: guarda uma cópia atualizada e entrega a resposta.
         const copia = resposta.clone();
