@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  Mockup da etapa 3 (Transações): só para aprovar o visual, não é o app.
+  Usa o estilo do app (../../css/estilo.css) para as peças já aprovadas.
+  Escolhas do Gustavo: (aguardando)
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/estilo.css">
+<style>
+  body { background: #e9e5db; padding: 24px 16px 48px; }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; }
+  .cel { width: 360px; height: 760px; background: var(--canvas); border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 8px #202020; }
+  .pc { width: 1080px; height: 620px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); display: flex; }
+  .miolo { padding: 24px 20px; }
+  .filtros { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .filtros select, .filtros input { width: auto; min-height: 40px; padding: 8px 14px; font-size: 14px; margin: 0; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); color: var(--tinta); }
+  .chip { min-height: 40px; padding: 8px 16px; border-radius: 9999px; border: 1px solid var(--tinta); background: var(--tinta); color: var(--canvas); font: 600 14px var(--fonte-texto); }
+  .chip.leve { background: var(--cartao); color: var(--tinta); border-color: var(--linha); }
+  .dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; text-transform: none; }
+  .dia:first-of-type { margin-top: 0; }
+  .entrada { color: var(--verde) !important; }
+  .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
+  .folha-m { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
+  .folha-m .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
+  .folha-m h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
+  .folha-m input, .folha-m select { margin-bottom: 16px; }
+  .lateral { width: 232px; border-right: 1px solid var(--linha); padding: 28px 16px; font: 700 26px var(--fonte-titulo); color: var(--tinta); }
+</style>
+</head>
+<body>
+<template id="itens">
+  <p class="dia">Hoje</p>
+  <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
+  <div class="item"><span class="sigla">SA</span><span class="info"><span class="topo"><span class="nome">Salário novembro</span><span class="valor entrada">+ R$ 5.200,00</span></span><span class="det">Salário · Conta Itaú · 08:02</span></span></div>
+  <p class="dia">Ontem</p>
+  <div class="item"><span class="sigla">RE</span><span class="info"><span class="topo"><span class="nome">Pizza com a família</span><span class="valor">− R$ 89,90</span></span><span class="det">Restaurante · Itaú Platinum · 21:47</span></span></div>
+  <div class="item"><span class="sigla">TR</span><span class="info"><span class="topo"><span class="nome">Uber para o trabalho</span><span class="valor">− R$ 23,40</span></span><span class="det">Transporte · Nubank roxinho · 07:55</span></span></div>
+  <p class="dia">Sex, 27 nov</p>
+  <div class="item"><span class="sigla">SA</span><span class="info"><span class="topo"><span class="nome">Farmácia</span><span class="valor">− R$ 61,30</span></span><span class="det">Saúde · Conta Itaú · 18:10</span></span></div>
+</template>
+<template id="topo">
+  <div class="topo-area"><h1 class="titulo-grande">Transações</h1><button class="botao-principal botao-novo">+ Nova</button></div>
+</template>
+
+<div class="quadros">
+  <div><p class="rotulo">Celular · lista (mês + botão de filtros)</p><div class="cel"><div class="miolo">
+    <div data-t="topo"></div>
+    <div class="filtros"><input type="month" value="2026-11"><button class="chip leve">Filtros</button></div>
+    <div data-t="itens"></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · filtros abertos (2 escolhidos)</p><div class="cel"><div class="miolo">
+    <div data-t="topo"></div>
+    <div class="filtros"><input type="month" value="2026-11"><button class="chip">Filtros (2)</button></div>
+    <div class="filtros" style="background:var(--osso);padding:12px;border-radius:10px">
+      <select><option>Nubank roxinho</option></select>
+      <select><option>Todas as categorias</option></select>
+      <select><option>Só saídas</option></select>
+      <input type="date" aria-label="Dia">
+      <button class="botao-secundario" style="min-height:40px;padding:8px 16px">Limpar filtros</button>
+    </div>
+    <p class="dia">Hoje</p>
+    <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Nubank roxinho · 14:30</span></span></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · estados vazios</p><div class="cel"><div class="miolo">
+    <div data-t="topo"></div>
+    <div class="vazio" style="margin-bottom:16px"><strong>Nenhuma transação ainda</strong><p>Toque em "+ Nova" para lançar a primeira.</p></div>
+    <div class="vazio" style="margin-bottom:16px"><strong>Nada encontrado neste filtro</strong><p>Tente outro mês ou outros filtros.</p><button class="botao-secundario">Limpar filtros</button></div>
+    <div class="vazio"><strong>Cadastre uma conta primeiro</strong><p>Toda transação sai de uma conta ou de um cartão.</p><button class="botao-secundario">Ir para Contas e cartões</button></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · nova transação (com erro de exemplo)</p><div class="cel"><div class="miolo"><div data-t="topo"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Nova</h3>
+      <div class="segmento"><button aria-pressed="true">Saída</button><button aria-pressed="false">Entrada</button></div>
+      <label>Título</label><input value="Mercado do mês">
+      <label>Valor</label><input value="0" aria-invalid="true"><p class="msg-erro">O valor precisa ser maior que zero.</p>
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-29"></div><div><label>Hora</label><input type="time" value="14:30"></div></div>
+      <div class="linha2"><div><label>Conta ou cartão</label><select><option>Nubank roxinho</option></select></div><div><label>Categoria</label><input value="Mercado"></div></div>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Computador · filtros todos à vista</p><div class="pc"><div class="lateral">Finanças</div>
+    <div style="flex:1;overflow:auto"><div class="miolo" style="max-width:720px;margin:0 auto;padding:40px 32px">
+      <div data-t="topo"></div>
+      <div class="filtros"><input type="month" value="2026-11"><select><option>Todas as contas</option></select><select><option>Todas as categorias</option></select><select><option>Entradas e saídas</option></select><input type="date"></div>
+      <div data-t="itens"></div>
+    </div></div></div></div>
+</div>
+<script>
+  document.querySelectorAll('[data-t]').forEach(el => el.replaceWith(document.getElementById(el.dataset.t).content.cloneNode(true)));
+</script>
+</body>
+</html>
