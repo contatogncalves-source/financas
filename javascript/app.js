@@ -10,6 +10,7 @@ import { NOME_EXIBIDO } from './config.js';
 import { banco } from './supabase.js';
 import { entrar, sair, aoMudarSessao } from './login.js';
 import { sessaoMudou } from './sessao.js';
+import { desenharContas } from './contas.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -41,7 +42,9 @@ function mostrarTela(nome) {
     ? 'Saldo, cartões, fatura e últimas transações aparecem aqui nas próximas etapas.'
     : 'Esta área é construída numa próxima etapa.';
 
-  if (nome === 'perfil') {
+  if (nome === 'contas') {
+    desenharContas(tela); // tela própria (javascript/contas.js)
+  } else if (nome === 'perfil') {
     tela.innerHTML = `
       <h1 class="titulo-grande">Perfil</h1>
       <div class="ficha"><small>Nome</small><span>${NOME_EXIBIDO}</span></div>
