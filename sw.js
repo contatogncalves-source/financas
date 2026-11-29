@@ -11,7 +11,7 @@
 // A biblioteca do Supabase (da CDN) também é guardada: sem ela, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v3';
+const VERSAO = 'v4';
 const CACHE = `financas-${VERSAO}`;
 // Mesmo endereço do <script> no index.html (versão fixa, nunca muda de conteúdo).
 const BIBLIOTECA_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
@@ -21,18 +21,35 @@ const CASCA = [
   'index.html',
   'css/estilo.css',
   'javascript/app.js',
+  'javascript/bancos.js',
   'javascript/config.js',
   'javascript/contas.js',
   'javascript/contas-regras.js',
+  'javascript/datas.js',
   'javascript/dinheiro.js',
+  'javascript/formulario.js',
   'javascript/login.js',
   'javascript/mensagens.js',
   'javascript/rotas.js',
   'javascript/sessao.js',
   'javascript/supabase.js',
+  'javascript/transacoes.js',
+  'javascript/transacoes-regras.js',
   'manifest.webmanifest',
   'icones/icone-192.png',
   'icones/icone-512.png',
+  'icones/bancos/banco-do-brasil.svg',
+  'icones/bancos/bradesco.svg',
+  'icones/bancos/btg-pactual.svg',
+  'icones/bancos/c6-bank.svg',
+  'icones/bancos/caixa.svg',
+  'icones/bancos/inter.svg',
+  'icones/bancos/itau.svg',
+  'icones/bancos/mercado-pago.svg',
+  'icones/bancos/nubank.svg',
+  'icones/bancos/picpay.svg',
+  'icones/bancos/santander.svg',
+  'icones/bancos/xp.svg',
   BIBLIOTECA_SUPABASE,
 ];
 

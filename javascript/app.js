@@ -11,6 +11,7 @@ import { banco } from './supabase.js';
 import { entrar, sair, aoMudarSessao } from './login.js';
 import { sessaoMudou } from './sessao.js';
 import { desenharContas } from './contas.js';
+import { desenharTransacoes } from './transacoes.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -44,6 +45,8 @@ function mostrarTela(nome) {
 
   if (nome === 'contas') {
     desenharContas(tela); // tela própria (javascript/contas.js)
+  } else if (nome === 'transacoes') {
+    desenharTransacoes(tela); // tela própria (javascript/transacoes.js)
   } else if (nome === 'perfil') {
     tela.innerHTML = `
       <h1 class="titulo-grande">Perfil</h1>

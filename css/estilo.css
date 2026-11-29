@@ -257,3 +257,32 @@ select {
 .acoes .botao-principal { margin: 0; }
 .acoes .botao-secundario { flex: none; }
 .excluir { display: block; margin: 20px auto 0; min-height: 44px; background: none; border: 0; cursor: pointer; color: var(--tinta); text-decoration: underline; font: 600 14px var(--fonte-texto); }
+
+/* 9) Transações (mockup da etapa 3) */
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.filtros input, .filtros select {
+  width: auto; min-height: 40px; margin: 0; padding: 8px 14px; font-size: 16px;
+  border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); color: var(--tinta);
+}
+.filtros .botao-secundario { min-height: 40px; padding: 8px 16px; }
+.chip { min-height: 40px; padding: 8px 16px; border-radius: 9999px; cursor: pointer; border: 1px solid var(--tinta); background: var(--tinta); color: var(--canvas); font: 600 14px var(--fonte-texto); }
+.chip.leve { background: var(--cartao); color: var(--tinta); border-color: var(--linha); }
+/* No celular, os filtros extras ficam num painel que abre pelo botão "Filtros" */
+.filtros-extra { display: none; width: 100%; flex-wrap: wrap; gap: 8px; background: var(--osso); padding: 12px; border-radius: 10px; }
+.filtros-extra.aberto { display: flex; }
+.filtros-extra select, .filtros-extra input { flex: 1 1 140px; }
+@media (min-width: 900px) {
+  .botao-filtros { display: none; }
+  .filtros-extra, .filtros-extra.aberto { display: contents; } /* no computador, tudo numa linha só */
+}
+.dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; }
+.dia:first-child { margin-top: 0; }
+.item .valor.entrada { color: var(--verde); }
+/* Selo do banco no canto da sigla: o círculo recorta a logo (que já tem fundo colorido) */
+.item .sigla { position: relative; margin-right: 4px; }
+.selo {
+  position: absolute; right: -8px; bottom: -6px; width: 18px; height: 18px; overflow: hidden;
+  border-radius: 9999px; background: var(--tinta); color: var(--canvas); box-shadow: 0 0 0 2px var(--cartao);
+  font: 700 7.5px/18px var(--fonte-texto); text-align: center;
+}
+.selo img { display: block; width: 100%; height: 100%; transform: scale(1.04); }
