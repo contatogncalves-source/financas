@@ -28,8 +28,8 @@
   /* selo do cartão/conta na ponta da sigla: na cor do banco; redondo = cartão de crédito, quadrado = conta corrente */
   .sigla { position: relative; margin-right: 4px; }
   .selo { position: absolute; right: -8px; bottom: -6px; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px var(--cartao); }
-  /* a logo é ampliada e cortada pelo círculo, para a cor do banco preencher o selo inteiro */
-  .selo img { display: block; width: 100%; height: 100%; transform: scale(1.45); }
+  /* o fundo da logo já é quadrado e colorido: o círculo só recorta, e a marca fica com folga */
+  .selo img { display: block; width: 100%; height: 100%; transform: scale(1.04); }
   /* conta corrente: o mesmo selo, mas quadrado (cartão de crédito é redondo) */
   .selo.conta { border-radius: 4px; }
   .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
