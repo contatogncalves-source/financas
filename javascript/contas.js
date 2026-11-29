@@ -219,6 +219,13 @@ function criarDialogo() {
     if (dialogo.dataset.ocupado) evento.preventDefault();
   });
   form.addEventListener('submit', salvar);
+  // Validade: põe a "/" sozinha depois do mês, porque o teclado numérico do celular não tem barra.
+  // "input" dispara a cada tecla. Ao apagar (deleteContentBackward) não mexemos, para a barra sair.
+  form.validade.addEventListener('input', (evento) => {
+    if (evento.inputType === 'deleteContentBackward') return;
+    const digitos = form.validade.value.replace(/\D/g, '').slice(0, 4); // \D = tudo que não é dígito
+    form.validade.value = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
+  });
   dialogo.querySelector('.excluir').addEventListener('click', excluir);
 }
 

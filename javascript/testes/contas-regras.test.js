@@ -54,3 +54,7 @@ test('valor inválido e descrição longa', () => {
 test('tipo desconhecido', () => {
   assert.equal(validarConta({ ...conta, tipo: 'poupanca' }).erros.tipo, 'Escolha conta ou cartão.');
 });
+test('validade digitada sem barra (teclado numérico do celular) vira MM/AA', () => {
+  assert.equal(validarConta({ ...cartao, validade: '1132' }).registro.validade, '11/32');
+  assert.equal(validarConta({ ...cartao, validade: '1332' }).erros.validade, 'Validade inválida (use MM/AA).');
+});

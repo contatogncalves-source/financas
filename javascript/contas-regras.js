@@ -80,7 +80,8 @@ export function validarConta(dados) {
 
     registro.titular = textoCurto('titular');
 
-    registro.validade = texto('validade');
+    // O teclado numérico do celular não tem "/": "1132" é aceito e vira "11/32".
+    registro.validade = texto('validade').replace(/^(\d{2})(\d{2})$/, '$1/$2');
     // MM/AA: mês 01 a 12, barra, dois dígitos do ano
     if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(registro.validade)) erros.validade = 'Validade inválida (use MM/AA).';
 
