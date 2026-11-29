@@ -1,0 +1,78 @@
+<!doctype html>
+<!--
+  index.html — a única página do app ("porta de entrada").
+
+  Por que fica na raiz e não numa pasta "html/": o site abre por este arquivo,
+  e o GitHub Pages procura o index.html na raiz do repositório.
+
+  Como funciona: esta página tem a casca fixa (cabeçalho, área de conteúdo e navegação).
+  O JavaScript (javascript/app.js) troca só o conteúdo de <main id="tela"> conforme o "#" da URL.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport: faz o celular usar a largura real da tela, em vez de fingir ser um computador -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finanças</title>
+  <!-- Fontes do Google: Bricolage Grotesque (títulos) + Inter (texto), escolhidas no mockup -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <!-- Ícones de linha desenhados uma vez só; cada <use href="#i-..."> reaproveita um deles -->
+  <svg hidden xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-transacoes" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></symbol>
+    <symbol id="i-contas" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></symbol>
+    <symbol id="i-metas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-investimentos" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  </svg>
+
+  <!-- Tela de login: preenchida na próxima tarefa. "hidden" = começa escondida. -->
+  <section id="login" hidden></section>
+
+  <!-- Casca do app (aparece depois do login) -->
+  <div id="casca">
+    <header class="cabecalho">
+      <span class="marca"><i aria-hidden="true"></i>Finanças</span>
+      <span id="ola" class="ola"></span>
+    </header>
+
+    <main id="tela" tabindex="-1"></main>
+
+    <!-- Véu escuro atrás do popup: tocar nele fecha o menu -->
+    <div id="veu" class="veu" hidden></div>
+
+    <!--
+      Uma navegação só, que muda de forma pelo CSS:
+      - no celular: barra de baixo com Início, botão do meio (abre o popup) e Perfil;
+      - no computador: coluna lateral com todas as áreas à vista (o botão do meio some).
+    -->
+    <nav id="navegacao" aria-label="Navegação">
+      <a href="#inicio" data-tela="inicio" class="item-inicio"><svg><use href="#i-inicio"/></svg><span>Início</span></a>
+
+      <button id="botao-menu" type="button" aria-expanded="false" aria-controls="popup-areas" aria-label="Abrir menu">
+        <svg class="abrir"><use href="#i-lista"/></svg>
+        <svg class="fechar"><use href="#i-fechar"/></svg>
+      </button>
+
+      <div id="popup-areas">
+        <a href="#transacoes" data-tela="transacoes"><svg><use href="#i-transacoes"/></svg><span>Transações</span></a>
+        <a href="#contas" data-tela="contas"><svg><use href="#i-contas"/></svg><span>Contas e cartões</span></a>
+        <a href="#metas" data-tela="metas"><svg><use href="#i-metas"/></svg><span>Metas</span></a>
+        <a href="#investimentos" data-tela="investimentos"><svg><use href="#i-investimentos"/></svg><span>Investimentos</span></a>
+      </div>
+
+      <a href="#perfil" data-tela="perfil" class="item-perfil"><svg><use href="#i-perfil"/></svg><span>Perfil</span></a>
+    </nav>
+  </div>
+
+  <!-- type="module": permite usar import/export entre os arquivos .js -->
+  <script type="module" src="javascript/app.js"></script>
+</body>
+</html>
