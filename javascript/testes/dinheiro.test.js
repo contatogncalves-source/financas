@@ -26,3 +26,12 @@ test('recusa valores inválidos', () => {
   for (const t of ['', '   ', 'abc', '12,345', '1,2,3', '1.23', '12a', ',50', '--5'])
     assert.equal(lerReais(t), null, t);
 });
+test('aceita o negativo no formato que o próprio app mostra', () => {
+  assert.equal(lerReais('-R$ 30'), -3000);
+  assert.equal(lerReais('-R$\u00a0150,25'), -15025);
+});
+test('recusa valores grandes demais (mais de 12 dígitos antes da vírgula)', () => {
+  assert.equal(lerReais('99999999999999,99'), null);
+  assert.equal(lerReais('9.999.999.999.999'), null);
+  assert.equal(lerReais('999.999.999.999,99'), 99999999999999);
+});

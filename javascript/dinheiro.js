@@ -16,12 +16,15 @@ export function formatarReais(centavos) {
 // Dois jeitos aceitos de escrever (com ou sem ponto de milhar), com até 2 casas depois da vírgula:
 //   COM_MILHAR: 1.234,56 · 1.000.000      SEM_MILHAR: 1234,5 · 50
 // "^" e "$" na expressão regular = o texto inteiro tem que seguir o padrão.
-const COM_MILHAR = /^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
-const SEM_MILHAR = /^-?\d+(,\d{1,2})?$/;
+// No máximo 12 dígitos antes da vírgula (até R$ 999 bilhões): acima disso o computador
+// começa a arredondar os centavos, então recusamos.
+const COM_MILHAR = /^-?\d{1,3}(\.\d{3}){1,3}(,\d{1,2})?$/;
+const SEM_MILHAR = /^-?\d{1,12}(,\d{1,2})?$/;
 
 // "1.234,56" → 123456 · texto inválido → null
 export function lerReais(texto) {
-  const limpo = texto.trim().replace(/^R\$\s*/, '');
+  // Tira o "R$" (e o espaço depois dele), mantendo o sinal de menos se vier antes: "-R$ 30" → "-30".
+  const limpo = texto.trim().replace(/^(-?)R\$\s*/, '$1');
   if (!COM_MILHAR.test(limpo) && !SEM_MILHAR.test(limpo)) return null;
   // tira os pontos de milhar e troca a vírgula por ponto, que é o que o JS entende
   const numero = Number(limpo.replaceAll('.', '').replace(',', '.'));

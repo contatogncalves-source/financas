@@ -212,7 +212,11 @@ function criarDialogo() {
   dialogo.querySelector('.cancelar').addEventListener('click', () => dialogo.close());
   // Tocar no fundo escuro (fora do formulário) fecha, como no menu do app.
   dialogo.addEventListener('click', (evento) => {
-    if (evento.target === dialogo) dialogo.close();
+    if (evento.target === dialogo && !dialogo.dataset.ocupado) dialogo.close();
+  });
+  // "cancel" = o navegador vai fechar pelo Esc ou pelo Voltar do Android; impedimos enquanto salva.
+  dialogo.addEventListener('cancel', (evento) => {
+    if (dialogo.dataset.ocupado) evento.preventDefault();
   });
   form.addEventListener('submit', salvar);
   dialogo.querySelector('.excluir').addEventListener('click', excluir);
@@ -245,13 +249,13 @@ async function salvar(evento) {
   const { erros, registro } = validarConta(lerFormulario());
   if (!registro) return mostrarErrosDosCampos(erros);
 
-  botao.disabled = true;
   botao.textContent = 'Salvando…';
-  const tabela = banco.from('contas');
-  const { error } = emEdicao
-    ? await tabela.update(registro).eq('id', emEdicao.id) // eq = "onde id é igual a"
-    : await tabela.insert(registro);
-  botao.disabled = false;
+  const { error } = await enquantoEspera(() => {
+    const tabela = banco.from('contas');
+    return emEdicao
+      ? tabela.update(registro).eq('id', emEdicao.id) // eq = "onde id é igual a"
+      : tabela.insert(registro);
+  });
   botao.textContent = 'Salvar';
 
   if (error) return mostrarErroGeral(mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
@@ -262,13 +266,26 @@ async function salvar(evento) {
 async function excluir() {
   // confirm() = caixa "OK / Cancelar" do próprio navegador; devolve true se a pessoa confirmar.
   if (!confirm(`Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`)) return;
-  const botao = dialogo.querySelector('.excluir');
-  botao.disabled = true;
-  const { error } = await banco.from('contas').delete().eq('id', emEdicao.id);
-  botao.disabled = false;
+  const { error } = await enquantoEspera(() => banco.from('contas').delete().eq('id', emEdicao.id));
   if (error) return mostrarErroGeral(mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();
   await carregar();
+}
+
+// Roda uma chamada ao banco com o formulário "travado": Salvar, Excluir e Cancelar ficam
+// desligados e o formulário não fecha (nem com Esc) até a resposta chegar. Assim um toque
+// duplo ou um Esc no meio do caminho não mistura uma resposta atrasada com outro formulário.
+async function enquantoEspera(chamada) {
+  const botoes = dialogo.querySelectorAll('.salvar, .excluir, .cancelar');
+  botoes.forEach((b) => { b.disabled = true; });
+  dialogo.dataset.ocupado = 'sim';
+  try {
+    return await chamada();
+  } finally {
+    // finally roda sempre, deu certo ou não (como o finally do Python)
+    botoes.forEach((b) => { b.disabled = false; });
+    delete dialogo.dataset.ocupado;
+  }
 }
 
 // --- Mensagens de erro ---

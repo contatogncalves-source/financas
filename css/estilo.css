@@ -223,17 +223,21 @@ h2.secao:first-child { margin-top: 0; }
 /* Formulário em <dialog>: painel no centro (computador) ou folha que sobe de baixo (celular) */
 dialog.folha {
   width: min(480px, calc(100% - 32px)); max-height: 90dvh; overflow: auto;
-  border: 0; border-radius: 14px; padding: 24px; background: var(--canvas); color: var(--texto);
+  border: 0; border-radius: 14px; padding: 0; background: var(--canvas); color: var(--texto);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
 }
+/* O espaço interno fica no <form>, não no <dialog>: assim um toque na borda do painel
+   cai no formulário, e só um toque no fundo escuro fecha (veja contas.js). */
+.folha form { padding: 24px; }
 dialog.folha::backdrop { background: rgba(32, 32, 32, 0.28); } /* o fundo escuro atrás */
 .folha .alca { display: none; }
 .folha h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
 @media (max-width: 899px) {
   dialog.folha {
     width: 100%; max-width: 100%; margin: auto 0 0; /* encosta embaixo */
-    border-radius: 20px 20px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
   }
+  .folha form { padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); }
   .folha .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
 }
 .segmento { display: flex; background: var(--osso); border-radius: 9999px; padding: 4px; margin-bottom: 20px; }
