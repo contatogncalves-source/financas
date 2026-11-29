@@ -91,7 +91,7 @@ O Gustavo escolheu o **caminho 1** em 2026-11-29. Para as cotações, ele escolh
 ## 6. Funcionalidades
 
 Navegação: Início e quatro janelas (Transações, Contas e cartões, Metas, Investimentos).
-O desenho exato da navegação sai no mockup da etapa 1.
+Navegação aprovada no mockup da etapa 1 (`docs/mockups/etapa-1.html`): no celular, barra inferior com Início (esq.), botão de menu em destaque (centro, popup compacto com as 4 áreas) e **Perfil** (dir.); no computador, coluna lateral. Fontes: Bricolage Grotesque (títulos) + Inter (texto).
 
 ### 6.1 Início
 - **Balanço:** saldo atual (soma dos saldos das contas correntes), quanto **entrou**

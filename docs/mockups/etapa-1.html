@@ -1,0 +1,225 @@
+<!doctype html>
+<!--
+  Mockup da etapa 1: só para aprovar o visual, não é o app.
+  Mostra a tela de login e a casca (Início vazio + navegação) no celular e no computador,
+  com duas opções de fontes gratuitas para escolher.
+  Escolhas do Gustavo: fontes A (Bricolage Grotesque + Inter); login aprovado como está;
+  barra inferior = Início (esq.) · botão de menu em destaque (centro, abre popup com
+  Transações, Contas e cartões, Metas, Investimentos) · Perfil (dir.).
+  Navegação aprovada em 2026-11-29, com o popup compacto.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #f9f7f3; --osso: #f3f0e8; --cartao: #ffffff;
+    --tinta: #202020; --texto: #3a3a3a; --apagado: #646464; --linha: rgba(32,32,32,0.12);
+    --laranja: #ea2804; --laranja-forte: #c01f00; --verde: #2b9a66;
+    --titulo: 'Bricolage Grotesque', sans-serif; --corpo: 'Inter', sans-serif;
+  }
+  body.fontes-b { --titulo: 'Space Grotesk', sans-serif; --corpo: 'DM Sans', sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e5db; font-family: var(--corpo); color: var(--texto); padding: 24px 16px 48px; }
+  .topo { max-width: 1700px; margin: 0 auto 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .topo h1 { font-family: var(--titulo); font-size: 22px; color: var(--tinta); margin: 0 16px 0 0; }
+  .chave button { font: 600 14px var(--corpo); border: 1px solid var(--tinta); background: transparent; color: var(--tinta); border-radius: 9999px; padding: 10px 16px; cursor: pointer; min-height: 44px; }
+  .chave button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--corpo); color: var(--apagado); margin: 0 0 8px; }
+
+  /* moldura de celular de 360 px */
+  .celular { width: 360px; height: 760px; background: var(--canvas); border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 8px #202020; display: flex; flex-direction: column; }
+  .desktop { width: 1080px; height: 640px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha), 0 20px 40px rgba(0,0,0,.08); display: flex; }
+
+  .titulo-grande { font-family: var(--titulo); font-weight: 700; color: var(--tinta); line-height: 1.0; letter-spacing: -0.03em; margin: 0; }
+
+  /* login */
+  .login { padding: 72px 24px 24px; display: flex; flex-direction: column; height: 100%; }
+  .login .marca { width: 44px; height: 44px; border-radius: 9999px; background: var(--laranja); margin-bottom: 32px; }
+  .login .titulo-grande { font-size: 48px; }
+  .login p.sub { font-size: 16px; color: var(--apagado); margin: 12px 0 40px; line-height: 1.5; }
+  label { display: block; font: 600 14px var(--corpo); color: var(--tinta); margin: 0 0 8px 4px; }
+  input { width: 100%; font: 400 16px var(--corpo); color: var(--tinta); background: var(--cartao); border: 1px solid var(--linha); border-radius: 9999px; padding: 14px 20px; margin-bottom: 20px; min-height: 48px; }
+  input:focus { outline: 2px solid rgba(59,130,246,0.5); outline-offset: 2px; }
+  .botao-principal { width: 100%; font: 600 16px var(--corpo); color: #fff; background: var(--laranja); border: 0; border-radius: 9999px; padding: 16px; min-height: 52px; margin-top: 8px; cursor: pointer; }
+  .botao-principal:active { background: var(--laranja-forte); }
+  .erro { font-size: 14px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 12px 16px; margin: 0 0 20px; }
+
+  /* casca */
+  .cabecalho { display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 0; }
+  .cabecalho .ola { font-size: 14px; color: var(--apagado); }
+  .sair { font: 600 14px var(--corpo); color: var(--tinta); background: transparent; border: 1px solid var(--linha); border-radius: 9999px; padding: 8px 16px; min-height: 40px; }
+  .conteudo { padding: 24px 20px; flex: 1; overflow: auto; }
+  .conteudo .titulo-grande { font-size: 40px; margin-bottom: 20px; }
+  .em-breve { background: var(--osso); border-radius: 10px; padding: 20px; font-size: 16px; line-height: 1.5; }
+  .em-breve strong { display: block; font-family: var(--titulo); font-size: 20px; color: var(--tinta); margin-bottom: 4px; }
+
+  /* barra inferior (celular): Início · botão de menu em destaque · Perfil */
+  .nav-baixo { display: flex; align-items: center; border-top: 1px solid var(--linha); background: var(--cartao); padding: 6px 24px 10px; position: relative; z-index: 2; }
+  .nav-baixo .lado { flex: 1; display: flex; }
+  .nav-baixo .lado:last-child { justify-content: flex-end; }
+  .nav-baixo a, .nav-baixo .lado button { flex: 0 0 72px; background: none; border: 0; cursor: pointer; }
+  .botao-menu { width: 60px; height: 60px; border-radius: 9999px; border: 0; background: var(--tinta); color: var(--canvas); display: grid; place-items: center; margin-top: -26px; box-shadow: 0 0 0 6px var(--canvas); cursor: pointer; }
+  .botao-menu svg { width: 28px; height: 28px; padding: 0; }
+  .botao-menu .fechar { display: none; }
+  .aberto .botao-menu .abrir { display: none; }
+  .aberto .botao-menu .fechar { display: block; }
+  /* popup com as 4 áreas, sobe de trás da barra */
+  .veu { position: absolute; inset: 0; background: rgba(32,32,32,.28); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 1; }
+  .popup { position: absolute; left: 40px; right: 40px; bottom: 88px; background: var(--cartao); border-radius: 14px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .18s, transform .18s; z-index: 2; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+  .aberto .veu, .aberto .popup { opacity: 1; pointer-events: auto; }
+  .aberto .popup { transform: none; }
+  .popup a { background: var(--osso); border-radius: 10px; padding: 8px 10px; min-height: 48px; text-decoration: none; color: var(--tinta); font: 600 13px var(--corpo); display: flex; align-items: center; gap: 8px; line-height: 1.2; }
+  .popup a svg { width: 20px; height: 20px; padding: 0; flex: none; }
+  .perfil-cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .perfil-cartao small { color: var(--apagado); font-size: 14px; display: block; margin-bottom: 4px; }
+  .perfil-cartao span { color: var(--tinta); font-size: 16px; }
+  .nav-baixo a, .nav-baixo .lado button, .nav-lado a { text-decoration: none; color: var(--apagado); font: 600 11px var(--corpo); display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; padding: 6px 0; min-height: 48px; border-radius: 12px; }
+  .nav-baixo [aria-current="page"], .nav-lado a[aria-current="page"] { color: var(--tinta); }
+  .nav-baixo [aria-current="page"] svg { background: var(--osso); border-radius: 9999px; }
+  svg { width: 40px; height: 28px; padding: 2px 8px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* navegação lateral (computador) */
+  .nav-lado { width: 232px; border-right: 1px solid var(--linha); padding: 28px 16px; display: flex; flex-direction: column; gap: 4px; background: var(--canvas); }
+  .nav-lado .marca-txt { font-family: var(--titulo); font-weight: 700; font-size: 26px; color: var(--tinta); letter-spacing: -0.03em; margin: 0 8px 28px; display: flex; align-items: center; gap: 10px; }
+  .nav-lado .marca-txt i { width: 22px; height: 22px; border-radius: 9999px; background: var(--laranja); display: inline-block; }
+  .nav-lado a { flex-direction: row; justify-content: flex-start; flex: 0; font-size: 15px; padding: 10px 12px; gap: 10px; }
+  .nav-lado a[aria-current="page"] { background: var(--osso); }
+  .nav-lado svg { padding: 0; width: 24px; height: 24px; }
+  .nav-lado .sair { margin-top: auto; align-self: flex-start; }
+  .desktop main { flex: 1; overflow: auto; }
+  .desktop .miolo { max-width: 720px; margin: 0 auto; padding: 48px 32px; }
+  .desktop .titulo-grande { font-size: 48px; margin-bottom: 24px; }
+</style>
+</head>
+<body>
+  <div class="topo">
+    <h1>Mockup · etapa 1</h1>
+    <div class="chave" role="group" aria-label="Fontes">
+      <button aria-pressed="true" data-f="">A · Bricolage Grotesque + Inter</button>
+      <button aria-pressed="false" data-f="fontes-b">B · Space Grotesk + DM Sans</button>
+    </div>
+  </div>
+
+  <!-- ícones de linha reaproveitados (definidos uma vez) -->
+  <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-trans" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></symbol>
+    <symbol id="i-contas" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></symbol>
+    <symbol id="i-metas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-invest" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  </svg>
+
+  <div class="quadros">
+    <div>
+      <p class="rotulo">Celular · login (com erro de exemplo)</p>
+      <div class="celular">
+        <form class="login" onsubmit="return false">
+          <div class="marca"></div>
+          <h2 class="titulo-grande">Suas<br>finanças.</h2>
+          <p class="sub">Entre para ver seu saldo, cartões e metas.</p>
+          <p class="erro" role="alert">E-mail ou senha incorretos.</p>
+          <label for="m-email">E-mail</label>
+          <input id="m-email" type="email" value="gustavo@exemplo.com" autocomplete="username">
+          <label for="m-senha">Senha</label>
+          <input id="m-senha" type="password" value="12345678" autocomplete="current-password">
+          <button class="botao-principal">Entrar</button>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <p class="rotulo">Celular · interativo (toque no botão do meio e no Perfil)</p>
+      <div class="celular js-celular"></div>
+    </div>
+
+    <div>
+      <p class="rotulo">Celular · menu aberto</p>
+      <div class="celular js-celular aberto"></div>
+    </div>
+
+    <div>
+      <p class="rotulo">Celular · Perfil</p>
+      <div class="celular js-celular" data-tela="perfil"></div>
+    </div>
+
+    <template id="modelo-celular">
+      <div class="cabecalho"><span class="ola">Olá, Gustavo</span></div>
+      <div class="conteudo"></div>
+      <div class="veu"></div>
+      <div class="popup" aria-label="Áreas">
+        <a href="#" data-ir="Transações"><svg><use href="#i-trans"/></svg>Transações</a>
+        <a href="#" data-ir="Contas e cartões"><svg><use href="#i-contas"/></svg>Contas e cartões</a>
+        <a href="#" data-ir="Metas"><svg><use href="#i-metas"/></svg>Metas</a>
+        <a href="#" data-ir="Investimentos"><svg><use href="#i-invest"/></svg>Investimentos</a>
+      </div>
+      <nav class="nav-baixo" aria-label="Navegação">
+        <div class="lado"><a href="#" data-ir="Início"><svg><use href="#i-inicio"/></svg>Início</a></div>
+        <button class="botao-menu" aria-label="Abrir menu"><svg class="abrir"><use href="#i-lista"/></svg><svg class="fechar"><use href="#i-x"/></svg></button>
+        <div class="lado"><a href="#" data-ir="perfil"><svg><use href="#i-perfil"/></svg>Perfil</a></div>
+      </nav>
+    </template>
+
+    <div>
+      <p class="rotulo">Computador · Início vazio (navegação vira coluna lateral)</p>
+      <div class="desktop">
+        <nav class="nav-lado" aria-label="Áreas">
+          <div class="marca-txt"><i></i>Finanças</div>
+          <a href="#" aria-current="page"><svg><use href="#i-inicio"/></svg>Início</a>
+          <a href="#"><svg><use href="#i-trans"/></svg>Transações</a>
+          <a href="#"><svg><use href="#i-contas"/></svg>Contas e cartões</a>
+          <a href="#"><svg><use href="#i-metas"/></svg>Metas</a>
+          <a href="#"><svg><use href="#i-invest"/></svg>Investimentos</a>
+          <a href="#" style="margin-top:auto"><svg><use href="#i-perfil"/></svg>Perfil</a>
+        </nav>
+        <main><div class="miolo">
+          <p class="ola" style="color:var(--apagado);margin:0 0 8px">Olá, Gustavo</p>
+          <h2 class="titulo-grande">Início</h2>
+          <div class="em-breve"><strong>Em breve</strong>Saldo, cartões, fatura e últimas transações aparecem aqui nas próximas etapas.</div>
+        </div></main>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // troca a dupla de fontes ao tocar nos botões do topo
+  document.querySelectorAll('.chave button').forEach(b => b.onclick = () => {
+    document.body.className = b.dataset.f;
+    document.querySelectorAll('.chave button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+
+  // monta cada celular a partir do modelo e liga o menu e a navegação
+  const telaHtml = nome => nome === 'perfil'
+    ? `<h2 class="titulo-grande">Perfil</h2>
+       <div class="perfil-cartao"><small>Nome</small><span>Gustavo</span></div>
+       <div class="perfil-cartao"><small>E-mail</small><span>gustavo@exemplo.com</span></div>
+       <button class="sair" style="min-height:48px;padding:12px 24px">Sair da conta</button>`
+    : `<h2 class="titulo-grande">${nome}</h2>
+       <div class="em-breve"><strong>Em breve</strong>${nome === 'Início'
+         ? 'Saldo, cartões, fatura e últimas transações aparecem aqui nas próximas etapas.'
+         : 'Esta área é construída numa próxima etapa.'}</div>`;
+  document.querySelectorAll('.js-celular').forEach(cel => {
+    cel.append(document.getElementById('modelo-celular').content.cloneNode(true));
+    const ir = nome => {
+      cel.querySelector('.conteudo').innerHTML = telaHtml(nome);
+      cel.querySelectorAll('.nav-baixo a').forEach(a =>
+        a.dataset.ir === nome ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      cel.classList.remove('aberto');
+    };
+    const comecaAberto = cel.classList.contains('aberto');
+    ir(cel.dataset.tela || 'Início');
+    if (comecaAberto) cel.classList.add('aberto');
+    cel.querySelector('.botao-menu').onclick = () => cel.classList.toggle('aberto');
+    cel.querySelector('.veu').onclick = () => cel.classList.remove('aberto');
+    cel.querySelectorAll('[data-ir]').forEach(a => a.onclick = e => { e.preventDefault(); ir(a.dataset.ir); });
+  });</script>
+</body>
+</html>
