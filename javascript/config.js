@@ -4,3 +4,9 @@
 // O app é de um usuário só, então o nome mostrado no cabeçalho fica fixo aqui.
 
 export const NOME_EXIBIDO = 'Gustavo';
+
+// Endereço e chave PÚBLICA do seu projeto no Supabase (veja docs/COMO-CONFIGURAR.md).
+// A chave pública ("publishable") pode ficar no site: quem protege os dados é o login
+// e as regras de acesso do banco. A chave SECRETA nunca entra neste arquivo.
+export const SUPABASE_URL = 'https://dzcjssbxnynlhkbkzlzr.supabase.co';
+export const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_jlA3zYLbt9Us3Rt7_LbZXQ_gjNbwVSj';

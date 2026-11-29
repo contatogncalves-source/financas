@@ -33,11 +33,27 @@
     <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
   </svg>
 
-  <!-- Tela de login: preenchida na próxima tarefa. "hidden" = começa escondida. -->
-  <section id="login" hidden></section>
+  <!--
+    Tela de login. Login e casca começam escondidos ("hidden"): o app.js mostra um
+    ou outro assim que descobre se você já está logado (evita "piscar" a tela errada).
+  -->
+  <section id="login" hidden>
+    <form id="form-login" class="login" novalidate>
+      <div class="login-marca" aria-hidden="true"></div>
+      <h1 class="titulo-grande login-titulo">Suas<br>finanças.</h1>
+      <p class="login-sub">Entre para ver seu saldo, cartões e metas.</p>
+      <!-- role="alert": o leitor de tela lê a mensagem assim que ela aparece -->
+      <p id="login-erro" class="login-erro" role="alert" hidden></p>
+      <label for="login-email">E-mail</label>
+      <input id="login-email" name="email" type="email" autocomplete="username" required>
+      <label for="login-senha">Senha</label>
+      <input id="login-senha" name="senha" type="password" autocomplete="current-password" required>
+      <button id="login-botao" class="botao-principal" type="submit">Entrar</button>
+    </form>
+  </section>
 
   <!-- Casca do app (aparece depois do login) -->
-  <div id="casca">
+  <div id="casca" hidden>
     <header class="cabecalho">
       <span class="marca"><i aria-hidden="true"></i>Finanças</span>
       <span id="ola" class="ola"></span>
@@ -72,6 +88,8 @@
     </nav>
   </div>
 
+  <!-- Biblioteca oficial do Supabase (versão fixa, para nada mudar sozinho) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <!-- type="module": permite usar import/export entre os arquivos .js -->
   <script type="module" src="javascript/app.js"></script>
 </body>

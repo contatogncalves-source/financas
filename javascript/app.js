@@ -1,13 +1,23 @@
-// app.js — liga as peças do app: troca de tela e o menu do botão do meio.
+// app.js — liga as peças do app: login, troca de tela e o menu do botão do meio.
 //
-// Por quê: o index.html é só a casca. Este arquivo decide o que aparece dentro de
-// <main id="tela"> e reage aos toques na navegação.
+// Por quê: o index.html é só a casca. Este arquivo decide se mostra o login ou o app,
+// o que aparece dentro de <main id="tela"> e reage aos toques na navegação.
 //
 // "document.getElementById" pega um elemento do HTML pelo id — é a ponte entre o JS e a página.
 
 import { telaDaRota } from './rotas.js';
 import { NOME_EXIBIDO } from './config.js';
+import { banco } from './supabase.js';
+import { entrar, sair, aoMudarSessao } from './login.js';
 
+// Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
+let usuario = null;
+
+const casca = document.getElementById('casca');
+const secaoLogin = document.getElementById('login');
+const formLogin = document.getElementById('form-login');
+const erroLogin = document.getElementById('login-erro');
+const botaoEntrar = document.getElementById('login-botao');
 const tela = document.getElementById('tela');
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');
@@ -29,10 +39,21 @@ function mostrarTela(nome) {
     ? 'Saldo, cartões, fatura e últimas transações aparecem aqui nas próximas etapas.'
     : 'Esta área é construída numa próxima etapa.';
 
-  // Crases (`...`) criam texto com ${variáveis} dentro — como as f-strings do Python.
-  tela.innerHTML = `
-    <h1 class="titulo-grande">${TITULOS[nome]}</h1>
-    <div class="em-breve"><strong>Em breve</strong>${aviso}</div>`;
+  if (nome === 'perfil') {
+    tela.innerHTML = `
+      <h1 class="titulo-grande">Perfil</h1>
+      <div class="ficha"><small>Nome</small><span>${NOME_EXIBIDO}</span></div>
+      <div class="ficha"><small>E-mail</small><span id="perfil-email"></span></div>
+      <button id="botao-sair" class="botao-secundario" type="button">Sair da conta</button>`;
+    // textContent (e não innerHTML) para o texto nunca ser interpretado como HTML.
+    document.getElementById('perfil-email').textContent = usuario ? usuario.email : '';
+    document.getElementById('botao-sair').addEventListener('click', sair);
+  } else {
+    // Crases (`...`) criam texto com ${variáveis} dentro — como as f-strings do Python.
+    tela.innerHTML = `
+      <h1 class="titulo-grande">${TITULOS[nome]}</h1>
+      <div class="em-breve"><strong>Em breve</strong>${aviso}</div>`;
+  }
 
   // aria-current="page" diz ao leitor de tela (e ao CSS) qual é a tela atual.
   document.querySelectorAll('[data-tela]').forEach((link) => {
@@ -73,10 +94,61 @@ document.addEventListener('keydown', (evento) => {
   if (evento.key === 'Escape') fecharMenu();
 });
 
+// --- Login ---
+
+function mostrarErroLogin(texto) {
+  erroLogin.textContent = texto;
+  erroLogin.hidden = false;
+}
+
+// Mostra o login ou a casca, conforme haja alguém logado.
+function aplicarSessao(novoUsuario) {
+  usuario = novoUsuario;
+  secaoLogin.hidden = Boolean(usuario);
+  casca.hidden = !usuario;
+  // O "#" da URL é mantido durante o login, então um link direto (ex.: #metas)
+  // abre a tela certa logo depois de entrar.
+  if (usuario) mostrarTela(telaDaRota(location.hash));
+}
+
+// "submit" dispara ao tocar em Entrar ou apertar Enter num dos campos.
+formLogin.addEventListener('submit', async (evento) => {
+  evento.preventDefault(); // impede o navegador de recarregar a página (comportamento padrão de formulário)
+  if (botaoEntrar.disabled) return; // já há uma tentativa em andamento (toque duplo)
+
+  const email = formLogin.email.value.trim();
+  const senha = formLogin.senha.value;
+  if (!email || !senha) return mostrarErroLogin('Preencha o e-mail e a senha.');
+
+  botaoEntrar.disabled = true;
+  botaoEntrar.textContent = 'Entrando…';
+  erroLogin.hidden = true;
+
+  const erro = await entrar(email, senha);
+
+  botaoEntrar.disabled = false;
+  botaoEntrar.textContent = 'Entrar';
+  if (erro) mostrarErroLogin(erro);
+  else formLogin.senha.value = ''; // não deixa a senha no campo depois de entrar
+});
+
 // --- Início ---
 
 document.getElementById('ola').textContent = `Olá, ${NOME_EXIBIDO}`;
 
 // "hashchange" dispara sempre que o "#" da URL muda (ex.: ao tocar num link da navegação).
-window.addEventListener('hashchange', () => mostrarTela(telaDaRota(location.hash)));
-mostrarTela(telaDaRota(location.hash));
+window.addEventListener('hashchange', () => {
+  if (usuario) mostrarTela(telaDaRota(location.hash));
+});
+
+if (banco) {
+  // O Supabase avisa já na abertura se há sessão guardada, e depois a cada entrada/saída.
+  aoMudarSessao(aplicarSessao);
+} else {
+  // Sem conexão com o Supabase: mostra o login com um aviso, em vez de uma tela em branco.
+  aplicarSessao(null);
+  botaoEntrar.disabled = true;
+  mostrarErroLogin(window.supabase
+    ? 'O app ainda não foi configurado: preencha javascript/config.js (veja docs/COMO-CONFIGURAR.md).'
+    : 'Sem conexão com a internet. Tente de novo.');
+}

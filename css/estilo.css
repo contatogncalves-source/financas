@@ -163,6 +163,35 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   .item-perfil { margin-top: auto; }
 }
 
-/* 6) Peças de conteúdo */
+/* 6) Tela de login */
+.login { max-width: 400px; margin: 0 auto; padding: calc(72px + env(safe-area-inset-top)) 24px 32px; }
+.login-marca { width: 44px; height: 44px; border-radius: 9999px; background: var(--laranja); margin-bottom: 32px; }
+.login-titulo { font-size: 48px; margin: 0; }
+.login-sub { color: var(--apagado); margin: 12px 0 40px; }
+.login-erro { color: var(--tinta); font-size: 14px; background: var(--osso); border-radius: 10px; padding: 12px 16px; margin: 0 0 20px; }
+label { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
+input {
+  width: 100%; min-height: 48px; margin-bottom: 20px; padding: 12px 20px;
+  font: 400 16px var(--fonte-texto); /* 16px: abaixo disso o celular dá zoom ao tocar no campo */
+  color: var(--tinta); background: var(--cartao);
+  border: 1px solid var(--linha); border-radius: 9999px;
+}
+.botao-principal {
+  width: 100%; min-height: 52px; margin-top: 8px; padding: 14px;
+  font: 600 16px var(--fonte-texto); color: #fff;
+  background: var(--laranja); border: 0; border-radius: 9999px; cursor: pointer;
+}
+.botao-principal:active { background: var(--laranja-forte); }
+.botao-principal:disabled { opacity: 0.6; cursor: wait; }
+
+/* 7) Peças de conteúdo */
+.botao-secundario {
+  min-height: 48px; padding: 12px 24px; cursor: pointer;
+  font: 600 14px var(--fonte-texto); color: var(--tinta);
+  background: transparent; border: 1px solid var(--linha); border-radius: 9999px;
+}
+.ficha { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+.ficha small { display: block; color: var(--apagado); font-size: 14px; }
+.ficha span { color: var(--tinta); overflow-wrap: anywhere; /* e-mail longo quebra em vez de vazar */ }
 .em-breve { background: var(--osso); border-radius: 10px; padding: 20px; }
 .em-breve strong { display: block; font: 700 20px var(--fonte-titulo); color: var(--tinta); margin-bottom: 4px; }
