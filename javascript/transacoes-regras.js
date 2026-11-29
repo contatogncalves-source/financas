@@ -1,7 +1,7 @@
 // transacoes-regras.js — confere o formulário de transação e monta o registro para o banco.
 //
 // Por quê separado da tela: regras puras, testadas no Node (npm test). O banco confere de novo
-// (sql/02_transacoes.sql). O valor é sempre positivo: quem diz se entra ou sai é o "tipo".
+// (sql/02_transacoes.sql e sql/03_faturas.sql). O valor é sempre positivo: quem diz se entra ou sai é o "tipo".
 
 import { lerReais } from './dinheiro.js';
 import { paraDataHora } from './datas.js';
@@ -54,10 +54,27 @@ export function validarTransacao(dados) {
   const contaId = texto('conta_id');
   if (!contaId) erros.conta_id = 'Escolha a conta ou o cartão.';
 
+  // "Repetir" (etapa 4): 'nao' (padrão), 'parcelada' ou 'assinatura'.
+  // tipoConta vem da conta escolhida: 'corrente' ou 'credito'.
+  const repetir = dados.repetir || 'nao';
+  let parcelas = 1;
+  if (repetir === 'parcelada') {
+    const n = texto('parcelas');
+    // ^\d+$ = só dígitos (nada de "2,5" ou "-3")
+    parcelas = /^\d+$/.test(n) ? Number(n) : 0;
+    if (parcelas < 2 || parcelas > 48) erros.parcelas = 'De 2 a 48 parcelas.';
+    else if (valor > 0 && valor < parcelas) erros.valor = `Valor pequeno demais para ${parcelas} parcelas.`;
+    if (dados.tipo === 'entrada') erros.repetir = 'Só uma saída pode ser parcelada.';
+    else if (dados.tipoConta !== 'credito') erros.repetir = 'Parcelar só em cartão de crédito.';
+  } else if (repetir === 'assinatura' && dados.tipo === 'entrada') {
+    erros.repetir = 'Assinatura é sempre uma saída.';
+  }
+
   if (Object.keys(erros).length) return { erros, registro: null };
   return {
     erros,
-    registro: { tipo: dados.tipo, titulo, valor, data_hora: paraDataHora(data, hora), conta_id: contaId, categoria },
+    registro: { tipo: dados.tipo, titulo, valor, data_hora: paraDataHora(data, hora), conta_id: contaId, categoria,
+      parcelas, repetir },
   };
 }
 

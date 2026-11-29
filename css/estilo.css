@@ -286,3 +286,35 @@ select {
   font: 700 7.5px/18px var(--fonte-texto); text-align: center;
 }
 .selo img { display: block; width: 100%; height: 100%; transform: scale(1.04); }
+
+/* 10) Parcelas, assinaturas e faturas (mockup da etapa 4) */
+/* Etiqueta pequena ao lado do título ("2/7", "Assinatura", "Aberta"): tinta sobre osso, nunca laranja */
+.etiqueta {
+  display: inline-block; margin-left: 6px; padding: 2px 8px; vertical-align: 2px;
+  font: 600 11px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 9999px;
+}
+.aviso { font-size: 13px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
+.ajuda { font-size: 13px; color: var(--apagado); margin: -8px 0 16px 4px; }
+/* rótulo de um grupo de botões (o <label> só serve para um campo só) */
+.rotulo-campo { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
+.item.apagada { opacity: 0.5; cursor: default; }
+/* Faixa da fatura colada embaixo do cartão, em Contas e cartões */
+.item.com-faixa { border-radius: 10px 10px 0 0; margin-bottom: 0; }
+.faixa-fatura {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  margin: 0 0 10px; padding: 10px 14px; border: 0; border-radius: 0 0 10px 10px; cursor: pointer;
+  background: var(--osso); color: var(--tinta); font: 400 13px var(--fonte-texto); text-align: left;
+}
+.faixa-fatura strong { font-weight: 600; }
+/* Fatura: "‹ dez 2026 ›" e o resumo com total, datas, pago e falta */
+.navega { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.navega button {
+  width: 40px; height: 40px; flex: none; border-radius: 9999px; border: 1px solid var(--linha); cursor: pointer;
+  background: var(--cartao); color: var(--tinta); font: 600 18px var(--fonte-texto);
+}
+.navega button:disabled { opacity: 0.35; cursor: default; }
+.navega .mes { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; text-align: center; }
+.resumo { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.resumo .total { font: 700 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+.resumo .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--apagado); margin-top: 4px; }
+.resumo .falta { color: var(--tinta); font-weight: 600; }

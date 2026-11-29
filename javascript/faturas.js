@@ -1,0 +1,273 @@
+// faturas.js — a fatura de um cartão: navegar entre faturas, ver itens e pagamentos, pagar.
+//
+// Por quê assim: as contas da fatura (total, pago, fechamento, vencimento) vêm prontas da visão
+// "faturas" do banco (sql/03_faturas.sql). Aqui só escolhemos qual mostrar e desenhamos.
+// Os itens vêm da visão "lancamentos" (uma linha por parcela) filtrada pela fatura.
+// Pagar a fatura grava em "pagamentos_fatura": tira do saldo da conta, mas não conta como "saiu".
+
+import { banco } from './supabase.js';
+import { formatarReais } from './dinheiro.js';
+import { validarTransacao } from './transacoes-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar } from './faturas-regras.js';
+import { deDataHora, agora, FUSO_FIXO } from './datas.js';
+import { cobrarAssinaturas } from './assinaturas.js';
+import {
+  elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
+  limparErros, enquantoEspera, ligarFechamento,
+} from './formulario.js';
+
+const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
+
+let dialogoFatura, dialogoPagamento;
+let cartao, correntes, avisarMudanca;
+let lista = [];   // faturas do cartão, com situação (saída de situacoesDasFaturas)
+let indice = -1;  // qual fatura da lista está na tela
+let pedidoAtual = 0; // respostas atrasadas de uma fatura anterior são ignoradas
+
+// cartao: { id, descricao, banco }; contasCorrentes: [{ id, descricao }]; aoMudar: depois de pagar.
+export async function abrirFatura(cartaoEscolhido, contasCorrentes, aoMudar) {
+  cartao = cartaoEscolhido;
+  correntes = contasCorrentes;
+  avisarMudanca = aoMudar;
+  if (!dialogoFatura) criarDialogos();
+  dialogoFatura.querySelector('h3').textContent = cartao.descricao;
+  limparErros(dialogoFatura);
+  indice = -1;
+  dialogoFatura.showModal();
+  await cobrarAssinaturas(); // cobranças de assinatura no cartão entram na fatura
+  await carregar();
+}
+
+// --- Datas curtas ---
+// '2026-12-05' → '05/12'
+const diaMes = (data) => `${data.slice(8)}/${data.slice(5, 7)}`;
+const formatoMes = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: 'numeric', timeZone: FUSO_FIXO });
+// '2026-12-01' → 'dez 2026'
+const nomeDaFatura = (fatura) => formatoMes.format(new Date(`${fatura}T12:00:00-03:00`))
+  .replace('.', '').replace(' de ', ' ');
+const formatoDia = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: FUSO_FIXO });
+// instante → '29 nov'
+const diaCurto = (iso) => formatoDia.format(new Date(iso)).replace('.', '').replace(' de ', ' ');
+
+// --- Carregar e desenhar ---
+
+async function carregar() {
+  const pedido = ++pedidoAtual;
+  const area = dialogoFatura.querySelector('.conteudo-fatura');
+  area.textContent = 'Carregando…';
+  const { data, error } = await banco.from('faturas').select('*').eq('cartao_id', cartao.id);
+  if (pedido !== pedidoAtual) return;
+  if (error) return mostrarFalha(area, error);
+
+  // Fica na mesma fatura depois de pagar ou excluir (se ela ainda existir).
+  const atual = lista[indice]?.fatura;
+  lista = situacoesDasFaturas(data, agora().data);
+  const mesma = lista.findIndex((f) => f.fatura === atual);
+  indice = mesma !== -1 ? mesma : faturaParaMostrar(lista);
+  await desenhar(pedido);
+}
+
+async function desenhar(pedido) {
+  const area = dialogoFatura.querySelector('.conteudo-fatura');
+  const botaoPagar = dialogoFatura.querySelector('.pagar');
+  if (indice === -1) {
+    botaoPagar.hidden = true;
+    area.textContent = '';
+    const vazio = elemento('div', 'vazio');
+    vazio.append(elemento('strong', '', 'Nenhuma compra neste cartão ainda.'),
+      elemento('p', '', 'As compras lançadas neste cartão aparecem aqui, separadas por fatura.'));
+    area.append(vazio);
+    return;
+  }
+  const f = lista[indice];
+  const [itens, pagamentos] = await Promise.all([
+    banco.from('lancamentos').select('*').eq('conta_id', cartao.id).eq('fatura', f.fatura).order('data_hora'),
+    banco.from('pagamentos_fatura').select('*').eq('cartao_id', cartao.id).eq('fatura', f.fatura).order('data_hora'),
+  ]);
+  if (pedido !== pedidoAtual) return;
+  const erro = itens.error || pagamentos.error;
+  if (erro) return mostrarFalha(area, erro);
+
+  area.textContent = '';
+  area.append(navegacao(f), resumo(f));
+  for (const t of itens.data) area.append(itemDaFatura(t));
+  area.append(elemento('p', 'dia', 'Pagamentos'));
+  if (pagamentos.data.length === 0) area.append(elemento('p', 'ajuda', 'Nenhum pagamento nesta fatura.'));
+  for (const p of pagamentos.data) area.append(itemDoPagamento(p));
+  botaoPagar.hidden = f.restante <= 0; // fatura paga (ou com crédito) não pede pagamento
+}
+
+// "‹ dez 2026 Aberta ›" — as setas andam pela lista de faturas do cartão.
+function navegacao(f) {
+  const nav = elemento('div', 'navega');
+  const anterior = elemento('button', '', '‹');
+  const proxima = elemento('button', '', '›');
+  anterior.type = proxima.type = 'button';
+  anterior.setAttribute('aria-label', 'Fatura anterior');
+  proxima.setAttribute('aria-label', 'Próxima fatura');
+  anterior.disabled = indice === 0;
+  proxima.disabled = indice === lista.length - 1;
+  anterior.addEventListener('click', () => { indice -= 1; desenhar(++pedidoAtual); });
+  proxima.addEventListener('click', () => { indice += 1; desenhar(++pedidoAtual); });
+  const mes = elemento('div', 'mes', nomeDaFatura(f.fatura));
+  mes.append(elemento('span', 'etiqueta', NOMES_SITUACAO[f.situacao]));
+  // aria-live: o leitor de tela anuncia o mês novo ao tocar nas setas
+  mes.setAttribute('aria-live', 'polite');
+  nav.append(anterior, mes, proxima);
+  return nav;
+}
+
+function resumo(f) {
+  const hoje = agora().data;
+  const caixa = elemento('div', 'resumo');
+  caixa.append(elemento('div', 'total', formatarReais(f.total)));
+  const datas = elemento('div', 'linha');
+  datas.append(elemento('span', '',
+    `${f.fechamento < hoje ? 'Fechou' : 'Fecha'} ${diaMes(f.fechamento)} · ${f.vencimento < hoje ? 'Venceu' : 'Vence'} ${diaMes(f.vencimento)}`));
+  const pago = elemento('div', 'linha');
+  pago.append(elemento('span', '', `Pago ${formatarReais(f.pago)}`));
+  if (f.restante > 0) pago.append(elemento('span', 'falta', `Falta ${formatarReais(f.restante)}`));
+  else if (f.restante < 0) pago.append(elemento('span', 'falta', `Crédito ${formatarReais(-f.restante)}`));
+  caixa.append(datas, pago);
+  return caixa;
+}
+
+// Item da fatura (só leitura): para editar, o Gustavo usa a tela Transações.
+function itemDaFatura(t) {
+  const item = elemento('div', 'item');
+  item.append(elemento('span', 'sigla', t.categoria.slice(0, 2).toUpperCase()));
+  const info = elemento('span', 'info');
+  const topo = elemento('span', 'topo');
+  const nome = elemento('span', 'nome', t.titulo);
+  if (t.parcelas > 1) nome.append(elemento('span', 'etiqueta', `${t.parcela}/${t.parcelas}`));
+  if (t.assinatura_id) nome.append(elemento('span', 'etiqueta', 'Assinatura'));
+  const entrada = t.tipo === 'entrada';
+  topo.append(nome, elemento('span', entrada ? 'valor entrada' : 'valor', `${entrada ? '+' : '−'} ${formatarReais(t.valor)}`));
+  info.append(topo, elemento('span', 'det', `${t.categoria} · ${diaCurto(t.data_hora)}`));
+  item.append(info);
+  return item;
+}
+
+// Pagamento: tocar pergunta se quer excluir (para desfazer um pagamento lançado errado).
+function itemDoPagamento(p) {
+  const item = elemento('button', 'item');
+  item.type = 'button';
+  const conta = correntes.find((c) => c.id === p.conta_id);
+  item.append(elemento('span', 'sigla', 'PG'));
+  const info = elemento('span', 'info');
+  const topo = elemento('span', 'topo');
+  topo.append(elemento('span', 'nome', 'Pagamento'), elemento('span', 'valor', formatarReais(p.valor)));
+  info.append(topo, elemento('span', 'det', `${conta ? conta.descricao : '?'} · ${diaCurto(p.data_hora)} · ${deDataHora(p.data_hora).hora}`));
+  item.append(info);
+  item.addEventListener('click', () => excluirPagamento(p));
+  return item;
+}
+
+function mostrarFalha(area, error) {
+  area.textContent = '';
+  const botao = elemento('button', 'botao-secundario', 'Tentar de novo');
+  botao.type = 'button';
+  botao.addEventListener('click', carregar);
+  area.append(elemento('p', 'login-erro', mensagemErro(error, 'Não foi possível carregar. Tente de novo.')), botao);
+}
+
+// --- Diálogos ---
+
+function criarDialogos() {
+  // HTML fixo (nada vindo do banco): pode usar innerHTML.
+  dialogoFatura = document.createElement('dialog');
+  dialogoFatura.className = 'folha';
+  dialogoFatura.setAttribute('aria-labelledby', 'titulo-fatura');
+  dialogoFatura.innerHTML = `
+    <form method="dialog">
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-fatura">Fatura</h3>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      <div class="conteudo-fatura"></div>
+      <div class="acoes">
+        <button type="button" class="botao-secundario cancelar">Fechar</button>
+        <button type="button" class="botao-principal pagar">Pagar fatura</button>
+      </div>
+    </form>`;
+
+  dialogoPagamento = document.createElement('dialog');
+  dialogoPagamento.className = 'folha';
+  dialogoPagamento.setAttribute('aria-labelledby', 'titulo-pagamento');
+  dialogoPagamento.innerHTML = `
+    <form novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-pagamento">Pagar fatura</h3>
+      <p class="aviso"></p>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      <div class="campo"><label for="campo-conta_id-pagamento">Pagar com a conta</label>
+        <select id="campo-conta_id-pagamento" name="conta_id"></select></div>
+      ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00" autocomplete="off"', 'pagamento')}
+      <div class="linha2">
+        ${campo('data', 'Data', 'type="date"', 'pagamento')}
+        ${campo('hora', 'Hora', 'type="time"', 'pagamento')}
+      </div>
+      <div class="acoes">
+        <button type="button" class="botao-secundario cancelar">Cancelar</button>
+        <button type="submit" class="botao-principal salvar">Salvar</button>
+      </div>
+    </form>`;
+  document.body.append(dialogoFatura, dialogoPagamento);
+
+  ligarFechamento(dialogoFatura);
+  ligarFechamento(dialogoPagamento);
+  dialogoFatura.querySelector('.pagar').addEventListener('click', abrirPagamento);
+  dialogoPagamento.querySelector('form').addEventListener('submit', salvarPagamento);
+}
+
+function abrirPagamento() {
+  limparErros(dialogoFatura);
+  if (correntes.length === 0) {
+    return mostrarErroGeral(dialogoFatura, 'Cadastre uma conta corrente para pagar a fatura.');
+  }
+  const f = lista[indice];
+  const form = dialogoPagamento.querySelector('form');
+  form.reset();
+  limparErros(dialogoPagamento);
+  dialogoPagamento.querySelector('.aviso').textContent =
+    `${cartao.descricao} · ${nomeDaFatura(f.fatura)}. O pagamento tira do saldo da conta, mas não conta como gasto do mês.`;
+  form.conta_id.replaceChildren(...correntes.map((c) => new Option(c.descricao, c.id)));
+  form.valor.value = f.restante > 0 ? centavosParaCampo(f.restante) : '';
+  const { data, hora } = agora();
+  form.data.value = data;
+  form.hora.value = hora;
+  dialogoPagamento.showModal();
+}
+
+async function salvarPagamento(evento) {
+  evento.preventDefault();
+  const botao = dialogoPagamento.querySelector('.salvar');
+  if (botao.disabled) return;
+  limparErros(dialogoPagamento);
+  const form = dialogoPagamento.querySelector('form');
+  // Reaproveita as regras da transação para valor, data, hora e conta (título e categoria fixos).
+  const { erros, registro } = validarTransacao({
+    tipo: 'saida', titulo: 'Pagamento', categoria: 'Fatura',
+    valor: form.valor.value, data: form.data.value, hora: form.hora.value, conta_id: form.conta_id.value,
+  });
+  if (!registro) return mostrarErrosDosCampos(dialogoPagamento, erros);
+
+  const f = lista[indice];
+  botao.textContent = 'Salvando…';
+  const { error } = await enquantoEspera(dialogoPagamento, () => banco.from('pagamentos_fatura').insert({
+    cartao_id: cartao.id, fatura: f.fatura, conta_id: registro.conta_id, valor: registro.valor, data_hora: registro.data_hora,
+  }));
+  botao.textContent = 'Salvar';
+  if (error) return mostrarErroGeral(dialogoPagamento, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  dialogoPagamento.close();
+  await carregar();
+  avisarMudanca();
+}
+
+async function excluirPagamento(p) {
+  if (!confirm(`Excluir este pagamento de ${formatarReais(p.valor)}? Isso não pode ser desfeito.`)) return;
+  limparErros(dialogoFatura);
+  const { error } = await banco.from('pagamentos_fatura').delete().eq('id', p.id);
+  if (error) return mostrarErroGeral(dialogoFatura, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  await carregar();
+  avisarMudanca();
+}

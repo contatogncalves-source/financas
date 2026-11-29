@@ -11,7 +11,7 @@
 // A biblioteca do Supabase (da CDN) também é guardada: sem ela, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v4';
+const VERSAO = 'v5';
 const CACHE = `financas-${VERSAO}`;
 // Mesmo endereço do <script> no index.html (versão fixa, nunca muda de conteúdo).
 const BIBLIOTECA_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
@@ -21,12 +21,15 @@ const CASCA = [
   'index.html',
   'css/estilo.css',
   'javascript/app.js',
+  'javascript/assinaturas.js',
   'javascript/bancos.js',
   'javascript/config.js',
   'javascript/contas.js',
   'javascript/contas-regras.js',
   'javascript/datas.js',
   'javascript/dinheiro.js',
+  'javascript/faturas.js',
+  'javascript/faturas-regras.js',
   'javascript/formulario.js',
   'javascript/login.js',
   'javascript/mensagens.js',
