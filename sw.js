@@ -28,6 +28,7 @@ const CASCA = [
   'javascript/contas-regras.js',
   'javascript/datas.js',
   'javascript/dinheiro.js',
+  'javascript/faturas.js',
   'javascript/faturas-regras.js',
   'javascript/formulario.js',
   'javascript/login.js',

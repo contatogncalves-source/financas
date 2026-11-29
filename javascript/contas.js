@@ -9,6 +9,9 @@
 // nunca com innerHTML, para nenhum texto digitado virar código na página.
 
 import { banco } from './supabase.js';
+import { situacoesDasFaturas } from './faturas-regras.js';
+import { agora } from './datas.js';
+import { abrirFatura } from './faturas.js';
 import { formatarReais } from './dinheiro.js';
 import { validarConta, BANDEIRAS } from './contas-regras.js';
 import {
@@ -41,7 +44,12 @@ export async function desenharContas(tela) {
 async function carregar() {
   areaLista.textContent = 'Carregando…';
   // select('*') = todas as colunas; order = mais antigas primeiro. O RLS garante que só vêm as suas.
-  const { data, error } = await banco.from('contas').select('*').order('criado_em');
+  // Junto com as contas, as faturas de todos os cartões (para a faixa "Fatura aberta").
+  const [respContas, respFaturas] = await Promise.all([
+    banco.from('contas').select('*').order('criado_em'),
+    banco.from('faturas').select('*'),
+  ]);
+  const error = respContas.error || respFaturas.error;
   if (error) {
     areaLista.textContent = '';
     const aviso = elemento('p', 'login-erro', mensagemErro(error, 'Não foi possível carregar. Tente de novo.'));
@@ -51,10 +59,10 @@ async function carregar() {
     areaLista.append(aviso, botao);
     return;
   }
-  desenharLista(data);
+  desenharLista(respContas.data, respFaturas.data);
 }
 
-function desenharLista(contas) {
+function desenharLista(contas, faturas) {
   areaLista.textContent = '';
   if (contas.length === 0) {
     const vazio = elemento('div', 'vazio');
@@ -83,12 +91,33 @@ function desenharLista(contas) {
   if (cartoes.length) {
     areaLista.append(elemento('h2', 'secao', 'Cartões'));
     for (const c of cartoes) {
-      areaLista.append(itemDaLista(c, formatarReais(c.limite), 'limite', [
+      const item = itemDaLista(c, formatarReais(c.limite), 'limite', [
         `${c.bandeira} · •••• ${c.ultimos_digitos}`,
         `fecha dia ${c.dia_fechamento} · vence dia ${c.dia_vencimento}`,
-      ]));
+      ]);
+      item.classList.add('com-faixa');
+      areaLista.append(item, faixaDaFatura(c, faturas.filter((f) => f.cartao_id === c.id), correntes));
     }
   }
+}
+
+// Faixa logo abaixo do cartão: "Fatura aberta R$ X · vence dd/mm" e "Fatura ›". Sem fatura
+// aberta, mostra "Ver faturas" (para chegar às faturas antigas). Tocar abre a fatura.
+function faixaDaFatura(cartao, faturasDoCartao, correntes) {
+  const aberta = situacoesDasFaturas(faturasDoCartao, agora().data).find((f) => f.situacao === 'aberta');
+  const faixa = elemento('button', 'faixa-fatura');
+  faixa.type = 'button';
+  const texto = elemento('span');
+  if (aberta) {
+    const vence = `${aberta.vencimento.slice(8)}/${aberta.vencimento.slice(5, 7)}`;
+    texto.append('Fatura aberta ', elemento('strong', '', formatarReais(aberta.total)), ` · vence ${vence}`);
+  } else {
+    texto.textContent = faturasDoCartao.length ? 'Nenhuma fatura aberta' : 'Sem compras ainda';
+  }
+  faixa.append(texto, elemento('span', '', aberta ? 'Fatura ›' : 'Ver faturas ›'));
+  faixa.setAttribute('aria-label', `Fatura de ${cartao.descricao}`);
+  faixa.addEventListener('click', () => abrirFatura(cartao, correntes, carregar));
+  return faixa;
 }
 
 // Um item da lista é um <button>: dá para tocar, usar com teclado e o leitor de tela anuncia.
@@ -270,10 +299,10 @@ async function excluir() {
   // confirm() = caixa "OK / Cancelar" do próprio navegador; devolve true se a pessoa confirmar.
   if (!confirm(`Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('contas').delete().eq('id', emEdicao.id));
-  // 23503 = o banco recusou porque ainda há transações apontando para a conta
-  // (alguém lançou uma entre a contagem e o "OK").
+  // 23503 = o banco recusou porque algo ainda aponta para a conta: uma transação lançada entre a
+  // contagem e o "OK", uma assinatura ou um pagamento de fatura.
   if (error?.code === '23503') {
-    return mostrarErroGeral(dialogo, 'Esta conta tem transações. Exclua ou mova as transações antes.');
+    return mostrarErroGeral(dialogo, 'Esta conta tem transações, assinaturas ou pagamentos ligados a ela. Exclua-os antes.');
   }
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();

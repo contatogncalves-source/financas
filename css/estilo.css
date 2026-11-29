@@ -298,3 +298,23 @@ select {
 /* rótulo de um grupo de botões (o <label> só serve para um campo só) */
 .rotulo-campo { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
 .item.apagada { opacity: 0.5; cursor: default; }
+/* Faixa da fatura colada embaixo do cartão, em Contas e cartões */
+.item.com-faixa { border-radius: 10px 10px 0 0; margin-bottom: 0; }
+.faixa-fatura {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+  margin: 0 0 10px; padding: 10px 14px; border: 0; border-radius: 0 0 10px 10px; cursor: pointer;
+  background: var(--osso); color: var(--tinta); font: 400 13px var(--fonte-texto); text-align: left;
+}
+.faixa-fatura strong { font-weight: 600; }
+/* Fatura: "‹ dez 2026 ›" e o resumo com total, datas, pago e falta */
+.navega { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.navega button {
+  width: 40px; height: 40px; flex: none; border-radius: 9999px; border: 1px solid var(--linha); cursor: pointer;
+  background: var(--cartao); color: var(--tinta); font: 600 18px var(--fonte-texto);
+}
+.navega button:disabled { opacity: 0.35; cursor: default; }
+.navega .mes { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; text-align: center; }
+.resumo { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.resumo .total { font: 700 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+.resumo .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--apagado); margin-top: 4px; }
+.resumo .falta { color: var(--tinta); font-weight: 600; }
