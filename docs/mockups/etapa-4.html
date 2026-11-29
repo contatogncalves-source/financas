@@ -1,0 +1,192 @@
+<!doctype html>
+<!--
+  Mockup da etapa 4 (faturas, parceladas e assinaturas): só para aprovar o visual, não é o app.
+  Usa o estilo do app (../../css/estilo.css) para as peças já aprovadas.
+  Escolhas para aprovar:
+  - "Repetir: Não · Parcelada · Assinatura" no formulário; "Parcelada" só com cartão.
+  - Etiquetas "2/7" e "Assinatura" no histórico, em tinta sobre osso (nunca laranja).
+  - Botão "Assinaturas" na linha dos filtros de Transações (no topo cortava o "+ Nova" no celular).
+  - Em Contas e cartões, uma faixa "Fatura aberta" logo abaixo de cada cartão, que abre a fatura
+    (tocar no cartão continua abrindo a edição).
+  - Na fatura, "Pagar fatura" é o botão laranja da tela.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 4</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/estilo.css">
+<style>
+  body { background: #e9e5db; padding: 24px 16px 48px; }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; max-width: 360px; }
+  .cel { width: 360px; height: 760px; background: var(--canvas); border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 8px #202020; }
+  .pc { width: 1080px; height: 620px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); display: flex; position: relative; }
+  .miolo { padding: 24px 20px; }
+  .dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; }
+  .entrada { color: var(--verde) !important; }
+  .sigla { position: relative; margin-right: 4px; }
+  .selo { position: absolute; right: -8px; bottom: -6px; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px var(--cartao); }
+  .selo img { display: block; width: 100%; height: 100%; transform: scale(1.04); }
+  .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
+  .folha-m { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
+  .folha-m .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
+  .folha-m h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
+  .folha-m input, .folha-m select { margin-bottom: 16px; }
+  .lateral { width: 232px; border-right: 1px solid var(--linha); padding: 28px 16px; font: 700 26px var(--fonte-titulo); color: var(--tinta); }
+  .ajuda { font: 400 13px var(--fonte-texto); color: var(--apagado); margin: -8px 0 16px; }
+  .aviso { font: 400 13px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
+
+  /* novidades da etapa 4 */
+  .etiqueta { display: inline-block; font: 600 11px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  .botoes-topo { display: flex; gap: 8px; }
+  .botoes-topo .botao-secundario { min-height: 40px; padding: 8px 14px; }
+  .faixa-fatura { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; margin: -4px 0 10px; padding: 10px 14px; background: var(--osso); border: 0; border-radius: 0 0 10px 10px; font: 400 13px var(--fonte-texto); color: var(--tinta); text-align: left; }
+  .faixa-fatura strong { font-weight: 600; }
+  .navega { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .navega button { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 600 18px var(--fonte-texto); color: var(--tinta); }
+  .navega button:disabled { opacity: .35; }
+  .navega .mes { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; text-align: center; }
+  .resumo { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .resumo .total { font: 700 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+  .resumo .linha { display: flex; justify-content: space-between; font: 400 13px var(--fonte-texto); color: var(--apagado); margin-top: 4px; }
+  .resumo .falta { color: var(--tinta); font-weight: 600; }
+  .subtitulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 14px 0 8px; }
+  .apagada { opacity: .5; }
+</style>
+</head>
+<body>
+<template id="topo-transacoes">
+  <div class="topo-area"><h1 class="titulo-grande">Transações</h1>
+    <button class="botao-principal botao-novo">+ Nova</button></div>
+</template>
+<template id="itens">
+  <p class="dia">Hoje</p>
+  <div class="item"><span class="sigla">LA<span class="selo"><img src="../../icones/bancos/itau.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Notebook<span class="etiqueta">2/7</span></span><span class="valor">− R$ 500,00</span></span><span class="det">Lazer · Itaú Platinum · 15:20</span></span></div>
+  <div class="item"><span class="sigla">LA<span class="selo"><img src="../../icones/bancos/nubank.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Netflix<span class="etiqueta">Assinatura</span></span><span class="valor">− R$ 44,90</span></span><span class="det">Lazer · Nubank roxinho · 09:00</span></span></div>
+  <p class="dia">Ontem</p>
+  <div class="item"><span class="sigla">ME<span class="selo"><img src="../../icones/bancos/itau.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Mercado do mês</span><span class="valor">− R$ 432,10</span></span><span class="det">Mercado · Itaú · 18:40</span></span></div>
+</template>
+
+<div class="quadros">
+  <div><p class="rotulo">Celular · histórico com parcela e assinatura</p><div class="cel"><div class="miolo">
+    <div data-t="topo-transacoes"></div>
+    <div class="filtros"><input type="month" value="2026-11"><button class="chip leve">Filtros</button><button class="chip leve">Assinaturas</button></div>
+    <div data-t="itens"></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · nova compra parcelada (cartão escolhido)</p><div class="cel"><div class="miolo"><div data-t="topo-transacoes"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Nova</h3>
+      <div class="segmento"><button aria-pressed="true">Saída</button><button aria-pressed="false">Entrada</button></div>
+      <label>Título</label><input value="Notebook">
+      <div class="linha2"><div><label>Valor total da compra</label><input value="3.500,00"></div><div><label>Parcelas</label><input value="7" inputmode="numeric"></div></div>
+      <div class="linha2"><div><label>Data da compra</label><input type="date" value="2026-10-29"></div><div><label>Hora</label><input type="time" value="15:20"></div></div>
+      <div class="linha2"><div><label>Conta ou cartão</label><select><option>Itaú Platinum</option></select></div><div><label>Categoria</label><input value="Lazer"></div></div>
+      <label>Repetir</label>
+      <div class="segmento"><button aria-pressed="false">Não</button><button aria-pressed="true">Parcelada</button><button aria-pressed="false">Assinatura</button></div>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · nova assinatura · e na conta corrente "Parcelada" some</p><div class="cel"><div class="miolo"><div data-t="topo-transacoes"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Nova</h3>
+      <div class="segmento"><button aria-pressed="true">Saída</button><button aria-pressed="false">Entrada</button></div>
+      <label>Título</label><input value="Academia">
+      <label>Valor</label><input value="99,90">
+      <div class="linha2"><div><label>Primeira cobrança</label><input type="date" value="2026-11-15"></div><div><label>Hora</label><input type="time" value="09:00"></div></div>
+      <div class="linha2"><div><label>Conta ou cartão</label><select><option>Itaú</option></select></div><div><label>Categoria</label><input value="Saúde"></div></div>
+      <label>Repetir</label>
+      <div class="segmento"><button aria-pressed="false">Não</button><button aria-pressed="true">Assinatura</button></div>
+      <p class="ajuda">Cobra todo dia 15 até você desativar.</p>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · editar uma parcela (abre a compra toda)</p><div class="cel"><div class="miolo"><div data-t="topo-transacoes"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Editar</h3>
+      <p class="aviso">Parcela 2 de 7. Salvar muda a compra toda.</p>
+      <div class="segmento"><button aria-pressed="true">Saída</button><button aria-pressed="false">Entrada</button></div>
+      <label>Título</label><input value="Notebook">
+      <div class="linha2"><div><label>Valor total da compra</label><input value="3.500,00"></div><div><label>Parcelas</label><input value="7"></div></div>
+      <div class="linha2"><div><label>Data da compra</label><input type="date" value="2026-10-29"></div><div><label>Hora</label><input type="time" value="15:20"></div></div>
+      <div class="linha2"><div><label>Conta ou cartão</label><select><option>Itaú Platinum</option></select></div><div><label>Categoria</label><input value="Lazer"></div></div>
+      <div class="acoes"><button class="botao-secundario excluir">Excluir</button><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · lista de assinaturas</p><div class="cel"><div class="miolo"><div data-t="topo-transacoes"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Assinaturas</h3>
+      <div class="item"><span class="sigla">LA<span class="selo"><img src="../../icones/bancos/nubank.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Netflix</span><span class="valor">− R$ 44,90</span></span><span class="det">Nubank roxinho · todo dia 29</span></span></div>
+      <div class="item"><span class="sigla">SA<span class="selo"><img src="../../icones/bancos/itau.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Academia</span><span class="valor">− R$ 99,90</span></span><span class="det">Itaú · todo dia 15</span></span></div>
+      <p class="subtitulo">Desativadas</p>
+      <div class="item apagada"><span class="sigla">LA</span><span class="info"><span class="topo"><span class="nome">Spotify</span><span class="valor">− R$ 21,90</span></span><span class="det">Nubank roxinho · desativada</span></span></div>
+      <div class="acoes"><button class="botao-secundario">Fechar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · editar assinatura</p><div class="cel"><div class="miolo"><div data-t="topo-transacoes"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Netflix</h3>
+      <p class="aviso">Nubank roxinho · todo dia 29. As mudanças valem para as próximas cobranças.</p>
+      <label>Título</label><input value="Netflix">
+      <label>Valor</label><input value="44,90">
+      <label>Categoria</label><input value="Lazer">
+      <div class="acoes"><button class="botao-secundario excluir">Desativar</button><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Contas e cartões com a faixa da fatura</p><div class="cel"><div class="miolo">
+    <div class="topo-area"><h1 class="titulo-grande">Contas e cartões</h1><button class="botao-principal botao-novo">+ Nova</button></div>
+    <h2 class="secao">Contas</h2>
+    <div class="item"><span class="sigla">IT</span><span class="info"><span class="topo"><span class="nome">Itaú</span><span class="valor">R$ 4.000,00</span></span><span class="det">Itaú · saldo inicial</span></span></div>
+    <h2 class="secao">Cartões</h2>
+    <div class="item" style="border-radius:10px 10px 0 0"><span class="sigla">IT</span><span class="info"><span class="topo"><span class="nome">Itaú Platinum</span><span class="valor">R$ 8.000,00<small>limite</small></span></span><span class="det">Visa · •••• 1234</span><span class="det">fecha dia 5 · vence dia 12</span></span></div>
+    <button class="faixa-fatura"><span>Fatura aberta <strong>R$ 1.320,00</strong> · vence 12/12</span><span>Fatura ›</span></button>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · fatura do cartão</p><div class="cel"><div class="miolo"><h1 class="titulo-grande">Contas e cartões</h1></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Itaú Platinum</h3>
+      <div class="navega"><button aria-label="Fatura anterior">‹</button><div class="mes">dez 2026 <span class="etiqueta">Aberta</span></div><button aria-label="Próxima fatura">›</button></div>
+      <div class="resumo"><div class="total">R$ 1.320,00</div>
+        <div class="linha"><span>Fecha 05/12 · Vence 12/12</span></div>
+        <div class="linha"><span>Pago R$ 0,00</span><span class="falta">Falta R$ 1.320,00</span></div></div>
+      <div class="item"><span class="sigla">LA</span><span class="info"><span class="topo"><span class="nome">Notebook<span class="etiqueta">2/7</span></span><span class="valor">− R$ 500,00</span></span><span class="det">Lazer · 29 nov</span></span></div>
+      <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Mercado</span><span class="valor">− R$ 820,00</span></span><span class="det">Mercado · 20 nov</span></span></div>
+      <p class="subtitulo">Pagamentos</p>
+      <p class="det" style="color:var(--apagado);font-size:13px;margin:0 0 14px">Nenhum pagamento nesta fatura.</p>
+      <div class="acoes"><button class="botao-secundario">Fechar</button><button class="botao-principal">Pagar fatura</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · pagar fatura · e fatura paga a mais</p><div class="cel"><div class="miolo"><h1 class="titulo-grande">Contas e cartões</h1></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Pagar fatura</h3>
+      <p class="aviso">Itaú Platinum · dez 2026. O pagamento tira do saldo da conta, mas não conta como gasto do mês.</p>
+      <label>Pagar com a conta</label><select><option>Itaú</option></select>
+      <label>Valor</label><input value="1.320,00">
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-12-10"></div><div><label>Hora</label><input type="time" value="10:00"></div></div>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+      <p class="subtitulo" style="margin-top:24px">Depois, numa fatura paga a mais:</p>
+      <div class="resumo"><div class="total">R$ 1.320,00 <span class="etiqueta">Paga</span></div>
+        <div class="linha"><span>Pago R$ 1.400,00</span><span class="falta">Crédito R$ 80,00</span></div></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · estados vazios da fatura</p><div class="cel"><div class="miolo"><h1 class="titulo-grande">Contas e cartões</h1></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Nubank roxinho</h3>
+      <div class="vazio" style="margin-bottom:16px"><strong>Nenhuma compra neste cartão ainda.</strong><p>As compras lançadas neste cartão aparecem aqui, separadas por fatura.</p></div>
+      <div class="vazio" style="margin-bottom:16px"><strong>Cadastre uma conta corrente para pagar a fatura.</strong><p>O pagamento sai de uma conta corrente.</p></div>
+      <div class="acoes"><button class="botao-secundario">Fechar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Computador · fatura (janela no centro)</p><div class="pc"><div class="lateral">Finanças</div>
+    <div style="flex:1"></div><div class="veu-m"></div>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:480px;background:var(--canvas);border-radius:16px;padding:24px">
+      <h3 style="font:700 26px var(--fonte-titulo);margin:0 0 16px;letter-spacing:-0.02em">Itaú Platinum</h3>
+      <div class="navega"><button>‹</button><div class="mes">nov 2026 <span class="etiqueta">Vencida</span></div><button>›</button></div>
+      <div class="resumo"><div class="total">R$ 700,00</div>
+        <div class="linha"><span>Fechou 05/11 · Venceu 12/11</span></div>
+        <div class="linha"><span>Pago R$ 200,00</span><span class="falta">Falta R$ 500,00</span></div></div>
+      <div class="item"><span class="sigla">LA</span><span class="info"><span class="topo"><span class="nome">Notebook<span class="etiqueta">1/7</span></span><span class="valor">− R$ 500,00</span></span><span class="det">Lazer · 29 out</span></span></div>
+      <p class="subtitulo">Pagamentos</p>
+      <div class="item"><span class="sigla">IT</span><span class="info"><span class="topo"><span class="nome">Pagamento</span><span class="valor">R$ 200,00</span></span><span class="det">Itaú · 10 nov · 10:00</span></span></div>
+      <div class="acoes"><button class="botao-secundario">Fechar</button><button class="botao-principal">Pagar fatura</button></div>
+    </div></div></div>
+</div>
+<script>
+  document.querySelectorAll('[data-t]').forEach(el => el.replaceWith(document.getElementById(el.dataset.t).content.cloneNode(true)));
+</script>
+</body>
+</html>
