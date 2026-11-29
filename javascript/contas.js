@@ -11,11 +11,13 @@
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { validarConta, BANDEIRAS } from './contas-regras.js';
-import { mensagemDeErro } from './mensagens.js';
+import {
+  elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
+  mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
+} from './formulario.js';
 
 const BANCOS_SUGERIDOS = ['Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Caixa', 'Santander',
   'Inter', 'C6 Bank', 'BTG Pactual', 'Mercado Pago', 'PicPay', 'XP'];
-const SEM_CONEXAO = mensagemDeErro({ message: 'Failed to fetch' });
 
 let areaLista;   // onde a lista é desenhada
 let dialogo;     // o <dialog> do formulário (criado uma vez só)
@@ -123,9 +125,11 @@ function abrirFormulario(conta) {
   emEdicao = conta;
   const form = dialogo.querySelector('form');
   form.reset();
-  limparErros();
+  limparErros(dialogo);
   dialogo.querySelector('h3').textContent = conta ? 'Editar' : 'Novo';
   dialogo.querySelector('.excluir').hidden = !conta;
+  // O tipo (conta ou cartão) não muda depois de criado: as transações dependem dele.
+  dialogo.querySelector('.segmento').hidden = Boolean(conta);
 
   if (conta) {
     // Preenche cada campo com o valor do banco, convertendo centavos de volta para texto.
@@ -137,12 +141,6 @@ function abrirFormulario(conta) {
   }
   escolherTipo(conta ? conta.tipo : 'corrente');
   dialogo.showModal(); // abre como janela "modal": o resto da página fica inativo
-}
-
-// -15025 → "-150,25" (o mesmo formato que a pessoa digitaria)
-function centavosParaCampo(centavos) {
-  const texto = formatarReais(Math.abs(centavos)).replace(/^R\$\s/, '');
-  return centavos < 0 ? `-${texto}` : texto;
 }
 
 // Mostra só os campos do tipo escolhido (conta corrente ou cartão).
@@ -209,15 +207,7 @@ function criarDialogo() {
   for (const botao of dialogo.querySelectorAll('.segmento button')) {
     botao.addEventListener('click', () => escolherTipo(botao.dataset.tipo));
   }
-  dialogo.querySelector('.cancelar').addEventListener('click', () => dialogo.close());
-  // Tocar no fundo escuro (fora do formulário) fecha, como no menu do app.
-  dialogo.addEventListener('click', (evento) => {
-    if (evento.target === dialogo && !dialogo.dataset.ocupado) dialogo.close();
-  });
-  // "cancel" = o navegador vai fechar pelo Esc ou pelo Voltar do Android; impedimos enquanto salva.
-  dialogo.addEventListener('cancel', (evento) => {
-    if (dialogo.dataset.ocupado) evento.preventDefault();
-  });
+  ligarFechamento(dialogo);
   form.addEventListener('submit', salvar);
   // Validade: põe a "/" sozinha depois do mês, porque o teclado numérico do celular não tem barra.
   // "input" dispara a cada tecla. Ao apagar (deleteContentBackward) não mexemos, para a barra sair.
@@ -229,12 +219,6 @@ function criarDialogo() {
   dialogo.querySelector('.excluir').addEventListener('click', excluir);
 }
 
-// HTML de um campo com rótulo. "sufixo" diferencia campos de mesmo nome nos dois tipos (banco).
-function campo(nome, rotulo, extras, sufixo = '') {
-  const id = `campo-${nome}${sufixo ? '-' + sufixo : ''}`;
-  return `<div class="campo"><label for="${id}">${rotulo}</label>
-    <input id="${id}" name="${nome}" ${extras}></div>`;
-}
 
 // Lê os valores do formulário, só dos campos visíveis (o "banco" existe nos dois grupos).
 function lerFormulario() {
@@ -252,12 +236,12 @@ async function salvar(evento) {
   const botao = dialogo.querySelector('.salvar');
   if (botao.disabled) return; // já está salvando (toque duplo)
 
-  limparErros();
+  limparErros(dialogo);
   const { erros, registro } = validarConta(lerFormulario());
-  if (!registro) return mostrarErrosDosCampos(erros);
+  if (!registro) return mostrarErrosDosCampos(dialogo, erros);
 
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(() => {
+  const { error } = await enquantoEspera(dialogo, () => {
     const tabela = banco.from('contas');
     return emEdicao
       ? tabela.update(registro).eq('id', emEdicao.id) // eq = "onde id é igual a"
@@ -265,79 +249,33 @@ async function salvar(evento) {
   });
   botao.textContent = 'Salvar';
 
-  if (error) return mostrarErroGeral(mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   dialogo.close();
   await carregar();
 }
 
 async function excluir() {
+  // Conta com transações não pode ser apagada (decisão do Gustavo). Antes de perguntar, contamos:
+  // count 'exact' + head true = o banco devolve só a QUANTIDADE, sem as linhas.
+  const contagem = await enquantoEspera(dialogo, () =>
+    banco.from('transacoes').select('id', { count: 'exact', head: true }).eq('conta_id', emEdicao.id));
+  if (contagem.error) {
+    return mostrarErroGeral(dialogo, mensagemErro(contagem.error, 'Não foi possível excluir. Tente de novo.'));
+  }
+  if (contagem.count > 0) {
+    const quantas = contagem.count === 1 ? '1 transação' : `${contagem.count} transações`;
+    return mostrarErroGeral(dialogo, `Esta conta tem ${quantas}. Exclua ou mova as transações antes.`);
+  }
+
   // confirm() = caixa "OK / Cancelar" do próprio navegador; devolve true se a pessoa confirmar.
   if (!confirm(`Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`)) return;
-  const { error } = await enquantoEspera(() => banco.from('contas').delete().eq('id', emEdicao.id));
-  if (error) return mostrarErroGeral(mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  const { error } = await enquantoEspera(dialogo, () => banco.from('contas').delete().eq('id', emEdicao.id));
+  // 23503 = o banco recusou porque ainda há transações apontando para a conta
+  // (alguém lançou uma entre a contagem e o "OK").
+  if (error?.code === '23503') {
+    return mostrarErroGeral(dialogo, 'Esta conta tem transações. Exclua ou mova as transações antes.');
+  }
+  if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();
   await carregar();
-}
-
-// Roda uma chamada ao banco com o formulário "travado": Salvar, Excluir e Cancelar ficam
-// desligados e o formulário não fecha (nem com Esc) até a resposta chegar. Assim um toque
-// duplo ou um Esc no meio do caminho não mistura uma resposta atrasada com outro formulário.
-async function enquantoEspera(chamada) {
-  const botoes = dialogo.querySelectorAll('.salvar, .excluir, .cancelar');
-  botoes.forEach((b) => { b.disabled = true; });
-  dialogo.dataset.ocupado = 'sim';
-  try {
-    return await chamada();
-  } finally {
-    // finally roda sempre, deu certo ou não (como o finally do Python)
-    botoes.forEach((b) => { b.disabled = false; });
-    delete dialogo.dataset.ocupado;
-  }
-}
-
-// --- Mensagens de erro ---
-
-// Falta de internet tem frase própria; o resto usa a frase da ação (salvar, excluir, carregar).
-function mensagemErro(error, padrao) {
-  return mensagemDeErro(error) === SEM_CONEXAO ? SEM_CONEXAO : padrao;
-}
-
-function mostrarErroGeral(texto) {
-  const aviso = dialogo.querySelector('.erro-geral');
-  aviso.textContent = texto;
-  aviso.hidden = false;
-}
-
-// Mostra cada erro logo abaixo da linha do seu campo e leva o foco ao primeiro deles.
-function mostrarErrosDosCampos(erros) {
-  let primeiro = null;
-  for (const [nome, texto] of Object.entries(erros)) {
-    const entrada = [...dialogo.querySelectorAll(`[name="${nome}"]`)].find((e) => !e.closest('[hidden]'));
-    if (!entrada) continue;
-    const msg = elemento('p', 'msg-erro', texto);
-    msg.id = `erro-${entrada.id}`;
-    // aria-describedby liga a mensagem ao campo: o leitor de tela lê as duas juntas.
-    entrada.setAttribute('aria-invalid', 'true');
-    entrada.setAttribute('aria-describedby', msg.id);
-    (entrada.closest('.linha2') || entrada.closest('.campo')).after(msg);
-    primeiro ??= entrada; // ??= = "só atribui se ainda estiver vazio"
-  }
-  primeiro?.focus();
-}
-
-function limparErros() {
-  dialogo.querySelectorAll('.msg-erro').forEach((m) => m.remove());
-  dialogo.querySelectorAll('[aria-invalid]').forEach((e) => {
-    e.removeAttribute('aria-invalid');
-    e.removeAttribute('aria-describedby');
-  });
-  dialogo.querySelector('.erro-geral').hidden = true;
-}
-
-// Cria um elemento com classe e texto (texto puro, seguro).
-function elemento(etiqueta, classe, texto) {
-  const el = document.createElement(etiqueta);
-  if (classe) el.className = classe;
-  if (texto !== undefined) el.textContent = texto;
-  return el;
 }

@@ -1,0 +1,96 @@
+// formulario.js — peças comuns aos formulários em <dialog> (Contas e cartões, Transações).
+//
+// Por quê: as duas telas têm o mesmo jeito de mostrar erros, travar o formulário enquanto
+// salva e fechar ao tocar fora. Ficando aqui, uma correção vale para as duas.
+// Cada função recebe o "dialogo" em que deve agir.
+
+import { formatarReais } from './dinheiro.js';
+import { mensagemDeErro } from './mensagens.js';
+
+const SEM_CONEXAO = mensagemDeErro({ message: 'Failed to fetch' });
+
+// Cria um elemento com classe e texto (texto puro, seguro: nada vira código na página).
+export function elemento(etiqueta, classe, texto) {
+  const el = document.createElement(etiqueta);
+  if (classe) el.className = classe;
+  if (texto !== undefined) el.textContent = texto;
+  return el;
+}
+
+// HTML de um campo com rótulo. "sufixo" diferencia campos de mesmo nome em grupos diferentes.
+export function campo(nome, rotulo, extras = '', sufixo = '') {
+  const id = `campo-${nome}${sufixo ? '-' + sufixo : ''}`;
+  return `<div class="campo"><label for="${id}">${rotulo}</label>
+    <input id="${id}" name="${nome}" ${extras}></div>`;
+}
+
+// -15025 → "-150,25" (o mesmo formato que a pessoa digitaria)
+export function centavosParaCampo(centavos) {
+  const texto = formatarReais(Math.abs(centavos)).replace(/^R\$\s/, '');
+  return centavos < 0 ? `-${texto}` : texto;
+}
+
+// Falta de internet tem frase própria; o resto usa a frase da ação (salvar, excluir, carregar).
+export function mensagemErro(error, padrao) {
+  return mensagemDeErro(error) === SEM_CONEXAO ? SEM_CONEXAO : padrao;
+}
+
+export function mostrarErroGeral(dialogo, texto) {
+  const aviso = dialogo.querySelector('.erro-geral');
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
+// Mostra cada erro logo abaixo da linha do seu campo e leva o foco ao primeiro deles.
+export function mostrarErrosDosCampos(dialogo, erros) {
+  let primeiro = null;
+  for (const [nome, texto] of Object.entries(erros)) {
+    const entrada = [...dialogo.querySelectorAll(`[name="${nome}"]`)].find((e) => !e.closest('[hidden]'));
+    if (!entrada) continue;
+    const msg = elemento('p', 'msg-erro', texto);
+    msg.id = `erro-${entrada.id}`;
+    // aria-describedby liga a mensagem ao campo: o leitor de tela lê as duas juntas.
+    entrada.setAttribute('aria-invalid', 'true');
+    entrada.setAttribute('aria-describedby', msg.id);
+    (entrada.closest('.linha2') || entrada.closest('.campo')).after(msg);
+    primeiro ??= entrada; // ??= = "só atribui se ainda estiver vazio"
+  }
+  primeiro?.focus();
+}
+
+export function limparErros(dialogo) {
+  dialogo.querySelectorAll('.msg-erro').forEach((m) => m.remove());
+  dialogo.querySelectorAll('[aria-invalid]').forEach((e) => {
+    e.removeAttribute('aria-invalid');
+    e.removeAttribute('aria-describedby');
+  });
+  dialogo.querySelector('.erro-geral').hidden = true;
+}
+
+// Roda uma chamada ao banco com o formulário "travado": Salvar, Excluir e Cancelar ficam
+// desligados e o formulário não fecha (nem com Esc) até a resposta chegar. Assim um toque
+// duplo ou um Esc no meio do caminho não mistura uma resposta atrasada com outro formulário.
+export async function enquantoEspera(dialogo, chamada) {
+  const botoes = dialogo.querySelectorAll('.salvar, .excluir, .cancelar');
+  botoes.forEach((b) => { b.disabled = true; });
+  dialogo.dataset.ocupado = 'sim';
+  try {
+    return await chamada();
+  } finally {
+    // finally roda sempre, deu certo ou não (como o finally do Python)
+    botoes.forEach((b) => { b.disabled = false; });
+    delete dialogo.dataset.ocupado;
+  }
+}
+
+// Cancelar, toque no fundo escuro, Esc e o Voltar do Android fecham — menos enquanto salva.
+export function ligarFechamento(dialogo) {
+  dialogo.querySelector('.cancelar').addEventListener('click', () => dialogo.close());
+  dialogo.addEventListener('click', (evento) => {
+    if (evento.target === dialogo && !dialogo.dataset.ocupado) dialogo.close();
+  });
+  // "cancel" = o navegador vai fechar pelo Esc ou pelo Voltar; impedimos enquanto salva.
+  dialogo.addEventListener('cancel', (evento) => {
+    if (dialogo.dataset.ocupado) evento.preventDefault();
+  });
+}
