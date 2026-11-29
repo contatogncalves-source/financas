@@ -32,3 +32,12 @@ test('limites de tamanho e tipo', () => {
   assert.equal(validarTransacao({ ...ok, categoria: 'x'.repeat(31) }).erros.categoria, 'Use até 30 caracteres.');
   assert.equal(validarTransacao({ ...ok, tipo: 'transferencia' }).erros.tipo, 'Escolha entrada ou saída.');
 });
+import { qualVazio } from '../transacoes-regras.js';
+
+test('lista vazia: o convite de primeiro uso só aparece sem nenhuma transação', () => {
+  assert.equal(qualVazio({ total: 0, temFiltro: false }), 'primeiro-uso');
+  assert.equal(qualVazio({ total: 0, temFiltro: true }), 'primeiro-uso');
+  // virada do mês: histórico existe, mês atual ainda vazio
+  assert.equal(qualVazio({ total: 40, temFiltro: false }), 'mes-vazio');
+  assert.equal(qualVazio({ total: 40, temFiltro: true }), 'filtro');
+});

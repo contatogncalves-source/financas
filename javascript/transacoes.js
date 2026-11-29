@@ -7,8 +7,8 @@
 
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
-import { validarTransacao, CATEGORIAS_PADRAO } from './transacoes-regras.js';
-import { intervaloDoMes, intervaloDoDia, deDataHora, agora } from './datas.js';
+import { validarTransacao, CATEGORIAS_PADRAO, qualVazio } from './transacoes-regras.js';
+import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { logoDoBanco } from './bancos.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
@@ -21,9 +21,11 @@ let contas = [];        // contas e cartões cadastrados (para o filtro, o formu
 let categorias = [];    // padrão + as que já foram usadas
 let ultimaConta = '';   // a última conta usada no formulário, para já vir escolhida
 let areaLista, dialogo, emEdicao;
+let ultimoPedido = 0;  // número da busca mais recente (respostas atrasadas de buscas antigas são ignoradas)
 
 // Ponto de entrada: o app.js chama isto quando a tela é "transacoes".
 export async function desenharTransacoes(tela) {
+  if (!filtro.dia && !filtro.conta_id && !filtro.categoria && !filtro.tipo) filtro.mes = agora().mes;
   tela.innerHTML = `
     <div class="topo-area">
       <h1 class="titulo-grande">Transações</h1>
@@ -65,8 +67,8 @@ function desenharFiltros(area) {
   // Valores do banco (descrição, categoria) entram como textContent/value, nunca como HTML.
   area.innerHTML = `
     <input type="month" class="filtro-mes" aria-label="Mês">
-    <button type="button" class="chip leve botao-filtros" aria-expanded="false">Filtros</button>
-    <div class="filtros-extra">
+    <button type="button" class="chip leve botao-filtros" aria-expanded="false" aria-controls="filtros-extra">Filtros</button>
+    <div class="filtros-extra" id="filtros-extra">
       <select class="filtro-conta" aria-label="Conta ou cartão"><option value="">Todas as contas</option></select>
       <select class="filtro-categoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
       <select class="filtro-tipo" aria-label="Tipo">
@@ -99,7 +101,8 @@ function desenharFiltros(area) {
       filtro[nome] = entrada.value;
       if (nome === 'dia' && entrada.value) filtro.mes = entrada.value.slice(0, 7); // dia manda no mês
       if (nome === 'mes') filtro.dia = '';                                          // trocou de mês: esquece o dia
-      if (nome === 'mes' && !entrada.value) filtro.mes = agora().mes;               // mês apagado: volta ao atual
+      // mês apagado ou digitado num formato estranho (alguns navegadores mostram texto): volta ao atual
+      if (nome === 'mes' && !/^\d{4}-\d{2}$/.test(entrada.value)) filtro.mes = agora().mes;
       atualizar();
       carregar();
     });
@@ -119,6 +122,7 @@ function limparFiltros() {
 // --- Lista ---
 
 async function carregar() {
+  const pedido = ++ultimoPedido;
   areaLista.textContent = 'Carregando…';
   const { inicio, fim } = filtro.dia ? intervaloDoDia(filtro.dia) : intervaloDoMes(filtro.mes);
   // gte = "maior ou igual", lt = "menor que": do início (incluso) até o fim (fora).
@@ -129,23 +133,32 @@ async function carregar() {
     if (filtro[nome]) consulta = consulta.eq(nome, filtro[nome]);
   }
   const { data, error } = await consulta;
+  if (pedido !== ultimoPedido) return; // chegou depois de uma busca mais nova: descarta
   if (error) return mostrarFalhaNaLista(error, carregar);
-  desenharLista(data);
+  await desenharLista(data, pedido);
 }
 
-async function desenharLista(transacoes) {
-  areaLista.textContent = '';
+async function desenharLista(transacoes, pedido) {
   if (transacoes.length === 0) {
-    const temFiltro = filtro.dia || filtro.conta_id || filtro.categoria || filtro.tipo || filtro.mes !== agora().mes;
-    const { count } = temFiltro
-      ? await banco.from('transacoes').select('id', { count: 'exact', head: true })
-      : { count: 0 };
-    areaLista.append(count > 0
-      ? estadoVazio('Nada encontrado neste filtro', 'Tente outro mês ou outros filtros.', 'Limpar filtros',
-        () => { limparFiltros(); desenharFiltros(document.querySelector('.filtros')); carregar(); })
-      : estadoVazio('Nenhuma transação ainda', 'Toque em "+ Nova" para lançar a primeira.'));
+    // Lista vazia: contamos TODAS as transações para saber qual aviso faz sentido.
+    const { count, error } = await banco.from('transacoes').select('id', { count: 'exact', head: true });
+    if (pedido !== ultimoPedido) return;
+    if (error) return mostrarFalhaNaLista(error, carregar);
+    const temFiltro = Boolean(filtro.dia || filtro.conta_id || filtro.categoria || filtro.tipo || filtro.mes !== agora().mes);
+    const caso = qualVazio({ total: count, temFiltro });
+    areaLista.textContent = '';
+    if (caso === 'primeiro-uso') {
+      areaLista.append(estadoVazio('Nenhuma transação ainda', 'Toque em "+ Nova" para lançar a primeira.'));
+    } else if (caso === 'filtro') {
+      areaLista.append(estadoVazio('Nada encontrado neste filtro', 'Tente outro mês ou outros filtros.', 'Limpar filtros',
+        () => { limparFiltros(); redesenharFiltros(); carregar(); }));
+    } else {
+      areaLista.append(estadoVazio(`Nada lançado em ${nomeDoMes(filtro.mes)}`, 'Toque em "+ Nova" para lançar.'));
+    }
     return;
   }
+
+  areaLista.textContent = '';
 
   const hoje = agora().data;
   const ontem = deDataHora(new Date(Date.now() - 86400000).toISOString()).data;
@@ -161,7 +174,14 @@ async function desenharLista(transacoes) {
   }
 }
 
-const formatoDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' });
+const formatoDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: FUSO_FIXO });
+const formatoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: FUSO_FIXO });
+// '2026-12' → "dezembro de 2026"
+const nomeDoMes = (mes) => formatoMes.format(new Date(`${mes}-15T12:00:00-03:00`));
+
+function redesenharFiltros() {
+  desenharFiltros(document.querySelector('.filtros'));
+}
 // '2026-11-27' → "Sex, 27 nov" (meio-dia evita qualquer dúvida de fuso)
 function rotuloDoDia(data) {
   const texto = formatoDia.format(new Date(`${data}T12:00:00-03:00`)).replaceAll('.', '').replace(' de ', ' ');
@@ -333,6 +353,11 @@ async function salvar(evento) {
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   ultimaConta = registro.conta_id;
   if (!categorias.includes(registro.categoria)) categorias.push(registro.categoria);
+  // Se a transação salva é de outro mês (ou de outro dia que o filtrado), vamos até ela,
+  // para ela não "sumir". Os filtros são redesenhados para incluir uma categoria nova.
+  const { data, mes } = deDataHora(registro.data_hora);
+  if (mes !== filtro.mes || (filtro.dia && filtro.dia !== data)) Object.assign(filtro, { mes, dia: '' });
+  redesenharFiltros();
   dialogo.close();
   await carregar();
 }

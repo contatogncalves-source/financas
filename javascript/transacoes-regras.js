@@ -60,3 +60,11 @@ export function validarTransacao(dados) {
     registro: { tipo: dados.tipo, titulo, valor, data_hora: paraDataHora(data, hora), conta_id: contaId, categoria },
   };
 }
+
+// Qual aviso mostrar quando a lista vem vazia. "total" = quantas transações existem ao todo.
+// O convite de primeiro uso só aparece quando não há nenhuma; com histórico, é o filtro ou o mês
+// que está vazio (ex.: dia 1º, antes do primeiro lançamento do mês).
+export function qualVazio({ total, temFiltro }) {
+  if (total === 0) return 'primeiro-uso';
+  return temFiltro ? 'filtro' : 'mes-vazio';
+}

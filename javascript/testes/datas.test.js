@@ -23,3 +23,6 @@ test('23:30 de 30/11 em São Paulo continua sendo 30/11 (no UTC já é 01/12)', 
 test('ida e volta', () => {
   assert.deepEqual(deDataHora(paraDataHora('2027-01-01', '00:05')), { data: '2027-01-01', hora: '00:05', mes: '2027-01' });
 });
+test('datas da época do horário de verão (antes de 2019) não mudam de dia nem de hora', () => {
+  assert.deepEqual(deDataHora(paraDataHora('2018-01-31', '23:30')), { data: '2018-01-31', hora: '23:30', mes: '2018-01' });
+});

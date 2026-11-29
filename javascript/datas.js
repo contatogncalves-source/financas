@@ -11,8 +11,12 @@ const FUSO = '-03:00';
 
 // Intl.DateTimeFormat com timeZone: converte um instante para as partes (dia, mês, hora...)
 // como um relógio em São Paulo mostraria. 'en-CA' é escolhido só porque já dá datas AAAA-MM-DD.
+// 'Etc/GMT+3' = sempre 3 horas a menos que o UTC (o sinal do nome é invertido mesmo).
+// Usamos ele, e não 'America/Sao_Paulo', porque o banco recebe tudo com -03:00 fixo: datas de antes
+// de 2019 (época do horário de verão) apareceriam uma hora adiantadas, às vezes no dia seguinte.
+export const FUSO_FIXO = 'Etc/GMT+3';
 const relogioSP = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Sao_Paulo',
+  timeZone: FUSO_FIXO,
   year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
