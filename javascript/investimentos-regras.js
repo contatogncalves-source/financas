@@ -106,3 +106,10 @@ export function formatarPreco(valor, moeda, tipo) {
   });
   return `${moeda === 'USD' ? 'US$' : 'R$'} ${texto}`;
 }
+
+// O detalhe da execução que deu problema (ex.: "CDI não respondeu: ..."), ou null se tudo certo.
+// Cada rotina guarda só a última execução; vale a mais recente que falhou.
+export function problemaDoRobo(execucoes) {
+  const falhas = execucoes.filter((e) => !e.ok).sort((a, b) => b.fim.localeCompare(a.fim));
+  return falhas.length ? (falhas[0].detalhe || 'erro sem detalhe') : null;
+}

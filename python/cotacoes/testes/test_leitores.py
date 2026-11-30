@@ -134,3 +134,22 @@ def test_sgs_resposta_de_erro_do_banco_central():
     texto = '{"erro":{"statusCode":400,"detail":"A quantidade máxima de valores deve ser 20"}}'
     with pytest.raises(ValueError, match="máxima de valores"):
         ler_sgs(texto)
+
+
+# ---------- preço zero ou faltando é problema do ATIVO (o banco recusaria preço ≤ 0) ----------
+
+def test_preco_zero_ou_faltando_e_erro_do_ativo():
+    with pytest.raises(ValueError):
+        ler_brapi('{"results":[{"regularMarketPrice":0,"regularMarketTime":"2026-11-29T06:59:39Z"}]}')
+    with pytest.raises(ValueError):
+        ler_brapi('{"results":[{"regularMarketPrice":10.5,"regularMarketTime":null}]}')
+    r = ler_coingecko('{"btc":{"brl":0,"last_updated_at":1796002833}}', ["BTC"])
+    assert isinstance(r["BTC"], ValueError)
+    texto = ("Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha;"
+             "PU Compra Manha;PU Venda Manha;PU Base Manha\n"
+             "Tesouro Selic;01/03/2029;27/11/2026;0,1;0,1;0,00;0,00;0,00\n"
+             "Tesouro Selic;01/03/2031;27/11/2026;0,1;0,1;1,00;20280,90;20280,90\n")
+    assert list(ler_tesouro(texto)) == ["Tesouro Selic 2031"]   # o de preço zero fica de fora
+    cvm = ("TP_FUNDO_CLASSE;CNPJ_FUNDO_CLASSE;ID_SUBCLASSE;DT_COMPTC;VL_TOTAL;VL_QUOTA;VL_PATRIM_LIQ;"
+           "CAPTC_DIA;RESG_DIA;NR_COTST\nX;11.111.111/0001-11;;2026-11-26;0;0.000000;0;0;0;0\n")
+    assert isinstance(ler_cvm(cvm, ["11.111.111/0001-11"])["11.111.111/0001-11"], ValueError)

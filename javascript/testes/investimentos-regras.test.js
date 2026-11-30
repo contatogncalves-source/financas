@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo,
 } from '../investimentos-regras.js';
 
 test('tipos na ordem dos grupos', () => {
@@ -94,4 +94,13 @@ test('CDI do dia vira taxa ao ano (252 dias úteis), vezes a % do CDI', () => {
   assert.equal(cdiAoAno('0.050788', 100).toFixed(2), '13.65');
   // 110% vale sobre o CDI de cada dia (é assim que o banco calcula), não sobre a taxa anual
   assert.equal(cdiAoAno('0.050788', 110).toFixed(2), '15.11');
+});
+
+test('problema na última execução do robô aparece para o Gustavo', () => {
+  assert.equal(problemaDoRobo([]), null);
+  assert.equal(problemaDoRobo([{ rotina: 'frequente', ok: true, detalhe: null, fim: '2026-11-29T14:00:00Z' }]), null);
+  assert.equal(problemaDoRobo([
+    { rotina: 'frequente', ok: true, detalhe: null, fim: '2026-11-29T14:00:00Z' },
+    { rotina: 'diaria', ok: false, detalhe: 'CDI não respondeu: tempo esgotado', fim: '2026-11-29T01:00:00Z' },
+  ]), 'CDI não respondeu: tempo esgotado');
 });

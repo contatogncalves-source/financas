@@ -36,7 +36,11 @@ class _Execucao:
         self.problemas = []
 
     def preco(self, ativo, preco, moeda, cotado_em, fonte):
-        self.banco.gravar_preco(ativo["id"], preco, moeda, cotado_em, fonte)
+        try:
+            self.banco.gravar_preco(ativo["id"], preco, moeda, cotado_em, fonte)
+        except Exception as erro:   # o banco recusou ESTE preço: vira erro do ativo, a rotina segue
+            self.banco.gravar_erro(ativo["id"], str(erro)[:200])
+            return
         self.banco.gravar_erro(ativo["id"], None)   # deu certo: limpa um erro antigo
 
     def erro_do_ativo(self, ativo, texto):
@@ -239,8 +243,11 @@ def main(argumentos):
         banco = Banco(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SECRET_KEY"])
     problemas = rodar(rotina, banco, baixar, datetime.now(timezone.utc), tokens)
     print(f"Rotina {rotina}: {'tudo certo' if not problemas else '; '.join(problemas)}")
-    # Uma fonte falhando não quebra o workflow (o app mostra o erro); só um erro inesperado quebra.
+    # Fonte que falhou (token vencido, site fora do ar): o robô já gravou o que deu e registrou o
+    # problema; terminar com código 1 deixa a execução vermelha no GitHub, que manda e-mail.
+    # (Erro só de um ativo, como um ticker digitado errado, não conta: ele aparece no app.)
+    return 1 if problemas else 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))

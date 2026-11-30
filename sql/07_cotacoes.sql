@@ -2,6 +2,8 @@
 --
 -- Como usar: SQL Editor do Supabase → cole tudo → "Run". Pode rodar de novo sem estragar nada.
 -- Rode DEPOIS dos arquivos 01 a 06. Depois rode o 07_cotacoes_conferencia.sql.
+-- ATENÇÃO: depois que o 07b_cdb.sql foi rodado, NÃO rode este de novo (ele refaria a visão e as
+-- permissões sem o CDB). Se precisar, rode este e, em seguida, o 07b_cdb.sql outra vez.
 --
 -- Quem escreve o quê:
 --   ativos           → o APP (só tipo, código e nome); o robô grava a coluna "erro"

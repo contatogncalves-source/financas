@@ -41,9 +41,10 @@ def ler_brapi(texto):
             raise FonteFalhou(f"brapi: {dados.get('message')}")
         raise ValueError("Código não encontrado na brapi")
     resultados = dados.get("results") or []
-    if not resultados or resultados[0].get("regularMarketPrice") is None:
+    item = resultados[0] if resultados else {}
+    # Preço zero, ou sem preço ou sem hora: é problema deste ativo (o banco recusaria preço ≤ 0).
+    if not item.get("regularMarketPrice") or item["regularMarketPrice"] <= 0 or not item.get("regularMarketTime"):
         raise ValueError("Código não encontrado na brapi")
-    item = resultados[0]
     # fromisoformat entende "2026-11-29T06:59:39.000Z" (o Z = horário UTC) a partir do Python 3.11.
     return Decimal(item["regularMarketPrice"]), datetime.fromisoformat(item["regularMarketTime"])
 
@@ -71,7 +72,7 @@ def ler_coingecko(texto, simbolos):
     resultado = {}
     for simbolo in simbolos:
         moeda = dados.get(simbolo.lower())
-        if not moeda or moeda.get("brl") is None:
+        if not moeda or not moeda.get("brl") or moeda["brl"] <= 0:
             resultado[simbolo] = ValueError("Código não encontrado na CoinGecko")
         else:
             quando = datetime.fromtimestamp(int(moeda["last_updated_at"]), tz=timezone.utc)
@@ -141,6 +142,8 @@ def ler_tesouro(texto):
     for l in atuais:
         nome = chave(l, repetidos[chave(l, False)] > 1)
         preco = _decimal_br(l["PU Venda Manha"]) or _decimal_br(l["PU Base Manha"])
+        if preco <= 0:
+            continue   # título sem preço no dia: fica fora da lista (o banco recusaria preço zero)
         titulos[nome] = (_data_br(l["Data Vencimento"]), preco, ultima)
     return titulos
 
@@ -172,5 +175,7 @@ def ler_cvm(texto, cnpjs):
         else:
             # A CVM usa ponto decimal e data AAAA-MM-DD; texto nesse formato ordena como data.
             ultima = max(do_cnpj, key=lambda l: l["DT_COMPTC"])
-            resultado[cnpj] = (Decimal(ultima["VL_QUOTA"]), date.fromisoformat(ultima["DT_COMPTC"]))
+            cota = Decimal(ultima["VL_QUOTA"])
+            resultado[cnpj] = (ValueError("A CVM informou cota zero para este fundo") if cota <= 0
+                               else (cota, date.fromisoformat(ultima["DT_COMPTC"])))
     return resultado

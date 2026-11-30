@@ -141,3 +141,24 @@ def test_cdi_pede_no_maximo_20_valores():
         return (AMOSTRAS / ("sgs.json" if "sgs" in url else "ptax.json" if "olinda" in url else "tesouro.csv")).read_bytes()
     rodar("diaria", banco, baixar, AGORA, {})
     assert any("/ultimos/20?" in u for u in urls)
+
+
+class BancoQueRecusaUm(BancoFalso):
+    """O Supabase recusa gravar o preço de um ativo (ex.: valor inválido)."""
+
+    def gravar_preco(self, ativo_id, preco, moeda, cotado_em, fonte):
+        if ativo_id == "a2":
+            raise RuntimeError("Supabase recusou POST precos: 400")
+        super().gravar_preco(ativo_id, preco, moeda, cotado_em, fonte)
+
+
+def test_banco_recusar_um_preco_nao_derruba_a_rotina():
+    banco = BancoQueRecusaUm([{"id": "a2", "tipo": "cripto", "codigo": "BTC"},
+                              {"id": "t1", "tipo": "tesouro", "codigo": "Tesouro Selic 2029"}])
+    baixar = rede_falsa({"coingecko": "coingecko.json", "tesourotransparente": "tesouro.csv",
+                         "bcdata.sgs.12": "sgs.json", "olinda": "ptax.json"})
+    rodar("frequente", banco, baixar, AGORA, {})
+    assert banco.erros["a2"].startswith("Supabase recusou")
+    assert banco.execucoes[-1][0] == "frequente"          # a execução foi registrada
+    rodar("diaria", banco, baixar, AGORA, {})
+    assert "t1" in banco.precos and banco.indicadores      # a diária seguiu até o fim

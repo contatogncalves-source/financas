@@ -13,7 +13,7 @@
 import { banco } from './supabase.js';
 import { deDataHora } from './datas.js';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo,
 } from './investimentos-regras.js';
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
@@ -84,6 +84,9 @@ function desenharLista(ativos, dolar, execucoes) {
     areaLista.append(elemento('p', 'alerta',
       `O robô não roda desde ${parado}. Os preços podem estar velhos. Veja em GitHub → Actions → Cotações.`));
   }
+  // Rodou, mas uma fonte falhou (ex.: token vencido, CDI fora do ar): mostra o motivo.
+  const problema = problemaDoRobo(execucoes);
+  if (problema) areaLista.append(elemento('p', 'alerta', `O robô teve um problema na última execução: ${problema}`));
 
   // Faixa do CDI (ao ano) e do dólar.
   if (cdi || dolar) {
