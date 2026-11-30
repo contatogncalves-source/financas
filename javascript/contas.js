@@ -282,7 +282,7 @@ async function excluir() {
   // contagem e o "OK", uma assinatura, um pagamento de fatura ou uma meta (a conta padrão dela).
   if (error?.code === '23503') {
     return mostrarErroGeral(dialogo,
-      'Esta conta está ligada a transações, assinaturas, pagamentos ou metas. Troque a conta das metas ou exclua esses itens antes.');
+      'Esta conta está ligada a transações, assinaturas, pagamentos, metas ou investimentos. Troque a conta das metas ou exclua esses itens antes.');
   }
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();

@@ -178,10 +178,48 @@ def _cvm(ex, ativos, baixar, agora):
             ex.preco(ativo, item[0], "BRL", _no_fim_do_dia(item[1]), "CVM")
 
 
+URL_SGS = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados"
+
+
+def _blocos_do_historico(inicio, fim):
+    """Intervalos [de, até] de no máximo 10 anos (o limite do SGS por pedido), de inicio até fim."""
+    blocos = []
+    de = inicio
+    while de <= fim:
+        # 3650 dias (pouco menos de 10 anos): o limite do SGS, sem quebrar num 29 de fevereiro
+        ate = min(de + timedelta(days=3649), fim)
+        blocos.append((de, ate))
+        de = ate + timedelta(days=1)
+    return blocos
+
+
+def _historico_do_cdi(ex, baixar, agora):
+    """Etapa 8: a caixinha precisa do CDI desde a 1ª aplicação. Busca só o pedaço que falta
+    (15 dias antes da aplicação, para o índice do próprio dia ter CDI anterior)."""
+    inicio = ex.banco.inicio_do_cdi()
+    if not inicio:
+        return []
+    de = inicio - timedelta(days=15)
+    mais_antigo = ex.banco.primeiro_cdi()
+    if mais_antigo and mais_antigo <= de:
+        return []                       # o histórico já cobre
+    ate = (mais_antigo - timedelta(days=1)) if mais_antigo else agora.astimezone(FUSO_SP).date()
+    dias = []
+    for bloco_de, bloco_ate in _blocos_do_historico(de, ate):
+        texto = baixar(f"{URL_SGS}?formato=json&dataInicial={bloco_de:%d/%m/%Y}&dataFinal={bloco_ate:%d/%m/%Y}")
+        dias += leitores.ler_sgs(texto)
+    return dias
+
+
 def _banco_central(ex, baixar, agora):
     indicadores = []
+    # O histórico tem o seu próprio try: se ele falhar, o CDI do dia (abaixo) chega mesmo assim.
     try:
-        texto = baixar("https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados/ultimos/20?formato=json")
+        indicadores += [("CDI", dia.isoformat(), valor) for dia, valor in _historico_do_cdi(ex, baixar, agora)]
+    except Exception as erro:  # qualquer falha da fonte
+        ex.problemas.append(f"Histórico do CDI não respondeu: {erro}"[:200])
+    try:
+        texto = baixar(f"{URL_SGS}/ultimos/20?formato=json")
         indicadores += [("CDI", dia.isoformat(), valor) for dia, valor in leitores.ler_sgs(texto)]
     except Exception as erro:  # qualquer falha da fonte
         ex.problemas.append(f"CDI não respondeu: {erro}"[:200])

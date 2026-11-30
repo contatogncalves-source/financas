@@ -6,12 +6,16 @@
 //   indicadores      → o CDI e o dólar mais recentes
 //   titulos_tesouro  → a lista de títulos para escolher
 //   robo_execucoes   → quando o robô rodou (para avisar se ele parou)
-// O app só grava o ativo (tipo, código, nome e, no CDB, a % do CDI). Comprar e vender é a etapa 8.
+// O app grava o ativo (tipo, código, nome e, no CDB, a % do CDI). Etapa 8: a carteira (rpc carteira())
+// e os movimentos de compra e venda, abertos no detalhe do ativo (javascript/carteira.js).
 //
 // Regra de segurança: textos do banco entram com textContent, nunca innerHTML.
 
 import { banco } from './supabase.js';
 import { deDataHora } from './datas.js';
+import { formatarReais } from './dinheiro.js';
+import { abrirDetalhe } from './carteira.js';
+import { resumoDaCarteira, formatarPercentual } from './carteira-regras.js';
 import {
   TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo,
 } from './investimentos-regras.js';
@@ -27,6 +31,8 @@ let tela, areaLista, dialogo;
 let emEdicao = null;   // o ativo aberto para editar, ou null em "Acompanhar ativo"
 let titulos = [];      // lista do Tesouro (do robô)
 let cdi = null;        // { valor, data } mais recente
+// Etapa 8: guardados a cada carga, para o detalhe do ativo ler sem ir ao banco de novo.
+let ativosPorId = {}, carteiraPorAtivo = {}, movimentosPorAtivo = {}, correntes = [], dolarAtual = null;
 
 export async function desenharInvestimentos(alvo) {
   tela = alvo;
@@ -48,15 +54,19 @@ const ultimoDo = (nome) => banco.from('indicadores').select('valor,data').eq('no
 
 async function carregar() {
   areaLista.textContent = 'Carregando…';
-  const [ativos, respCdi, respDolar, respTitulos, execucoes] = await Promise.all([
+  const [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas] = await Promise.all([
     banco.from('ativos_com_preco').select('*'),
     ultimoDo('CDI'),
     ultimoDo('USD'),
     banco.from('titulos_tesouro').select('nome').order('nome'),
     banco.from('robo_execucoes').select('*'),
+    banco.rpc('carteira'),
+    banco.from('movimentos').select('*').order('data_hora').order('criado_em'),
+    banco.from('contas').select('id,descricao').eq('tipo', 'corrente').order('criado_em'),
   ]);
   if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
-  const error = [ativos, respCdi, respDolar, respTitulos, execucoes].find((r) => r.error)?.error;
+  const respostas = [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas];
+  const error = respostas.find((r) => r.error)?.error;
   if (error) {
     areaLista.textContent = '';
     const botao = elemento('button', 'botao-secundario', 'Tentar de novo');
@@ -67,14 +77,43 @@ async function carregar() {
   }
   cdi = respCdi.data[0] ?? null;
   titulos = respTitulos.data.map((t) => t.nome);
-  desenharLista(ativos.data, respDolar.data[0] ?? null, execucoes.data);
+  dolarAtual = respDolar.data[0] ?? null;
+  correntes = respContas.data;
+  // Object.fromEntries([[chave, valor], ...]) = monta um dicionário (como dict(lista) no Python)
+  ativosPorId = Object.fromEntries(ativos.data.map((a) => [a.id, a]));
+  carteiraPorAtivo = Object.fromEntries(respCarteira.data.map((l) => [l.ativo_id, l]));
+  movimentosPorAtivo = {};
+  for (const m of respMovs.data) (movimentosPorAtivo[m.ativo_id] ??= []).push(m);
+  desenharLista(ativos.data, dolarAtual, execucoes.data, respCarteira.data);
+}
+
+// O que o detalhe do ativo precisa (lido do que já foi carregado).
+function dadosDoAtivo(id) {
+  const ativo = ativosPorId[id];
+  if (!ativo) return null;
+  return { ativo, linha: carteiraPorAtivo[id] ?? null, movimentos: movimentosPorAtivo[id] ?? [], correntes, dolar: dolarAtual };
 }
 
 const diaMes = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
 
-function desenharLista(ativos, dolar, execucoes) {
+function desenharLista(ativos, dolar, execucoes, linhasCarteira) {
   areaLista.textContent = '';
   const agora = new Date().toISOString();
+
+  // Resumo da carteira (só quando já há compras): valor hoje, investido e rendimento.
+  if (linhasCarteira.length) {
+    const r = resumoDaCarteira(linhasCarteira);
+    const resumo = elemento('div', 'resumo-carteira');
+    resumo.append(elemento('small', '', 'Carteira hoje'), elemento('div', 'total', formatarReais(r.valorAtual)));
+    const linha = elemento('div', 'linha');
+    linha.append(elemento('span', '', `Investido ${formatarReais(r.investido)}`),
+      elemento('span', r.rendimento > 0 ? 'pos' : '', formatarPercentual(r.rendimento)));
+    resumo.append(linha);
+    if (r.semPreco) {
+      resumo.append(elemento('small', '', `${r.semPreco} ativo${r.semPreco > 1 ? 's' : ''} sem preço fora do total`));
+    }
+    areaLista.append(resumo);
+  }
 
   // Aviso do robô: nunca rodou, ou parou há mais de um dia.
   const parado = roboParado(execucoes, agora);
@@ -154,8 +193,31 @@ function itemDoAtivo(a, agora) {
           : elemento('span', 'quando', quando));
     }
   }
+  // Etapa 8: com compras, o lado direito mostra o valor de hoje e o rendimento da carteira.
+  const linha = carteiraPorAtivo[a.id];
+  if (linha) {
+    const cotas = String(Number(linha.cotas)).replace('.', ',');
+    if (a.tipo !== 'cdb') {
+      esq.append(elemento('span', 'num', `${cotas} cotas · médio ${formatarPreco(linha.preco_medio, a.moeda ?? 'BRL', a.tipo)}`));
+    }
+    esq.append(elemento('span', 'num', `investido ${formatarReais(linha.investido)}`));
+    dir.textContent = '';
+    if (linha.sem_preco) {
+      dir.append(elemento('span', 'preco', '—'),
+        elemento('span', 'quando', a.tipo === 'cdb' ? 'Aguardando o CDI do robô' : 'sem preço · fora do total'));
+    } else {
+      const rend = linha.rendimento === null ? null : Number(linha.rendimento);
+      const valz = linha.valorizacao === null ? null : Number(linha.valorizacao);
+      // Ação dos EUA: a valorização (em US$) e o rendimento (em R$, com o dólar) são diferentes.
+      const textoPct = a.moeda === 'USD' && valz !== null
+        ? `${formatarPercentual(valz)} · rende ${formatarPercentual(rend)}` : formatarPercentual(rend);
+      dir.append(elemento('span', 'preco', formatarReais(linha.valor_atual)),
+        elemento('span', 'selo', a.tipo === 'cdb' ? 'ESTIMADO' : 'COTAÇÃO'),
+        elemento('span', `num${rend > 0 ? ' pos' : ''}`, textoPct));
+    }
+  }
   item.append(esq, dir);
-  item.addEventListener('click', () => abrirFormulario(a));
+  item.addEventListener('click', () => abrirDetalhe(a.id, dadosDoAtivo, carregar, abrirFormulario));
   return item;
 }
 
@@ -277,6 +339,8 @@ async function salvar(evento) {
 async function excluir() {
   if (!confirm(`Parar de acompanhar "${emEdicao.codigo}"?`)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('ativos').delete().eq('id', emEdicao.id));
+  // 23503 = o banco recusou porque há compras ou vendas apontando para o ativo
+  if (error?.code === '23503') return mostrarErroGeral(dialogo, 'Este ativo tem compras ou vendas. Exclua-as antes.');
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();
   await carregar();
