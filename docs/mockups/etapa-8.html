@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  Mockup da etapa 8 (comprar e vender): só para aprovar o visual, não é o app. Dados de exemplo.
+  Aguardando aprovação do Gustavo. O que mostra:
+  - Resumo da carteira no topo (valor atual, investido, rendimento; aviso de ativo sem preço fora do total).
+  - Cada ativo com cotas, preço médio, valor atual, investido, valorização e rendimento.
+  - Detalhe: Comprar/Vender (na caixinha Aplicar/Resgatar), movimentos, Editar ativo.
+  - Comprar: preço do robô, valor em R$ calculado, "Saiu de" com "Já estava na carteira".
+  - Vender: "Entra em" com "Não registrar entrada"; erro de vender mais do que tinha naquela data.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 8</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/estilo.css">
+<style>
+  body { background: #e9e5db; padding: 24px 16px 48px; }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; max-width: 360px; }
+  .cel { width: 360px; height: 780px; background: var(--canvas); border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 8px #202020; }
+  .pc { width: 1080px; height: 520px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); display: flex; }
+  .miolo { padding: 24px 20px; flex: 1; min-width: 0; overflow: hidden; }
+  .lateral { width: 232px; flex: none; border-right: 1px solid var(--linha); padding: 28px 16px; font: 700 26px var(--fonte-titulo); color: var(--tinta); }
+  .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
+  .folha-m { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
+  .folha-m .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
+  .folha-m h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
+  .folha-m input, .folha-m select { margin-bottom: 16px; }
+  .ajuda { font-size: 13px; color: var(--apagado); margin: -8px 0 16px; }
+
+  .indicadores { display: flex; justify-content: space-between; gap: 8px; background: var(--osso); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--tinta); margin-bottom: 12px; }
+  .indicadores small { color: var(--apagado); }
+  .alerta { font-size: 13px; color: var(--tinta); background: #fff4d6; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .grupo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 14px 0 6px; }
+  .ativo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font: inherit; }
+  .ativo .esq { min-width: 0; }
+  .ativo .codigo { color: var(--tinta); font-weight: 600; }
+  .ativo .nome { display: block; color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
+  .ativo .dir { text-align: right; flex: none; }
+  .ativo .preco { color: var(--tinta); font-weight: 600; white-space: nowrap; }
+  .ativo .quando { display: block; color: var(--apagado); font-size: 11px; }
+  .ativo .quando.velho { color: #a35b00; font-weight: 600; }
+  .ativo .erro { color: #b3261e; font-size: 12px; max-width: 150px; }
+  .selo { display: inline-block; font: 600 10px var(--fonte-texto); letter-spacing: .04em; color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+  .tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+  .tipos button { min-height: 40px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 600 13px var(--fonte-texto); color: var(--tinta); }
+  .tipos button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
+  .colunas2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  /* novidades da etapa 8 */
+  .resumo-cart { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .resumo-cart small { display: block; color: var(--apagado); font-size: 12px; }
+  .resumo-cart .total { font: 700 28px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+  .resumo-cart .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 4px; }
+  .pos { color: var(--verde) !important; font-weight: 600; }
+  .ativo .num { display: block; font-size: 12px; color: var(--apagado); }
+  .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .numeros div { background: var(--cartao); border-radius: 10px; padding: 10px 12px; }
+  .numeros small { display: block; color: var(--apagado); font-size: 12px; }
+  .numeros strong { color: var(--tinta); font: 700 16px var(--fonte-titulo); }
+  .botoes { display: flex; gap: 8px; margin-bottom: 14px; }
+  .botoes .botao-secundario { flex: 1; min-height: 44px; padding: 8px; }
+  .mov { display: flex; justify-content: space-between; gap: 8px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font-size: 13px; }
+  .mov .det { display: block; color: var(--apagado); font-size: 12px; }
+  .erro-campo { color: #b3261e; font-size: 13px; margin: -10px 0 14px; }
+  .sub8 { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+<template id="lista">
+  <div class="resumo-cart"><small>Carteira hoje</small><div class="total">R$ 48.312,40</div>
+    <div class="linha"><span>Investido R$ 44.900,00</span><span class="pos">+7,60%</span></div>
+    <small>1 ativo sem preço fora do total</small></div>
+  <div class="indicadores"><span>CDI <strong>14,65% a.a.</strong></span><span>Dólar <strong>R$ 5,42</strong></span><small>28/11</small></div>
+  <p class="grupo">Ações</p>
+  <button class="ativo"><span class="esq"><span class="codigo">PETR4</span><span class="num">200 cotas · médio R$ 33,10</span><span class="num">investido R$ 6.620,00</span></span>
+    <span class="dir"><span class="preco">R$ 7.564,00</span><span class="selo">COTAÇÃO</span><span class="num pos">+14,26%</span></span></button>
+  <button class="ativo"><span class="esq"><span class="codigo">ITSA4</span><span class="nome">sem compras ainda</span></span><span class="dir"><span class="preco">R$ 10,12</span><span class="selo">COTAÇÃO</span><span class="quando">às 14:30 de 29/11</span></span></button>
+  <p class="grupo">Ações internacionais</p>
+  <button class="ativo"><span class="esq"><span class="codigo">AAPL</span><span class="num">3 cotas · médio US$ 190,00</span><span class="num">investido R$ 3.040,00</span></span>
+    <span class="dir"><span class="preco">R$ 3.762,57</span><span class="selo">COTAÇÃO</span><span class="num pos">+21,79% · rende +23,77%</span></span></button>
+  <p class="grupo">CDB e LCI</p>
+  <button class="ativo"><span class="esq"><span class="codigo">Caixinha Nubank</span><span class="num">100% do CDI · 14,65% a.a.</span><span class="num">investido R$ 30.000,00</span></span>
+    <span class="dir"><span class="preco">R$ 31.420,77</span><span class="selo">ESTIMADO</span><span class="num pos">+4,74%</span></span></button>
+  <p class="grupo">Fundos</p>
+  <button class="ativo"><span class="esq"><span class="codigo">12.345.678/0001-90</span><span class="num">1.000 cotas · médio R$ 5,24</span><span class="num">investido R$ 5.240,00</span></span>
+    <span class="dir"><span class="preco">—</span><span class="quando">sem preço · fora do total</span></span></button>
+</template>
+
+<div class="quadros">
+  <div><p class="rotulo">Celular · Investimentos com a carteira</p><div class="cel"><div class="miolo">
+    <div class="topo-area"><h1 class="titulo-grande">Investimentos</h1><button class="botao-principal botao-novo">+ Ativo</button></div>
+    <div data-t="lista"></div></div></div></div>
+
+  <div><p class="rotulo">Celular · detalhe do ativo</p><div class="cel"><div class="miolo"><div class="topo-area"><h1 class="titulo-grande">Investimentos</h1></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>PETR4</h3>
+      <div class="numeros">
+        <div><small>Cotas</small><strong>200</strong></div><div><small>Preço médio</small><strong>R$ 33,10</strong></div>
+        <div><small>Valor hoje</small><strong>R$ 7.564,00</strong></div><div><small>Investido</small><strong>R$ 6.620,00</strong></div>
+        <div><small>Valorização</small><strong class="pos">+14,26%</strong></div><div><small>Rendimento</small><strong class="pos">+14,26%</strong></div></div>
+      <div class="botoes"><button class="botao-secundario">Comprar</button><button class="botao-secundario">Vender</button></div>
+      <p class="sub8">Movimentos</p>
+      <div class="mov"><span>Compra · 100 × R$ 36,20<span class="det">29/11/2026 · saiu do Itaú</span></span><span>− R$ 3.620,00</span></div>
+      <div class="mov"><span>Compra · 100 × R$ 30,00<span class="det">12/03/2024 · já estava na carteira</span></span><span>R$ 3.000,00</span></div>
+      <button class="excluir">Editar ativo</button>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Comprar (preço do robô; conta ou "já estava")</p><div class="cel"><div class="miolo"><div class="topo-area"><h1 class="titulo-grande">Investimentos</h1></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Comprar PETR4</h3>
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-30"></div><div><label>Hora</label><input type="time" value="14:40"></div></div>
+      <div class="linha2"><div><label>Quantidade</label><input value="100" inputmode="numeric"></div><div><label>Preço</label><input value="37,82" inputmode="decimal"></div></div>
+      <p class="ajuda">Preço do robô às 14:30. Pode trocar pelo da nota da corretora.</p>
+      <label>Valor em R$</label><input value="3.782,00" inputmode="decimal">
+      <label>Saiu de</label><select><option>Itaú</option><option>Já estava na carteira</option></select>
+      <p class="ajuda">"Já estava na carteira" não mexe no saldo de nenhuma conta.</p>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Vender (erro de quantidade)</p><div class="cel"><div class="miolo"><div class="topo-area"><h1 class="titulo-grande">Investimentos</h1></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Vender PETR4</h3>
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-30"></div><div><label>Hora</label><input type="time" value="14:40"></div></div>
+      <div class="linha2"><div><label>Quantidade</label><input value="250" aria-invalid="true"></div><div><label>Preço</label><input value="37,82"></div></div>
+      <p class="erro-campo">Você tinha só 200 nessa data.</p>
+      <label>Valor em R$</label><input value="9.455,00">
+      <label>Entra em</label><select><option>Itaú</option><option>Não registrar entrada</option></select>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Aplicar na caixinha (só reais)</p><div class="cel"><div class="miolo"><div class="topo-area"><h1 class="titulo-grande">Investimentos</h1></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Aplicar na Caixinha Nubank</h3>
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-30"></div><div><label>Hora</label><input type="time" value="14:40"></div></div>
+      <label>Valor em R$</label><input value="1.000,00" inputmode="decimal">
+      <label>Saiu de</label><select><option>Itaú</option><option>Já estava na carteira</option></select>
+      <p class="ajuda">Rende 100% do CDI a partir desta data (valor estimado, sem imposto).</p>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Computador · carteira em duas colunas</p><div class="pc"><div class="lateral">Finanças</div><div class="miolo">
+    <div class="topo-area"><h1 class="titulo-grande">Investimentos</h1><button class="botao-principal botao-novo">+ Ativo</button></div>
+    <div class="colunas2" data-t="lista"></div></div></div></div>
+</div>
+<script>
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    const conteudo = document.getElementById(el.dataset.t).content.cloneNode(true);
+    if (el.className) { el.removeAttribute('data-t'); el.append(conteudo); } else el.replaceWith(conteudo);
+  });
+</script>
+</body>
+</html>
