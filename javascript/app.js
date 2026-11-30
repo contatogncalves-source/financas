@@ -14,6 +14,7 @@ import { desenharContas } from './contas.js';
 import { desenharTransacoes } from './transacoes.js';
 import { desenharInicio } from './inicio.js';
 import { desenharMetas } from './metas.js';
+import { desenharInvestimentos } from './investimentos.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -43,6 +44,8 @@ const TITULOS = {
 function mostrarTela(nome) {
   if (nome === 'inicio') {
     desenharInicio(tela); // tela própria (javascript/inicio.js)
+  } else if (nome === 'investimentos') {
+    desenharInvestimentos(tela); // tela própria (javascript/investimentos.js)
   } else if (nome === 'metas') {
     desenharMetas(tela); // tela própria (javascript/metas.js)
   } else if (nome === 'contas') {

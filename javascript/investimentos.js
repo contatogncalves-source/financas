@@ -1,0 +1,280 @@
+// investimentos.js — a tela de Investimentos (etapa 7): os ativos acompanhados e os preços do robô.
+//
+// Por quê assim: o app NÃO busca preço em nenhum site. Quem busca é o robô de cotações
+// (python/cotacoes/, rodado pelo GitHub Actions), que grava no Supabase. Aqui só lemos:
+//   ativos_com_preco → cada ativo com o último preço (e o valor em reais, para ação dos EUA)
+//   indicadores      → o CDI e o dólar mais recentes
+//   titulos_tesouro  → a lista de títulos para escolher
+//   robo_execucoes   → quando o robô rodou (para avisar se ele parou)
+// O app só grava o ativo (tipo, código, nome e, no CDB, a % do CDI). Comprar e vender é a etapa 8.
+//
+// Regra de segurança: textos do banco entram com textContent, nunca innerHTML.
+
+import { banco } from './supabase.js';
+import { deDataHora } from './datas.js';
+import {
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno,
+} from './investimentos-regras.js';
+import {
+  elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
+} from './formulario.js';
+
+const FALHA = 'Não foi possível carregar. Tente de novo.';
+// Fontes com hora (várias vezes por dia) e fontes diárias (só a data importa).
+const DIARIOS = ['tesouro', 'fundo'];
+
+let tela, areaLista, dialogo;
+let emEdicao = null;   // o ativo aberto para editar, ou null em "Acompanhar ativo"
+let titulos = [];      // lista do Tesouro (do robô)
+let cdi = null;        // { valor, data } mais recente
+
+export async function desenharInvestimentos(alvo) {
+  tela = alvo;
+  tela.innerHTML = `
+    <div class="topo-area">
+      <h1 class="titulo-grande">Investimentos</h1>
+      <button type="button" class="botao-principal botao-novo">+ Ativo</button>
+    </div>
+    <div class="lista-ativos" aria-live="polite"></div>`;
+  areaLista = tela.querySelector('.lista-ativos');
+  tela.querySelector('.botao-novo').addEventListener('click', () => abrirFormulario(null));
+  await carregar();
+}
+
+// --- Lista ---
+
+const ultimoDo = (nome) => banco.from('indicadores').select('valor,data').eq('nome', nome)
+  .order('data', { ascending: false }).limit(1);
+
+async function carregar() {
+  areaLista.textContent = 'Carregando…';
+  const [ativos, respCdi, respDolar, respTitulos, execucoes] = await Promise.all([
+    banco.from('ativos_com_preco').select('*'),
+    ultimoDo('CDI'),
+    ultimoDo('USD'),
+    banco.from('titulos_tesouro').select('nome').order('nome'),
+    banco.from('robo_execucoes').select('*'),
+  ]);
+  if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
+  const error = [ativos, respCdi, respDolar, respTitulos, execucoes].find((r) => r.error)?.error;
+  if (error) {
+    areaLista.textContent = '';
+    const botao = elemento('button', 'botao-secundario', 'Tentar de novo');
+    botao.type = 'button';
+    botao.addEventListener('click', carregar);
+    areaLista.append(elemento('p', 'login-erro', mensagemErro(error, FALHA)), botao);
+    return;
+  }
+  cdi = respCdi.data[0] ?? null;
+  titulos = respTitulos.data.map((t) => t.nome);
+  desenharLista(ativos.data, respDolar.data[0] ?? null, execucoes.data);
+}
+
+const diaMes = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+
+function desenharLista(ativos, dolar, execucoes) {
+  areaLista.textContent = '';
+  const agora = new Date().toISOString();
+
+  // Aviso do robô: nunca rodou, ou parou há mais de um dia.
+  const parado = roboParado(execucoes, agora);
+  if (!execucoes.length) {
+    areaLista.append(elemento('p', 'alerta', 'O robô ainda não rodou. Os preços aparecem depois da primeira execução.'));
+  } else if (parado) {
+    areaLista.append(elemento('p', 'alerta',
+      `O robô não roda desde ${parado}. Os preços podem estar velhos. Veja em GitHub → Actions → Cotações.`));
+  }
+
+  // Faixa do CDI (ao ano) e do dólar.
+  if (cdi || dolar) {
+    const faixa = elemento('div', 'indicadores');
+    if (cdi) faixa.append(texto('CDI ', `${cdiAoAno(cdi.valor, 100).toFixed(2).replace('.', ',')}% a.a.`));
+    if (dolar) faixa.append(texto('Dólar ', formatarPreco(dolar.valor, 'BRL')));
+    faixa.append(elemento('small', '', diaMes((dolar ?? cdi).data)));
+    areaLista.append(faixa);
+  }
+
+  if (!ativos.length) {
+    const vazio = elemento('div', 'vazio');
+    vazio.append(elemento('strong', '', 'Acompanhe seu primeiro ativo'),
+      elemento('p', '', 'Cadastre ações, FIIs, cripto, Tesouro, fundos ou um CDB. O robô busca o preço sozinho algumas vezes por dia.'));
+    areaLista.append(vazio);
+    return;
+  }
+  for (const grupo of agruparPorTipo(ativos)) {
+    const bloco = elemento('section', 'grupo-ativos');
+    bloco.append(elemento('h2', 'grupo', grupo.nome));
+    for (const a of grupo.ativos) bloco.append(itemDoAtivo(a, agora));
+    areaLista.append(bloco);
+  }
+}
+
+// "CDI <strong>14,65% a.a.</strong>"
+function texto(rotulo, valor) {
+  const span = elemento('span', '', rotulo);
+  span.append(elemento('strong', '', valor));
+  return span;
+}
+
+function itemDoAtivo(a, agora) {
+  const item = elemento('button', 'ativo');
+  item.type = 'button';
+  const esq = elemento('span', 'esq');
+  esq.append(elemento('span', 'codigo', a.codigo));
+  const dir = elemento('span', 'dir');
+
+  if (a.tipo === 'cdb') {
+    // CDB estilo caixinha: a taxa ao ano sai do CDI mais recente do robô.
+    const taxa = Number(a.taxa_cdi);
+    esq.append(elemento('span', 'nome', `${String(taxa).replace('.', ',')}% do CDI`));
+    if (cdi) {
+      dir.append(elemento('span', 'preco', `${cdiAoAno(cdi.valor, taxa).toFixed(2).replace('.', ',')}% a.a.`),
+        elemento('span', 'quando', `pelo CDI de ${diaMes(cdi.data)}`));
+    } else {
+      dir.append(elemento('span', 'preco', '—'), elemento('span', 'quando', 'Aguardando o CDI do robô'));
+    }
+  } else {
+    // Ação dos EUA: o nome mostra também o preço em dólar.
+    const detalhe = [a.nome, a.moeda === 'USD' && a.preco ? formatarPreco(a.preco, 'USD') : null].filter(Boolean).join(' · ');
+    if (detalhe) esq.append(elemento('span', 'nome', detalhe));
+    const situacao = situacaoDoPreco(a, agora);
+    if (a.erro) {
+      dir.append(elemento('span', 'erro', a.erro));
+    } else if (situacao === 'sem-preco') {
+      dir.append(elemento('span', 'preco', '—'), elemento('span', 'quando', 'Aguardando o robô'));
+    } else {
+      const { data, hora } = deDataHora(a.cotado_em);
+      const quando = DIARIOS.includes(a.tipo) ? `de ${diaMes(data)}` : `às ${hora} de ${diaMes(data)}`;
+      dir.append(elemento('span', 'preco', formatarPreco(a.preco_brl, 'BRL', a.tipo)), elemento('span', 'selo', 'COTAÇÃO'),
+        situacao === 'desatualizado'
+          ? elemento('span', 'quando velho', `desatualizado · ${diaMes(data)}`)
+          : elemento('span', 'quando', quando));
+    }
+  }
+  item.append(esq, dir);
+  item.addEventListener('click', () => abrirFormulario(a));
+  return item;
+}
+
+// --- Acompanhar / editar ativo ---
+
+function abrirFormulario(ativo) {
+  if (!dialogo) criarDialogo();
+  emEdicao = ativo;
+  const form = dialogo.querySelector('form');
+  form.reset();
+  limparErros(dialogo);
+  dialogo.querySelector('h3').textContent = ativo ? 'Editar ativo' : 'Acompanhar ativo';
+  dialogo.querySelector('.excluir').hidden = !ativo;
+  form.titulo_tesouro.replaceChildren(new Option('Escolha', ''), ...titulos.map((t) => new Option(t)));
+  if (ativo) {
+    form.codigo.value = ativo.codigo;
+    form.nome.value = ativo.nome ?? '';
+    form.taxa_cdi.value = ativo.taxa_cdi ? String(Number(ativo.taxa_cdi)).replace('.', ',') : '';
+  }
+  escolherTipo(ativo ? ativo.tipo : 'acao');
+  dialogo.showModal();
+}
+
+// Mostra só os campos do tipo escolhido. Na edição, tipo e código ficam travados (o banco também trava).
+function escolherTipo(tipo) {
+  const form = dialogo.querySelector('form');
+  form.tipo.value = tipo;
+  const editando = Boolean(emEdicao);
+  for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
+    botao.setAttribute('aria-pressed', String(botao.dataset.tipo === tipo));
+    botao.disabled = editando;
+  }
+  const info = TIPOS.find((t) => t.id === tipo);
+  const tesouro = tipo === 'tesouro' && !editando;
+  dialogo.querySelector('.campo-codigo').hidden = tesouro;
+  dialogo.querySelector('.campo-titulo').hidden = !tesouro;
+  dialogo.querySelector('.aviso-titulos').hidden = !(tesouro && !titulos.length);
+  dialogo.querySelector('.campo-taxa').hidden = tipo !== 'cdb';
+  dialogo.querySelector('.campo-nome').hidden = tipo === 'cdb'; // no CDB, o "código" já é o nome
+  form.codigo.readOnly = editando;
+  dialogo.querySelector('label[for="campo-codigo-ativo"]').textContent =
+    tipo === 'cdb' ? 'Nome' : tipo === 'fundo' ? 'CNPJ' : 'Código';
+  dialogo.querySelector('.ajuda-codigo').textContent = info.exemplo;
+}
+
+function criarDialogo() {
+  dialogo = document.createElement('dialog');
+  dialogo.className = 'folha';
+  dialogo.setAttribute('aria-labelledby', 'titulo-form-ativo');
+  // HTML fixo (nada vindo do banco), por isso pode usar innerHTML.
+  dialogo.innerHTML = `
+    <form novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-form-ativo">Acompanhar ativo</h3>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      <input type="hidden" name="tipo">
+      <p class="rotulo-campo">Tipo</p>
+      <div class="tipos" role="group" aria-label="Tipo">
+        ${TIPOS.map((t) => `<button type="button" data-tipo="${t.id}">${t.curto}</button>`).join('')}
+      </div>
+      <div class="campo campo-codigo"><label for="campo-codigo-ativo">Código</label>
+        <input id="campo-codigo-ativo" name="codigo" maxlength="60" autocomplete="off" autocapitalize="characters">
+        <p class="ajuda ajuda-codigo"></p></div>
+      <div class="campo campo-titulo"><label for="campo-titulo-ativo">Título</label>
+        <select id="campo-titulo-ativo" name="titulo_tesouro"></select>
+        <p class="ajuda aviso-titulos">A lista do Tesouro aparece depois da primeira execução noturna do robô.</p></div>
+      <div class="campo campo-taxa"><label for="campo-taxa-ativo">% do CDI</label>
+        <input id="campo-taxa-ativo" name="taxa_cdi" inputmode="decimal" placeholder="100">
+        <p class="ajuda">Quanto rende do CDI: 100 = 100% do CDI.</p></div>
+      <div class="campo campo-nome"><label for="campo-nome-ativo">Nome (opcional)</label>
+        <input id="campo-nome-ativo" name="nome" maxlength="40" autocomplete="off"></div>
+      <div class="acoes">
+        <button type="button" class="botao-secundario cancelar">Cancelar</button>
+        <button type="submit" class="botao-principal salvar">Salvar</button>
+      </div>
+      <button type="button" class="excluir">Excluir</button>
+    </form>`;
+  document.body.append(dialogo);
+  for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
+    botao.addEventListener('click', () => escolherTipo(botao.dataset.tipo));
+  }
+  ligarFechamento(dialogo);
+  dialogo.querySelector('form').addEventListener('submit', salvar);
+  dialogo.querySelector('.excluir').addEventListener('click', excluir);
+}
+
+async function salvar(evento) {
+  evento.preventDefault();
+  const botao = dialogo.querySelector('.salvar');
+  if (botao.disabled) return; // toque duplo
+  limparErros(dialogo);
+  const form = dialogo.querySelector('form');
+  const tipo = form.tipo.value;
+  const { erros, registro } = validarAtivo({
+    tipo,
+    codigo: tipo === 'tesouro' && !emEdicao ? form.titulo_tesouro.value : form.codigo.value,
+    nome: form.nome.value,
+    taxa_cdi: form.taxa_cdi.value,
+  });
+  // O erro do código do Tesouro aparece embaixo da lista de títulos.
+  if (erros.codigo && tipo === 'tesouro' && !emEdicao) { erros.titulo_tesouro = 'Escolha o título.'; delete erros.codigo; }
+  if (!registro) return mostrarErrosDosCampos(dialogo, erros);
+
+  botao.textContent = 'Salvando…';
+  const { error } = await enquantoEspera(dialogo, () => {
+    if (!emEdicao) return banco.from('ativos').insert(registro);
+    // Na edição só vão as colunas que o app pode mudar (o banco recusa as outras).
+    const mudancas = registro.tipo === 'cdb' ? { taxa_cdi: registro.taxa_cdi } : { nome: registro.nome };
+    return banco.from('ativos').update(mudancas).eq('id', emEdicao.id);
+  });
+  botao.textContent = 'Salvar';
+  // 23505 = já existe um ativo igual (mesmo tipo e código)
+  if (error?.code === '23505') return mostrarErroGeral(dialogo, 'Você já acompanha este ativo.');
+  if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  dialogo.close();
+  await carregar();
+}
+
+async function excluir() {
+  if (!confirm(`Parar de acompanhar "${emEdicao.codigo}"?`)) return;
+  const { error } = await enquantoEspera(dialogo, () => banco.from('ativos').delete().eq('id', emEdicao.id));
+  if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  dialogo.close();
+  await carregar();
+}

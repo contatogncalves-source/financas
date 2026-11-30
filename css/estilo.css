@@ -385,3 +385,32 @@ select {
   #tela:has(.lista-metas) { max-width: 1120px; }
   body:has(.lista-metas) .cabecalho { max-width: 1184px; }
 }
+
+/* 13) Investimentos (mockup da etapa 7) */
+.alerta { font-size: 13px; color: var(--tinta); background: #fff4d6; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+.indicadores { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--osso); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--tinta); margin-bottom: 12px; }
+.indicadores small { color: var(--apagado); }
+.grupo-ativos .grupo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 14px 0 6px; }
+.ativo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font: inherit; color: var(--texto); cursor: pointer; }
+.ativo:hover { border-color: rgba(32, 32, 32, 0.3); }
+.ativo .esq { min-width: 0; }
+.ativo .codigo { display: block; color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
+.ativo .nome { display: block; color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
+.ativo .dir { flex: none; text-align: right; max-width: 55%; }
+.ativo .preco { color: var(--tinta); font-weight: 600; white-space: nowrap; }
+.ativo .quando { display: block; color: var(--apagado); font-size: 11px; }
+.ativo .quando.velho { color: #a35b00; font-weight: 600; }
+.ativo .erro { display: block; color: #b3261e; font-size: 12px; }
+.ativo .selo { display: inline-block; position: static; width: auto; height: auto; box-shadow: none; font: 600 10px var(--fonte-texto); letter-spacing: 0.04em; color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+.tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.tipos button { min-height: 40px; padding: 4px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 600 13px var(--fonte-texto); color: var(--tinta); cursor: pointer; }
+.tipos button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
+.tipos button:disabled { cursor: default; opacity: 0.6; }
+.tipos button[aria-pressed="true"]:disabled { opacity: 1; }
+.campo .ajuda { font-size: 13px; color: var(--apagado); margin: -8px 0 16px; }
+@media (min-width: 1100px) {
+  .lista-ativos { columns: 2; column-gap: 20px; }
+  .lista-ativos .grupo-ativos, .lista-ativos .alerta, .lista-ativos .indicadores { break-inside: avoid; }
+  #tela:has(.lista-ativos) { max-width: 1120px; }
+  body:has(.lista-ativos) .cabecalho { max-width: 1184px; }
+}
