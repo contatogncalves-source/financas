@@ -8,7 +8,7 @@
 -- Aqui o banco soma tudo e devolve só o número.
 --
 -- Ideia central: "tudo ANTES do limite". O app pede o saldo até um instante:
---   Saldo hoje             → limite = agora
+--   Saldo hoje             → sem limite (o banco usa o próprio relógio: default now())
 --   Saldo em 10/12         → limite = meia-noite de 11/12 (o dia 10 inteiro entra)
 --   Saldo no fim do mês    → limite = meia-noite do dia 1º do mês seguinte
 -- Se o limite está no futuro, o saldo também desconta o que já se sabe que vai sair:
@@ -80,7 +80,10 @@ $$;
 -- 3) Saldo das contas correntes ANTES do limite.
 --    Atenção: a tabela contas tem uma coluna "limite" (o limite do cartão). Por isso o parâmetro é
 --    escrito sempre como saldo_ate.limite ("o limite desta função"), nunca só "limite".
-create or replace function public.saldo_ate(limite timestamptz)
+--    default now(): chamada sem limite = "Saldo hoje" pelo relógio do BANCO. Se o app mandasse a hora
+--    do celular, um relógio adiantado alguns segundos viraria "futuro" e o saldo de hoje descontaria
+--    previsões (faturas vencidas, assinaturas) que só valem para datas futuras.
+create or replace function public.saldo_ate(limite timestamptz default now())
 returns bigint
 language plpgsql
 stable

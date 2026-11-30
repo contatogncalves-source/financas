@@ -59,6 +59,9 @@ with itens as (
   select 10, 'saldo_ate com limite no futuro roda', '0',
          public.saldo_ate(now() + interval '1 year')::text
   union all
+  select 13, 'saldo_ate sem limite (Saldo hoje) roda', '0',
+         public.saldo_ate()::text
+  union all
   select 11, 'resumo_do_mes roda', '(0,0,0)',
          (select r::text from public.resumo_do_mes('2026-12-01') r)
   union all
