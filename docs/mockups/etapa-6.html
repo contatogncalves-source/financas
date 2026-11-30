@@ -1,0 +1,139 @@
+<!doctype html>
+<!--
+  Mockup da etapa 6 (Metas): só para aprovar o visual, não é o app. Dados de exemplo.
+  Usa o estilo do app (../../css/estilo.css) para as peças já aprovadas.
+  Aprovado pelo Gustavo em 2026-11-29. O que mostra:
+  - Lista: abertas e atrasadas primeiro (prazo mais próximo), concluídas no fim; barra de progresso e nota.
+  - Meta aberta (folha): números, Guardar / Tirar / Editar, histórico; Excluir discreto embaixo.
+  - Guardar (conta padrão marcada), Tirar ("Volta para: Itaú"), Nova meta e o estado vazio.
+  - Laranja só em "+ Nova meta" e "Salvar".
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 6</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/estilo.css">
+<style>
+  body { background: #e9e5db; padding: 24px 16px 48px; }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; max-width: 360px; }
+  .cel { width: 360px; height: 760px; background: var(--canvas); border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 0 0 8px #202020; }
+  .pc { width: 1080px; height: 560px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); display: flex; }
+  .miolo { padding: 24px 20px; flex: 1; min-width: 0; }
+  .lateral { width: 232px; flex: none; border-right: 1px solid var(--linha); padding: 28px 16px; font: 700 26px var(--fonte-titulo); color: var(--tinta); }
+  .veu-m { position: absolute; inset: 0; background: rgba(32,32,32,.28); }
+  .folha-m { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow: auto; background: var(--canvas); border-radius: 20px 20px 0 0; padding: 10px 20px 24px; }
+  .folha-m .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
+  .folha-m h3 { font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 4px; }
+  .folha-m input, .folha-m select { margin-bottom: 16px; }
+  .sub { color: var(--apagado); font-size: 14px; margin: 0 0 14px; }
+  .etiqueta { display: inline-block; font: 600 11px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  .entrada { color: var(--verde) !important; }
+  .aviso { font-size: 13px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
+
+  /* novidades da etapa 6 */
+  .meta { display: block; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; font: inherit; color: var(--texto); }
+  .meta .topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .meta .nome { color: var(--tinta); font-weight: 600; }
+  .meta .tipo { color: var(--apagado); font-size: 12px; }
+  .barra { height: 8px; border-radius: 9999px; background: var(--osso); margin: 10px 0 8px; overflow: hidden; }
+  .barra span { display: block; height: 100%; border-radius: 9999px; background: var(--tinta); }
+  .meta .valores { font-size: 13px; color: var(--tinta); }
+  .meta .nota { font-size: 12px; color: var(--apagado); margin-top: 2px; }
+  .concluida { opacity: .75; }
+  .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .numeros div { background: var(--cartao); border-radius: 10px; padding: 10px 12px; }
+  .numeros small { display: block; color: var(--apagado); font-size: 12px; }
+  .numeros strong { color: var(--tinta); font: 700 17px var(--fonte-titulo); }
+  .botoes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .botoes .botao-secundario { min-height: 44px; padding: 8px; }
+  .subtitulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 4px 0 8px; }
+  .excluir-link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--apagado); font: 600 13px var(--fonte-texto); text-decoration: underline; }
+  .volta { font-size: 14px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
+  .sugestoes { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
+  .sugestoes span { border: 1px solid var(--linha); border-radius: 9999px; padding: 4px 10px; font-size: 13px; background: var(--cartao); }
+  .colunas3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+<template id="topo">
+  <div class="topo-area"><h1 class="titulo-grande">Metas</h1><button class="botao-principal botao-novo">+ Nova meta</button></div>
+</template>
+<template id="lista">
+  <button class="meta"><div class="topo"><span class="nome">Viagem Chile</span><span class="tipo">Viagem</span></div>
+    <div class="barra"><span style="width:24%"></span></div>
+    <div class="valores">R$ 1.200,00 de R$ 5.000,00</div><div class="nota">Falta R$ 3.800,00 · R$ 542,86/mês até jun 2027</div></button>
+  <button class="meta"><div class="topo"><span class="nome">Notebook novo<span class="etiqueta">Atrasada</span></span><span class="tipo">Compra</span></div>
+    <div class="barra"><span style="width:70%"></span></div>
+    <div class="valores">R$ 4.200,00 de R$ 6.000,00</div><div class="nota">Falta R$ 1.800,00</div></button>
+  <button class="meta"><div class="topo"><span class="nome">Reserva de emergência</span><span class="tipo">Reserva</span></div>
+    <div class="barra"><span style="width:8%"></span></div>
+    <div class="valores">R$ 1.600,00 de R$ 20.000,00</div><div class="nota">Falta R$ 18.400,00 · R$ 766,67/mês até nov 2028</div></button>
+  <button class="meta concluida"><div class="topo"><span class="nome">Show em março<span class="etiqueta">Concluída</span></span><span class="tipo">Outros</span></div>
+    <div class="barra"><span style="width:100%"></span></div>
+    <div class="valores">R$ 0,00 de R$ 800,00</div><div class="nota">Concluída · R$ 0,00 guardados</div></button>
+</template>
+
+<div class="quadros">
+  <div><p class="rotulo">Celular · lista (aberta, atrasada, aberta, concluída)</p><div class="cel"><div class="miolo"><div data-t="topo"></div><div data-t="lista"></div></div></div></div>
+
+  <div><p class="rotulo">Celular · meta aberta (folha)</p><div class="cel"><div class="miolo"><div data-t="topo"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Viagem Chile</h3><p class="sub">Viagem · prazo 30/06/2027 · sai do Itaú</p>
+      <div class="barra"><span style="width:24%"></span></div>
+      <div class="numeros">
+        <div><small>Guardado</small><strong>R$ 1.200,00</strong></div><div><small>Meta</small><strong>R$ 5.000,00</strong></div>
+        <div><small>Falta</small><strong>R$ 3.800,00</strong></div><div><small>Por mês</small><strong>R$ 542,86</strong></div></div>
+      <div class="botoes"><button class="botao-secundario">Guardar</button><button class="botao-secundario">Tirar</button><button class="botao-secundario">Editar</button></div>
+      <p class="subtitulo">Histórico</p>
+      <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Aporte · Viagem Chile</span><span class="valor">− R$ 700,00</span></span><span class="det">Meta · Itaú · 20/11 10:00</span></span></div>
+      <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Retirada · Viagem Chile</span><span class="valor entrada">+ R$ 100,00</span></span><span class="det">Meta · Itaú · 12/11 18:30</span></span></div>
+      <div class="item"><span class="sigla">ME</span><span class="info"><span class="topo"><span class="nome">Aporte · Viagem Chile</span><span class="valor">− R$ 600,00</span></span><span class="det">Meta · Itaú Platinum · 01/11 09:00</span></span></div>
+      <button class="excluir-link">Excluir meta</button>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Guardar (a conta padrão vem marcada)</p><div class="cel"><div class="miolo"><div data-t="topo"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Guardar</h3><p class="sub">Viagem Chile · falta R$ 3.800,00</p>
+      <label>Valor</label><input value="500,00" inputmode="decimal">
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-29"></div><div><label>Hora</label><input type="time" value="21:10"></div></div>
+      <label>Sai de</label><select><option>Itaú</option><option>Itaú Platinum</option></select>
+      <p class="ajuda" style="font-size:13px;color:var(--apagado);margin:-8px 0 16px">Sai como uma saída "Meta". No cartão, entra na fatura.</p>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Tirar (volta para a conta do último aporte)</p><div class="cel"><div class="miolo"><div data-t="topo"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Tirar</h3><p class="sub">Viagem Chile · guardado R$ 1.200,00</p>
+      <label>Valor</label><input value="1.300,00" inputmode="decimal" aria-invalid="true">
+      <p class="erro-campo" style="margin:-10px 0 14px">Só há R$ 1.200,00 guardados.</p>
+      <div class="linha2"><div><label>Data</label><input type="date" value="2026-11-29"></div><div><label>Hora</label><input type="time" value="21:10"></div></div>
+      <p class="volta">Volta para: <strong>Itaú</strong></p>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · Nova meta</p><div class="cel"><div class="miolo"><div data-t="topo"></div></div><div class="veu-m"></div>
+    <div class="folha-m"><div class="alca"></div><h3>Nova meta</h3><p class="sub">&nbsp;</p>
+      <label>Nome</label><input value="Viagem Chile">
+      <label>Tipo</label><input value="Viagem">
+      <div class="sugestoes"><span>Viagem</span><span>Reserva</span><span>Compra</span><span>Outros</span></div>
+      <div class="linha2"><div><label>Valor da meta</label><input value="5.000,00"></div><div><label>Prazo</label><input type="date" value="2027-06-30"></div></div>
+      <label>De onde costuma sair</label><select><option>Itaú</option></select>
+      <div class="acoes"><button class="botao-secundario">Cancelar</button><button class="botao-principal">Salvar</button></div>
+    </div></div></div>
+
+  <div><p class="rotulo">Celular · sem metas · e excluir com dinheiro guardado</p><div class="cel"><div class="miolo"><div data-t="topo"></div>
+    <div class="vazio"><strong>Crie sua primeira meta</strong><p>Separe dinheiro para uma viagem, uma reserva ou uma compra e veja quanto guardar por mês.</p></div>
+    <p class="aviso" style="margin-top:20px">Ao tocar em "Excluir meta" com dinheiro: <strong>Esta meta ainda tem R$ 1.200,00 guardados. Tire o dinheiro antes.</strong></p>
+  </div></div></div>
+
+  <div><p class="rotulo">Computador · lista em três colunas</p><div class="pc"><div class="lateral">Finanças</div><div class="miolo">
+    <div data-t="topo"></div><div class="colunas3" data-t="lista"></div></div></div></div>
+</div>
+<script>
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    const conteudo = document.getElementById(el.dataset.t).content.cloneNode(true);
+    if (el.className) { el.removeAttribute('data-t'); el.append(conteudo); } else el.replaceWith(conteudo);
+  });
+</script>
+</body>
+</html>
