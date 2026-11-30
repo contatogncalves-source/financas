@@ -286,8 +286,9 @@ function abrirFormulario(transacao, parcela = 1) {
   // Lista de contas atualizada (pode ter mudado na tela de contas).
   const seletor = form.conta_id;
   seletor.replaceChildren(new Option('Escolha', ''), ...contas.map((c) => new Option(c.descricao, c.id)));
+  // "Meta" fica fora das sugestões: é reservada para guardar/tirar dinheiro na tela de Metas.
   dialogo.querySelector('#categorias-sugeridas')
-    .replaceChildren(...categorias.map((c) => new Option(c)));
+    .replaceChildren(...categorias.filter((c) => c.toLowerCase() !== 'meta').map((c) => new Option(c)));
 
   if (transacao) {
     const { data, hora } = deDataHora(transacao.data_hora);
