@@ -11,7 +11,7 @@
 // As bibliotecas da CDN (Supabase e Chart.js) também são guardadas: sem elas, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v6';
+const VERSAO = 'v7';
 const CACHE = `financas-${VERSAO}`;
 // Mesmos endereços dos <script> no index.html (versões fixas, nunca mudam de conteúdo).
 const BIBLIOTECAS = [
@@ -38,6 +38,8 @@ const CASCA = [
   'javascript/inicio-regras.js',
   'javascript/login.js',
   'javascript/mensagens.js',
+  'javascript/metas.js',
+  'javascript/metas-regras.js',
   'javascript/rotas.js',
   'javascript/sessao.js',
   'javascript/supabase.js',

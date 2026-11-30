@@ -1,0 +1,355 @@
+// metas.js — a tela de Metas: lista, meta aberta, nova/editar meta, guardar e tirar dinheiro.
+//
+// Por quê assim: os números de cada meta (guardado, falta, R$ por mês, situação, "volta para")
+// vêm prontos da visão "metas_resumo" (sql/06_metas.sql). Guardar e tirar gravam TRANSAÇÕES comuns
+// com a categoria "Meta" e o meta_id: assim o saldo, o "Saiu" e a fatura já contam com elas.
+// O banco confere de novo (guardado nunca negativo, meta com dinheiro não exclui) e, se recusar,
+// a frase dele aparece no formulário (mensagemErro mostra o P0001).
+//
+// Regra de segurança: textos do banco (nomes, contas) entram com textContent, nunca innerHTML.
+
+import { banco } from './supabase.js';
+import { formatarReais } from './dinheiro.js';
+import { agora, deDataHora } from './datas.js';
+import { itemDaTransacao } from './transacoes.js';
+import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, TIPOS_DE_META } from './metas-regras.js';
+import {
+  elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
+  limparErros, enquantoEspera, ligarFechamento,
+} from './formulario.js';
+
+const FALHA = 'Não foi possível carregar. Tente de novo.';
+const ROTULO_SITUACAO = { atrasada: 'Atrasada', concluida: 'Concluída' };
+
+let areaLista;
+let contas = [];
+let metas = [];
+let aberta = null;      // a meta mostrada na folha "meta aberta" (linha de metas_resumo)
+let emEdicao = null;    // a meta no formulário Editar, ou null em "Nova meta"
+let movimento = null;   // 'aporte' ou 'retirada' no formulário Guardar/Tirar
+let dialogoMeta, dialogoForm, dialogoMov;
+
+export async function desenharMetas(tela) {
+  tela.innerHTML = `
+    <div class="topo-area">
+      <h1 class="titulo-grande">Metas</h1>
+      <button type="button" class="botao-principal botao-novo">+ Nova meta</button>
+    </div>
+    <div class="lista-metas" aria-live="polite"></div>`;
+  areaLista = tela.querySelector('.lista-metas');
+  tela.querySelector('.botao-novo').addEventListener('click', () => abrirFormulario(null));
+  await carregar();
+}
+
+// --- Lista ---
+
+async function carregar() {
+  areaLista.textContent = 'Carregando…';
+  const [respMetas, respContas] = await Promise.all([
+    banco.from('metas_resumo').select('*'),
+    banco.from('contas').select('*').order('criado_em'),
+  ]);
+  if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
+  const error = respMetas.error || respContas.error;
+  if (error) {
+    areaLista.textContent = '';
+    const botao = elemento('button', 'botao-secundario', 'Tentar de novo');
+    botao.type = 'button';
+    botao.addEventListener('click', carregar);
+    areaLista.append(elemento('p', 'login-erro', mensagemErro(error, FALHA)), botao);
+    return;
+  }
+  contas = respContas.data;
+  metas = ordenarMetas(respMetas.data);
+  desenharLista();
+  // A folha da meta aberta acompanha a versão nova (depois de guardar, tirar ou editar).
+  if (aberta && dialogoMeta?.open) {
+    const nova = metas.find((m) => m.id === aberta.id);
+    if (nova) abrirMeta(nova); else dialogoMeta.close();
+  }
+}
+
+function desenharLista() {
+  areaLista.textContent = '';
+  if (!metas.length) {
+    const vazio = elemento('div', 'vazio');
+    vazio.append(elemento('strong', '', 'Crie sua primeira meta'),
+      elemento('p', '', 'Separe dinheiro para uma viagem, uma reserva ou uma compra e veja quanto guardar por mês.'));
+    areaLista.append(vazio);
+    return;
+  }
+  for (const m of metas) areaLista.append(itemDaMeta(m));
+}
+
+// Barra de progresso: uma faixa cinza com outra escura por cima, na largura do guardado.
+function barra(m) {
+  const fundo = elemento('div', 'barra');
+  const cheio = elemento('span');
+  // concluída mostra a barra cheia, mesmo se o dinheiro já foi usado
+  cheio.style.width = `${m.situacao === 'concluida' ? 100 : progresso(m.guardado, m.valor)}%`;
+  fundo.append(cheio);
+  return fundo;
+}
+
+function itemDaMeta(m) {
+  const item = elemento('button', `meta${m.situacao === 'concluida' ? ' concluida' : ''}`);
+  item.type = 'button';
+  const topo = elemento('span', 'topo');
+  const nome = elemento('span', 'nome', m.nome);
+  if (ROTULO_SITUACAO[m.situacao]) nome.append(elemento('span', 'etiqueta', ROTULO_SITUACAO[m.situacao]));
+  topo.append(nome, elemento('span', 'tipo', m.tipo));
+  item.append(topo, barra(m),
+    elemento('span', 'valores', `${formatarReais(m.guardado)} de ${formatarReais(m.valor)}`),
+    elemento('span', 'nota', notaDaMeta(m)));
+  item.addEventListener('click', () => abrirMeta(m));
+  return item;
+}
+
+// --- Meta aberta ---
+
+const diaMesAno = (data) => `${data.slice(8)}/${data.slice(5, 7)}/${data.slice(0, 4)}`;
+const nomeDaConta = (id) => contas.find((c) => c.id === id)?.descricao ?? '?';
+
+async function abrirMeta(m) {
+  if (!dialogoMeta) criarDialogoMeta();
+  aberta = m;
+  limparErros(dialogoMeta);
+  dialogoMeta.querySelector('h3').textContent = m.nome;
+  dialogoMeta.querySelector('.sub').textContent =
+    `${m.tipo} · prazo ${diaMesAno(m.prazo)} · sai do ${nomeDaConta(m.conta_id)}`;
+  dialogoMeta.querySelector('.barra-lugar').replaceChildren(barra(m));
+  // Concluída: "falta" não faz mais sentido (o dinheiro pode já ter sido usado); mostra quando concluiu.
+  const concluida = m.situacao === 'concluida';
+  const numeros = [
+    ['Guardado', formatarReais(m.guardado)],
+    ['Meta', formatarReais(m.valor)],
+    concluida ? ['Concluída em', diaMesAno(deDataHora(m.concluida_em).data)] : ['Falta', formatarReais(m.falta)],
+    m.situacao === 'aberta' ? ['Por mês', formatarReais(m.por_mes)] : ['Situação', ROTULO_SITUACAO[m.situacao]],
+  ];
+  dialogoMeta.querySelector('.numeros').replaceChildren(...numeros.map(([rotulo, valor]) => {
+    const caixa = elemento('div');
+    caixa.append(elemento('small', '', rotulo), elemento('strong', '', valor));
+    return caixa;
+  }));
+  // Tirar só com dinheiro guardado e uma conta para onde voltar.
+  dialogoMeta.querySelector('.tirar').hidden = !(m.guardado > 0 && m.volta_para);
+  if (!dialogoMeta.open) dialogoMeta.showModal();
+
+  const historico = dialogoMeta.querySelector('.historico');
+  historico.textContent = 'Carregando…';
+  const { data, error } = await banco.from('transacoes').select('*')
+    .eq('meta_id', m.id).order('data_hora', { ascending: false });
+  if (aberta?.id !== m.id) return; // já abriu outra meta
+  if (error) { historico.replaceChildren(elemento('p', 'login-erro', mensagemErro(error, FALHA))); return; }
+  if (!data.length) { historico.replaceChildren(elemento('p', 'vazio-mini', 'Nada guardado ainda.')); return; }
+  const porId = Object.fromEntries(contas.map((c) => [c.id, c]));
+  historico.replaceChildren(...data.map((t) => {
+    const { data: dia, hora } = deDataHora(t.data_hora);
+    const item = itemDaTransacao(t, porId[t.conta_id], `${dia.slice(8)}/${dia.slice(5, 7)} ${hora}`);
+    item.disabled = true; // só para ver: editar um aporte é em Transações
+    return item;
+  }));
+}
+
+function criarDialogoMeta() {
+  dialogoMeta = document.createElement('dialog');
+  dialogoMeta.className = 'folha';
+  dialogoMeta.setAttribute('aria-labelledby', 'titulo-meta-aberta');
+  dialogoMeta.innerHTML = `
+    <form method="dialog" novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-meta-aberta"></h3>
+      <p class="sub"></p>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      <div class="barra-lugar"></div>
+      <div class="numeros"></div>
+      <div class="botoes-meta">
+        <button type="button" class="botao-secundario guardar">Guardar</button>
+        <button type="button" class="botao-secundario tirar">Tirar</button>
+        <button type="button" class="botao-secundario editar">Editar</button>
+      </div>
+      <p class="subtitulo">Histórico</p>
+      <div class="historico"></div>
+      <div class="acoes"><button type="button" class="botao-secundario cancelar">Fechar</button></div>
+      <button type="button" class="excluir">Excluir meta</button>
+    </form>`;
+  document.body.append(dialogoMeta);
+  ligarFechamento(dialogoMeta);
+  dialogoMeta.addEventListener('close', () => { aberta = null; });
+  dialogoMeta.querySelector('.guardar').addEventListener('click', () => abrirMovimento('aporte'));
+  dialogoMeta.querySelector('.tirar').addEventListener('click', () => abrirMovimento('retirada'));
+  dialogoMeta.querySelector('.editar').addEventListener('click', () => abrirFormulario(aberta));
+  dialogoMeta.querySelector('.excluir').addEventListener('click', excluirMeta);
+}
+
+async function excluirMeta() {
+  const m = aberta;
+  limparErros(dialogoMeta);
+  // Com dinheiro guardado, nem pergunta (o banco também recusaria).
+  if (m.guardado > 0) {
+    return mostrarErroGeral(dialogoMeta, `Esta meta ainda tem ${formatarReais(m.guardado)} guardados. Tire o dinheiro antes.`);
+  }
+  if (!confirm(`Excluir a meta "${m.nome}"? Os aportes e as retiradas continuam em Transações.`)) return;
+  const { error } = await enquantoEspera(dialogoMeta, () => banco.from('metas').delete().eq('id', m.id));
+  if (error) return mostrarErroGeral(dialogoMeta, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  dialogoMeta.close();
+  await carregar();
+}
+
+// --- Nova / Editar meta ---
+
+function abrirFormulario(meta) {
+  if (!dialogoForm) criarDialogoForm();
+  emEdicao = meta;
+  const form = dialogoForm.querySelector('form');
+  form.reset();
+  limparErros(dialogoForm);
+  dialogoForm.querySelector('h3').textContent = meta ? 'Editar meta' : 'Nova meta';
+  form.conta_id.replaceChildren(new Option('Escolha', ''), ...contas.map((c) => new Option(c.descricao, c.id)));
+  if (meta) {
+    form.nome.value = meta.nome;
+    form.tipo.value = meta.tipo;
+    form.valor.value = centavosParaCampo(meta.valor);
+    form.prazo.value = meta.prazo;
+    form.conta_id.value = meta.conta_id;
+  } else if (contas.length === 1) {
+    form.conta_id.value = contas[0].id;
+  }
+  dialogoForm.showModal();
+}
+
+function criarDialogoForm() {
+  dialogoForm = document.createElement('dialog');
+  dialogoForm.className = 'folha';
+  dialogoForm.setAttribute('aria-labelledby', 'titulo-form-meta');
+  dialogoForm.innerHTML = `
+    <form novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-form-meta">Nova meta</h3>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      ${campo('nome', 'Nome', 'maxlength="40"')}
+      ${campo('tipo', 'Tipo', 'maxlength="30" list="tipos-de-meta" autocomplete="off"')}
+      <div class="linha2">
+        ${campo('valor', 'Valor da meta', 'inputmode="decimal" placeholder="0,00"')}
+        ${campo('prazo', 'Prazo', 'type="date"')}
+      </div>
+      <div class="campo"><label for="campo-conta-meta">De onde costuma sair</label>
+        <select id="campo-conta-meta" name="conta_id"></select></div>
+      <div class="acoes">
+        <button type="button" class="botao-secundario cancelar">Cancelar</button>
+        <button type="submit" class="botao-principal salvar">Salvar</button>
+      </div>
+    </form>
+    <datalist id="tipos-de-meta">${TIPOS_DE_META.map((t) => `<option value="${t}">`).join('')}</datalist>`;
+  document.body.append(dialogoForm);
+  ligarFechamento(dialogoForm);
+  dialogoForm.querySelector('form').addEventListener('submit', salvarMeta);
+}
+
+async function salvarMeta(evento) {
+  evento.preventDefault();
+  const botao = dialogoForm.querySelector('.salvar');
+  if (botao.disabled) return; // toque duplo
+  limparErros(dialogoForm);
+  const form = dialogoForm.querySelector('form');
+  const { erros, registro } = validarMeta({
+    nome: form.nome.value, tipo: form.tipo.value, valor: form.valor.value, prazo: form.prazo.value, conta_id: form.conta_id.value,
+  });
+  if (!registro) return mostrarErrosDosCampos(dialogoForm, erros);
+  botao.textContent = 'Salvando…';
+  const { error } = await enquantoEspera(dialogoForm, () => (emEdicao
+    ? banco.from('metas').update(registro).eq('id', emEdicao.id)
+    : banco.from('metas').insert(registro)));
+  botao.textContent = 'Salvar';
+  if (error) return mostrarErroGeral(dialogoForm, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  dialogoForm.close();
+  await carregar();
+}
+
+// --- Guardar / Tirar ---
+
+function abrirMovimento(tipo) {
+  if (!dialogoMov) criarDialogoMov();
+  movimento = tipo;
+  const m = aberta;
+  const form = dialogoMov.querySelector('form');
+  form.reset();
+  limparErros(dialogoMov);
+  const guardar = tipo === 'aporte';
+  dialogoMov.querySelector('h3').textContent = guardar ? 'Guardar' : 'Tirar';
+  dialogoMov.querySelector('.sub').textContent =
+    `${m.nome} · ${guardar ? `falta ${formatarReais(m.falta)}` : `guardado ${formatarReais(m.guardado)}`}`;
+  const { data, hora } = agora();
+  form.data.value = data;
+  form.hora.value = hora;
+  // Guardar: escolhe a conta (a padrão da meta vem marcada). Tirar: volta para a do último aporte.
+  dialogoMov.querySelector('.campo-conta-mov').hidden = !guardar;
+  dialogoMov.querySelector('.ajuda-mov').hidden = !guardar;
+  const volta = dialogoMov.querySelector('.volta');
+  volta.hidden = guardar;
+  volta.replaceChildren('Volta para: ', elemento('strong', '', nomeDaConta(m.volta_para)));
+  form.conta_id.replaceChildren(...contas.map((c) => new Option(c.descricao, c.id)));
+  form.conta_id.value = guardar ? m.conta_id : m.volta_para;
+  dialogoMov.showModal();
+}
+
+function criarDialogoMov() {
+  dialogoMov = document.createElement('dialog');
+  dialogoMov.className = 'folha';
+  dialogoMov.setAttribute('aria-labelledby', 'titulo-mov');
+  dialogoMov.innerHTML = `
+    <form novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-mov">Guardar</h3>
+      <p class="sub"></p>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00"', 'mov')}
+      <div class="linha2">
+        ${campo('data', 'Data', 'type="date"', 'mov')}
+        ${campo('hora', 'Hora', 'type="time"', 'mov')}
+      </div>
+      <div class="campo campo-conta-mov"><label for="campo-conta-mov">Sai de</label>
+        <select id="campo-conta-mov" name="conta_id"></select></div>
+      <p class="ajuda ajuda-mov">Sai como uma saída "Meta". No cartão, entra na fatura.</p>
+      <p class="volta" hidden></p>
+      <div class="acoes">
+        <button type="button" class="botao-secundario cancelar">Cancelar</button>
+        <button type="submit" class="botao-principal salvar">Salvar</button>
+      </div>
+    </form>`;
+  document.body.append(dialogoMov);
+  ligarFechamento(dialogoMov);
+  dialogoMov.querySelector('form').addEventListener('submit', salvarMovimento);
+}
+
+async function salvarMovimento(evento) {
+  evento.preventDefault();
+  const botao = dialogoMov.querySelector('.salvar');
+  if (botao.disabled) return;
+  limparErros(dialogoMov);
+  const m = aberta;
+  const form = dialogoMov.querySelector('form');
+  const r = validarMovimento(
+    { valor: form.valor.value, data: form.data.value, hora: form.hora.value, conta_id: form.conta_id.value },
+    { tipo: movimento, guardado: m.guardado },
+  );
+  if (Object.keys(r.erros).length) return mostrarErrosDosCampos(dialogoMov, r.erros);
+  const guardar = movimento === 'aporte';
+  const registro = {
+    tipo: guardar ? 'saida' : 'entrada',
+    categoria: 'Meta',
+    // slice(0, 60): o título da transação tem até 60 letras (o nome da meta, até 40).
+    titulo: `${guardar ? 'Aporte' : 'Retirada'} · ${m.nome}`.slice(0, 60),
+    valor: r.valor,
+    data_hora: r.data_hora,
+    conta_id: form.conta_id.value,
+    meta_id: m.id,
+    parcelas: 1,
+  };
+  botao.textContent = 'Salvando…';
+  const { error } = await enquantoEspera(dialogoMov, () => banco.from('transacoes').insert(registro));
+  botao.textContent = 'Salvar';
+  if (error) return mostrarErroGeral(dialogoMov, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  dialogoMov.close();
+  await carregar(); // redesenha a lista e a meta aberta
+}
