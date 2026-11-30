@@ -11,7 +11,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 
@@ -56,6 +56,23 @@ class Banco:
 
     def ativos(self):
         return self._pedir("GET", "ativos?select=id,tipo,codigo")
+
+    def inicio_do_cdi(self):
+        """Data (em Brasília) da 1ª aplicação numa caixinha (CDB/LCI), ou None se não houver."""
+        caixinhas = [a["id"] for a in self._pedir("GET", "ativos?select=id&tipo=eq.cdb")]
+        if not caixinhas:
+            return None
+        ids = ",".join(caixinhas)
+        primeiro = self._pedir("GET", f"movimentos?select=data_hora&tipo=eq.compra&ativo_id=in.({ids})"
+                                      "&order=data_hora&limit=1")
+        if not primeiro:
+            return None
+        return datetime.fromisoformat(primeiro[0]["data_hora"]).astimezone(timezone(timedelta(hours=-3))).date()
+
+    def primeiro_cdi(self):
+        """O dia mais antigo de CDI já guardado, ou None."""
+        linha = self._pedir("GET", "indicadores?select=data&nome=eq.CDI&order=data&limit=1")
+        return date.fromisoformat(linha[0]["data"]) if linha else None
 
     def gravar_preco(self, ativo_id, preco, moeda, cotado_em, fonte):
         self._upsert("precos", [{"ativo_id": ativo_id, "preco": preco, "moeda": moeda,

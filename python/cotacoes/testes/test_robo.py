@@ -25,6 +25,16 @@ class BancoFalso:
     def ativos(self):
         return self._ativos
 
+    # Etapa 8: data da 1ª aplicação na caixinha e o CDI mais antigo já guardado (None = não há).
+    inicio_cdi = None
+    cdi_mais_antigo = None
+
+    def inicio_do_cdi(self):
+        return self.inicio_cdi
+
+    def primeiro_cdi(self):
+        return self.cdi_mais_antigo
+
     def gravar_preco(self, ativo_id, preco, moeda, cotado_em, fonte):
         self.precos[ativo_id] = (preco, moeda, fonte)
 
@@ -176,3 +186,50 @@ def test_tesouro_pela_bolsai_quando_ha_token():
     rodar("diaria", banco, baixar, AGORA, {"BOLSAI_TOKEN": "k"})
     assert banco.precos["t1"] == (Decimal("20355.49"), "BRL", "bolsai")
     assert ("https://api.usebolsai.com/api/v1/tesouro/", {"X-API-Key": "k"}) in urls
+
+
+# ---------- etapa 8: histórico do CDI para a caixinha ----------
+
+from datetime import date
+
+
+def _diaria_com(banco):
+    urls = []
+    def baixar(url, cabecalhos=None):
+        urls.append(url)
+        nome = ("sgs.json" if "bcdata.sgs.12" in url else "ptax.json" if "olinda" in url else "tesouro.csv")
+        return (AMOSTRAS / nome).read_bytes()
+    rodar("diaria", banco, baixar, AGORA, {})
+    return [u for u in urls if "bcdata.sgs.12" in u]
+
+
+def test_aplicacao_antiga_busca_o_historico_em_blocos_de_10_anos():
+    banco = BancoFalso([])
+    banco.inicio_cdi = date(2014, 1, 15)
+    pedidos = _diaria_com(banco)
+    # 15 dias antes da 1ª aplicação até hoje, em blocos de no máximo 10 anos, e depois os últimos 20
+    assert pedidos[0].endswith("dataInicial=31/12/2013&dataFinal=28/12/2023")
+    assert pedidos[1].endswith("dataInicial=29/12/2023&dataFinal=29/11/2026")
+    assert "/ultimos/20?" in pedidos[2] and len(pedidos) == 3
+
+
+def test_historico_ja_coberto_nao_busca_de_novo():
+    banco = BancoFalso([])
+    banco.inicio_cdi = date(2026, 11, 20)
+    banco.cdi_mais_antigo = date(2026, 10, 1)
+    assert len(_diaria_com(banco)) == 1          # só os últimos 20
+
+
+def test_historico_parcial_busca_so_o_que_falta():
+    banco = BancoFalso([])
+    banco.inicio_cdi = date(2026, 6, 16)
+    banco.cdi_mais_antigo = date(2026, 10, 28)
+    pedidos = _diaria_com(banco)
+    assert pedidos[0].endswith("dataInicial=01/06/2026&dataFinal=27/10/2026")
+
+
+def test_blocos_comecando_num_29_de_fevereiro():
+    from cotacoes.robo import _blocos_do_historico
+    blocos = _blocos_do_historico(date(2016, 2, 29), date(2026, 11, 29))
+    assert blocos[0][0] == date(2016, 2, 29) and blocos[-1][1] == date(2026, 11, 29)
+    assert all((ate - de).days < 3650 for de, ate in blocos)
