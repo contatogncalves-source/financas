@@ -49,6 +49,8 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
           FINNHUB_TOKEN: ${{ secrets.FINNHUB_TOKEN }}
+          # O site do Tesouro bloqueia o GitHub (fora do Brasil); o Tesouro vem da bolsai.
+          BOLSAI_TOKEN: ${{ secrets.BOLSAI_TOKEN }}
           # À mão: a rotina escolhida. Agendado: a das 01h UTC é a diária; as outras, a frequente.
           ROTINA: ${{ github.event.inputs.rotina || (github.event.schedule == '0 1 * * *' && 'diaria' || 'frequente') }}
         run: python -m cotacoes.robo "$ROTINA"

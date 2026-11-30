@@ -162,3 +162,17 @@ def test_banco_recusar_um_preco_nao_derruba_a_rotina():
     assert banco.execucoes[-1][0] == "frequente"          # a execução foi registrada
     rodar("diaria", banco, baixar, AGORA, {})
     assert "t1" in banco.precos and banco.indicadores      # a diária seguiu até o fim
+
+
+def test_tesouro_pela_bolsai_quando_ha_token():
+    urls = []
+    banco = BancoFalso([{"id": "t1", "tipo": "tesouro", "codigo": "Tesouro Selic 2029"}])
+    def baixar(url, cabecalhos=None):
+        urls.append((url, cabecalhos))
+        nome = ("bolsai_tesouro.json" if "usebolsai" in url else "sgs.json" if "sgs" in url
+                else "ptax.json" if "olinda" in url else None)
+        assert nome, f"não devia pedir {url}"   # com token, o site do Tesouro nem é chamado
+        return (AMOSTRAS / nome).read_bytes()
+    rodar("diaria", banco, baixar, AGORA, {"BOLSAI_TOKEN": "k"})
+    assert banco.precos["t1"] == (Decimal("20355.49"), "BRL", "bolsai")
+    assert ("https://api.usebolsai.com/api/v1/tesouro/", {"X-API-Key": "k"}) in urls

@@ -14,6 +14,7 @@ import pytest
 
 from cotacoes.leitores import (
     FonteFalhou, ler_brapi, ler_finnhub, ler_coingecko, ler_sgs, ler_ptax, ler_tesouro, ler_cvm,
+    ler_bolsai_tesouro,
 )
 
 AMOSTRAS = Path(__file__).parent / "amostras"
@@ -153,3 +154,20 @@ def test_preco_zero_ou_faltando_e_erro_do_ativo():
     cvm = ("TP_FUNDO_CLASSE;CNPJ_FUNDO_CLASSE;ID_SUBCLASSE;DT_COMPTC;VL_TOTAL;VL_QUOTA;VL_PATRIM_LIQ;"
            "CAPTC_DIA;RESG_DIA;NR_COTST\nX;11.111.111/0001-11;;2026-11-26;0;0.000000;0;0;0;0\n")
     assert isinstance(ler_cvm(cvm, ["11.111.111/0001-11"])["11.111.111/0001-11"], ValueError)
+
+
+# ---------- bolsai (Tesouro Direto por API; o site do Tesouro bloqueia o GitHub) ----------
+# Amostra montada pela documentação da bolsai (a 1ª execução real confirma o formato).
+
+def test_bolsai_tesouro_mesmo_formato_do_csv():
+    titulos = ler_bolsai_tesouro(amostra("bolsai_tesouro.json"))
+    assert titulos["Tesouro Selic 2029"] == (date(2029, 3, 1), Decimal("20355.49"), date(2026, 11, 27))
+    assert titulos["Tesouro IPCA+ 2035"][1] == Decimal("2690.12")
+    # sem preço de venda: usa o preço base; sem nenhum preço: fica de fora
+    assert titulos["Tesouro Educa+ 2030"][1] == Decimal("3500.10")
+    assert "Tesouro Renda+ Aposentadoria Extra 2045" not in titulos
+
+
+def test_bolsai_resposta_estranha_e_falha_da_fonte():
+    with pytest.raises(FonteFalhou):
+        ler_bolsai_tesouro('{"detail": "Invalid API key"}')

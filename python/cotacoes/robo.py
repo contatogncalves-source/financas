@@ -126,10 +126,16 @@ def _no_fim_do_dia(dia):
     return datetime.combine(dia, time(18), FUSO_SP)
 
 
-def _tesouro(ex, ativos, baixar):
+def _tesouro(ex, ativos, baixar, tokens):
     lista = _do_tipo(ativos, "tesouro")
     try:
-        titulos = leitores.ler_tesouro(baixar(URL_TESOURO).decode("utf-8"))
+        # O site do Tesouro bloqueia o GitHub (fora do Brasil): com a chave da bolsai, os preços vêm
+        # de lá. Sem chave (ex.: rodando no Brasil), lê o arquivo oficial direto.
+        if tokens.get("BOLSAI_TOKEN"):
+            texto = baixar("https://api.usebolsai.com/api/v1/tesouro/", {"X-API-Key": tokens["BOLSAI_TOKEN"]})
+            titulos, fonte = leitores.ler_bolsai_tesouro(texto), "bolsai"
+        else:
+            titulos, fonte = leitores.ler_tesouro(baixar(URL_TESOURO).decode("utf-8")), "Tesouro Direto"
         ex.banco.gravar_titulos(titulos)   # a lista para o app oferecer, mesmo sem ativos
     except Exception as erro:  # qualquer falha da fonte
         ex.fonte_falhou("Tesouro", lista, str(erro))
@@ -137,7 +143,7 @@ def _tesouro(ex, ativos, baixar):
     for ativo in lista:
         if ativo["codigo"] in titulos:
             _, preco, dia = titulos[ativo["codigo"]]
-            ex.preco(ativo, preco, "BRL", _no_fim_do_dia(dia), "Tesouro Direto")
+            ex.preco(ativo, preco, "BRL", _no_fim_do_dia(dia), fonte)
         else:
             ex.erro_do_ativo(ativo, "Título não encontrado no arquivo do Tesouro")
 
@@ -205,7 +211,7 @@ def rodar(rotina, banco, baixar, agora, tokens):
         _finnhub(ex, ativos, baixar, tokens)
         _coingecko(ex, ativos, baixar)
     elif rotina == "diaria":
-        _tesouro(ex, ativos, baixar)
+        _tesouro(ex, ativos, baixar, tokens)
         _cvm(ex, ativos, baixar, agora)
         _banco_central(ex, baixar, agora)
     else:
@@ -232,7 +238,7 @@ class _BancoQueImprime:
 def main(argumentos):
     from cotacoes.rede import baixar   # só aqui: os testes não precisam da rede de verdade
     rotina = argumentos[0] if argumentos else "frequente"
-    tokens = {n: os.environ.get(n, "") for n in ("BRAPI_TOKEN", "FINNHUB_TOKEN")}
+    tokens = {n: os.environ.get(n, "") for n in ("BRAPI_TOKEN", "FINNHUB_TOKEN", "BOLSAI_TOKEN")}
     if "--sem-gravar" in argumentos:
         texto = argumentos[argumentos.index("--ativos") + 1] if "--ativos" in argumentos else ""
         ativos = [{"id": f"teste{i}", "tipo": t, "codigo": c}

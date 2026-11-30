@@ -127,25 +127,48 @@ def ler_tesouro(texto):
     if not linhas or "PU Venda Manha" not in linhas[0]:
         raise FonteFalhou("Tesouro: o arquivo não veio no formato esperado")
     ultima = max(_data_br(l["Data Base"]) for l in linhas)
-    atuais = [l for l in linhas if _data_br(l["Data Base"]) == ultima]
+    atuais = [(l["Tipo Titulo"], _data_br(l["Data Vencimento"]),
+               _decimal_br(l["PU Venda Manha"]) or _decimal_br(l["PU Base Manha"]))
+              for l in linhas if _data_br(l["Data Base"]) == ultima]
+    return _titulos_por_nome(atuais, ultima)
 
-    def chave(linha, com_mes):
-        venc = _data_br(linha["Data Vencimento"])
-        return f"{linha['Tipo Titulo']} {venc:%m/%Y}" if com_mes else f"{linha['Tipo Titulo']} {venc.year}"
+
+def _titulos_por_nome(atuais, dia):
+    """[(tipo, vencimento, preço)] → {nome: (vencimento, preço, dia)}, a mesma regra para as duas fontes.
+
+    Nome = "<tipo> <ano>"; se dois títulos do mesmo tipo vencem no mesmo ano, os dois ganham o mês.
+    Título sem preço no dia fica fora da lista (o banco recusaria preço zero).
+    """
+    def chave(tipo, venc, com_mes):
+        return f"{tipo} {venc:%m/%Y}" if com_mes else f"{tipo} {venc.year}"
 
     # Quantos títulos teriam o mesmo nome "<tipo> <ano>"? (contagem como um Counter do Python)
     repetidos = {}
-    for l in atuais:
-        repetidos[chave(l, False)] = repetidos.get(chave(l, False), 0) + 1
+    for tipo, venc, _ in atuais:
+        repetidos[chave(tipo, venc, False)] = repetidos.get(chave(tipo, venc, False), 0) + 1
 
     titulos = {}
-    for l in atuais:
-        nome = chave(l, repetidos[chave(l, False)] > 1)
-        preco = _decimal_br(l["PU Venda Manha"]) or _decimal_br(l["PU Base Manha"])
-        if preco <= 0:
-            continue   # título sem preço no dia: fica fora da lista (o banco recusaria preço zero)
-        titulos[nome] = (_data_br(l["Data Vencimento"]), preco, ultima)
+    for tipo, venc, preco in atuais:
+        if not preco or preco <= 0:
+            continue
+        titulos[chave(tipo, venc, repetidos[chave(tipo, venc, False)] > 1)] = (venc, preco, dia)
     return titulos
+
+
+# ---------- bolsai (Tesouro Direto por API) ----------
+# Por quê: o site do Tesouro recusa conexões de fora do Brasil, e o GitHub roda nos EUA.
+
+def ler_bolsai_tesouro(texto):
+    """Resposta de GET /api/v1/tesouro/ → {nome: (vencimento, preço, dia)}, igual a ler_tesouro."""
+    dados = _json(texto)
+    if not isinstance(dados, dict) or "bonds" not in dados:
+        raise FonteFalhou(f"bolsai: resposta inesperada {str(dados)[:150]}")
+    dia = date.fromisoformat(dados["reference_date"])
+    # Preço de venda (resgate); sem ele, o preço base; sem nenhum (null), o título fica de fora.
+    atuais = [(b["bond_type"], date.fromisoformat(b["maturity_date"]),
+               b.get("sell_price") or b.get("base_price"))
+              for b in dados["bonds"]]
+    return _titulos_por_nome([(t, v, Decimal(p) if p else None) for t, v, p in atuais], dia)
 
 
 # ---------- CVM (informe diário dos fundos) ----------

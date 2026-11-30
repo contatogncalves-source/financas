@@ -1,6 +1,6 @@
 # Como configurar o robô de cotações
 
-O robô roda no GitHub Actions e precisa de 4 "Secrets" (chaves guardadas no GitHub, que ninguém vê
+O robô roda no GitHub Actions e precisa de 5 "Secrets" (chaves guardadas no GitHub, que ninguém vê
 depois de salvar). Você cria as contas e cola as chaves; o Claude nunca vê nem digita nenhuma delas.
 
 ## 1. Conta na brapi.dev (ações e FIIs)
@@ -15,6 +15,15 @@ depois de salvar). Você cria as contas e cola as chaves; o Claude nunca vê nem
 2. No painel, copie a **API key**.
 3. Guarde para o passo 4 com o nome `FINNHUB_TOKEN`.
 
+## 2b. Conta na bolsai (Tesouro Direto)
+
+O site oficial do Tesouro recusa conexões de fora do Brasil, e o GitHub roda nos EUA. Por isso os
+preços do Tesouro vêm da bolsai (plano grátis: 200 pedidos por dia; o robô usa 1).
+
+1. Abra <https://usebolsai.com>, entre com a conta Google e vá ao painel (Dashboard).
+2. Crie uma chave de API e copie.
+3. Guarde para o passo 4 com o nome `BOLSAI_TOKEN`.
+
 ## 3. Chave secreta do Supabase
 
 1. No Supabase: Project Settings → API Keys.
@@ -26,7 +35,7 @@ depois de salvar). Você cria as contas e cola as chaves; o Claude nunca vê nem
 ## 4. Cadastrar os 4 Secrets no GitHub
 
 No repositório `financas`: **Settings → Secrets and variables → Actions → New repository secret**,
-uma vez para cada:
+uma vez para cada (são 5):
 
 | Name | Value |
 |---|---|
@@ -34,6 +43,7 @@ uma vez para cada:
 | `SUPABASE_SECRET_KEY` | a chave secreta do Supabase |
 | `BRAPI_TOKEN` | o token da brapi |
 | `FINNHUB_TOKEN` | a API key da Finnhub |
+| `BOLSAI_TOKEN` | a chave da bolsai |
 
 ## 5. Primeira execução (depois que a etapa 7 for publicada)
 
