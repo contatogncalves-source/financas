@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from cotacoes.leitores import (
-    FonteFalhou, ler_brapi, ler_finnhub, ler_coingecko, ler_sgs, ler_ptax,
+    FonteFalhou, ler_brapi, ler_finnhub, ler_coingecko, ler_sgs, ler_ptax, ler_tesouro, ler_cvm,
 )
 
 AMOSTRAS = Path(__file__).parent / "amostras"
@@ -83,3 +83,47 @@ def test_ptax_pega_o_dia_mais_recente_e_a_venda():
 def test_ptax_vazio_e_erro():
     with pytest.raises(ValueError):
         ler_ptax('{"value": []}')
+
+
+# ---------- Tesouro Direto (CSV oficial: ";" e vírgula decimal) ----------
+
+def test_tesouro_so_titulos_da_data_mais_recente():
+    titulos = ler_tesouro(amostra("tesouro.csv"))
+    # O título vencido em 2015 aparece numa data antiga: fica de fora.
+    assert sorted(titulos) == ["Tesouro Selic 2027", "Tesouro Selic 2029", "Tesouro Selic 2031"]
+    vencimento, preco, dia = titulos["Tesouro Selic 2029"]
+    assert vencimento == date(2029, 3, 1)
+    assert preco == Decimal("20355.49")        # PU de venda (resgate), "20355,49" no arquivo
+    assert dia == date(2026, 11, 27)            # a data mais recente, não a de 26/11
+
+
+def test_tesouro_mesmo_tipo_e_ano_ganha_o_mes():
+    texto = ("Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha;"
+             "PU Compra Manha;PU Venda Manha;PU Base Manha\n"
+             "Tesouro Educa+;15/01/2030;27/11/2026;6,1;6,2;1,00;3500,10;3500,10\n"
+             "Tesouro Educa+;15/12/2030;27/11/2026;6,1;6,2;1,00;3400,20;3400,20\n")
+    assert sorted(ler_tesouro(texto)) == ["Tesouro Educa+ 01/2030", "Tesouro Educa+ 12/2030"]
+
+
+def test_tesouro_arquivo_estranho_e_falha_da_fonte():
+    with pytest.raises(FonteFalhou):
+        ler_tesouro("<html>manutenção</html>")
+
+
+# ---------- CVM (informe diário dos fundos) ----------
+
+def test_cvm_data_mais_recente_do_cnpj():
+    r = ler_cvm(amostra("cvm.csv"), ["00.017.024/0001-53"])
+    assert r["00.017.024/0001-53"] == (Decimal("45.634919400000"), date(2026, 11, 26))
+
+
+def test_cvm_cnpj_com_subclasses_e_erro():
+    r = ler_cvm(amostra("cvm.csv"), ["00.832.435/0001-00"])
+    assert isinstance(r["00.832.435/0001-00"], ValueError)
+    assert str(r["00.832.435/0001-00"]) == (
+        "Este CNPJ tem mais de uma classe; use o CNPJ da classe que aparece no seu extrato")
+
+
+def test_cvm_cnpj_que_nao_existe():
+    r = ler_cvm(amostra("cvm.csv"), ["99.999.999/0001-99"])
+    assert str(r["99.999.999/0001-99"]) == "Código não encontrado na CVM"

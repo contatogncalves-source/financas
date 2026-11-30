@@ -96,3 +96,77 @@ def ler_ptax(texto):
     # max com key = a de maior data/hora ("2026-11-27 13:21:50" compara certo como texto)
     ultima = max(cotacoes, key=lambda c: c["dataHoraCotacao"])
     return date.fromisoformat(ultima["dataHoraCotacao"][:10]), Decimal(ultima["cotacaoVenda"])
+
+
+# ---------- Tesouro Direto (CSV oficial do Tesouro Transparente) ----------
+
+def _decimal_br(texto):
+    """"20355,49" → Decimal("20355.49") (o arquivo usa vírgula decimal)."""
+    return Decimal(texto.replace(".", "").replace(",", "."))
+
+
+def _data_br(texto):
+    """"27/11/2026" → date(2026, 11, 27)."""
+    return datetime.strptime(texto, "%d/%m/%Y").date()
+
+
+def ler_tesouro(texto):
+    """CSV de preços e taxas → {nome: (vencimento, preço de venda, dia do preço)}.
+
+    O arquivo traz todo o histórico desde 2002; ficam só os títulos da data mais recente
+    (os vencidos não aparecem nela). Nome = "<Tipo Titulo> <ano>"; se dois títulos do mesmo tipo
+    vencem no mesmo ano, os dois ganham o mês ("Tesouro Educa+ 12/2030").
+    """
+    # csv.DictReader = lê cada linha como um dicionário {nome da coluna: valor}
+    linhas = list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+    if not linhas or "PU Venda Manha" not in linhas[0]:
+        raise FonteFalhou("Tesouro: o arquivo não veio no formato esperado")
+    ultima = max(_data_br(l["Data Base"]) for l in linhas)
+    atuais = [l for l in linhas if _data_br(l["Data Base"]) == ultima]
+
+    def chave(linha, com_mes):
+        venc = _data_br(linha["Data Vencimento"])
+        return f"{linha['Tipo Titulo']} {venc:%m/%Y}" if com_mes else f"{linha['Tipo Titulo']} {venc.year}"
+
+    # Quantos títulos teriam o mesmo nome "<tipo> <ano>"? (contagem como um Counter do Python)
+    repetidos = {}
+    for l in atuais:
+        repetidos[chave(l, False)] = repetidos.get(chave(l, False), 0) + 1
+
+    titulos = {}
+    for l in atuais:
+        nome = chave(l, repetidos[chave(l, False)] > 1)
+        preco = _decimal_br(l["PU Venda Manha"]) or _decimal_br(l["PU Base Manha"])
+        titulos[nome] = (_data_br(l["Data Vencimento"]), preco, ultima)
+    return titulos
+
+
+# ---------- CVM (informe diário dos fundos) ----------
+
+def ler_cvm(texto, cnpjs):
+    """CSV do informe diário → {cnpj: (cota, dia) ou erro}, para os CNPJs pedidos.
+
+    Vale a linha da data mais recente. CNPJ com mais de uma subclasse: erro, em vez de escolher
+    uma sozinho (as cotas das subclasses são parecidas, mas não iguais).
+    """
+    pedidos = set(cnpjs)
+    linhas = {}   # cnpj → lista de linhas desse CNPJ
+    for l in csv.DictReader(io.StringIO(texto), delimiter=";"):
+        if "VL_QUOTA" not in l:
+            raise FonteFalhou("CVM: o arquivo não veio no formato esperado")
+        if l["CNPJ_FUNDO_CLASSE"] in pedidos:
+            linhas.setdefault(l["CNPJ_FUNDO_CLASSE"], []).append(l)
+
+    resultado = {}
+    for cnpj in cnpjs:
+        do_cnpj = linhas.get(cnpj)
+        if not do_cnpj:
+            resultado[cnpj] = ValueError("Código não encontrado na CVM")
+        elif len({l["ID_SUBCLASSE"] for l in do_cnpj}) > 1:
+            resultado[cnpj] = ValueError(
+                "Este CNPJ tem mais de uma classe; use o CNPJ da classe que aparece no seu extrato")
+        else:
+            # A CVM usa ponto decimal e data AAAA-MM-DD; texto nesse formato ordena como data.
+            ultima = max(do_cnpj, key=lambda l: l["DT_COMPTC"])
+            resultado[cnpj] = (Decimal(ultima["VL_QUOTA"]), date.fromisoformat(ultima["DT_COMPTC"]))
+    return resultado
