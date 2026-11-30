@@ -9,9 +9,7 @@
 // nunca com innerHTML, para nenhum texto digitado virar código na página.
 
 import { banco } from './supabase.js';
-import { situacoesDasFaturas } from './faturas-regras.js';
-import { agora } from './datas.js';
-import { abrirFatura } from './faturas.js';
+import { faixaDaFatura } from './faturas.js';
 import { formatarReais } from './dinheiro.js';
 import { validarConta, BANDEIRAS } from './contas-regras.js';
 import {
@@ -96,28 +94,9 @@ function desenharLista(contas, faturas) {
         `fecha dia ${c.dia_fechamento} · vence dia ${c.dia_vencimento}`,
       ]);
       item.classList.add('com-faixa');
-      areaLista.append(item, faixaDaFatura(c, faturas.filter((f) => f.cartao_id === c.id), correntes));
+      areaLista.append(item, faixaDaFatura(c, faturas.filter((f) => f.cartao_id === c.id), correntes, carregar));
     }
   }
-}
-
-// Faixa logo abaixo do cartão: "Fatura aberta R$ X · vence dd/mm" e "Fatura ›". Sem fatura
-// aberta, mostra "Ver faturas" (para chegar às faturas antigas). Tocar abre a fatura.
-function faixaDaFatura(cartao, faturasDoCartao, correntes) {
-  const aberta = situacoesDasFaturas(faturasDoCartao, agora().data).find((f) => f.situacao === 'aberta');
-  const faixa = elemento('button', 'faixa-fatura');
-  faixa.type = 'button';
-  const texto = elemento('span');
-  if (aberta) {
-    const vence = `${aberta.vencimento.slice(8)}/${aberta.vencimento.slice(5, 7)}`;
-    texto.append('Fatura aberta ', elemento('strong', '', formatarReais(aberta.total)), ` · vence ${vence}`);
-  } else {
-    texto.textContent = faturasDoCartao.length ? 'Nenhuma fatura aberta' : 'Sem compras ainda';
-  }
-  faixa.append(texto, elemento('span', '', aberta ? 'Fatura ›' : 'Ver faturas ›'));
-  faixa.setAttribute('aria-label', `Fatura de ${cartao.descricao}`);
-  faixa.addEventListener('click', () => abrirFatura(cartao, correntes, carregar));
-  return faixa;
 }
 
 // Um item da lista é um <button>: dá para tocar, usar com teclado e o leitor de tela anuncia.

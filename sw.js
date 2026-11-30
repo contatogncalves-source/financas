@@ -8,13 +8,16 @@
 //   Assim, o que for publicado aparece no celular na próxima abertura.
 // - Sem internet: usa a cópia, e o app ainda abre em vez de mostrar o dinossauro do Chrome.
 // Os dados (Supabase) NÃO passam por aqui: vão sempre direto à rede.
-// A biblioteca do Supabase (da CDN) também é guardada: sem ela, o app nem abriria offline.
+// As bibliotecas da CDN (Supabase e Chart.js) também são guardadas: sem elas, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v5';
+const VERSAO = 'v6';
 const CACHE = `financas-${VERSAO}`;
-// Mesmo endereço do <script> no index.html (versão fixa, nunca muda de conteúdo).
-const BIBLIOTECA_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+// Mesmos endereços dos <script> no index.html (versões fixas, nunca mudam de conteúdo).
+const BIBLIOTECAS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js',
+];
 
 const CASCA = [
   './',
@@ -31,6 +34,8 @@ const CASCA = [
   'javascript/faturas.js',
   'javascript/faturas-regras.js',
   'javascript/formulario.js',
+  'javascript/inicio.js',
+  'javascript/inicio-regras.js',
   'javascript/login.js',
   'javascript/mensagens.js',
   'javascript/rotas.js',
@@ -53,7 +58,7 @@ const CASCA = [
   'icones/bancos/picpay.svg',
   'icones/bancos/santander.svg',
   'icones/bancos/xp.svg',
-  BIBLIOTECA_SUPABASE,
+  ...BIBLIOTECAS, // "..." espalha a lista aqui dentro (como *lista no Python)
 ];
 
 // "install": roda uma vez quando o navegador encontra este arquivo (ou uma versão nova dele).
@@ -74,9 +79,9 @@ self.addEventListener('activate', (evento) => {
 // "fetch": roda a cada arquivo que o app pede.
 self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
-  // Só leitura (GET) de arquivos do próprio site ou da biblioteca. O resto segue normal, sem cache.
+  // Só leitura (GET) de arquivos do próprio site ou das bibliotecas. O resto segue normal, sem cache.
   const doSite = new URL(pedido.url).origin === self.location.origin;
-  if (pedido.method !== 'GET' || !(doSite || pedido.url === BIBLIOTECA_SUPABASE)) return;
+  if (pedido.method !== 'GET' || !(doSite || BIBLIOTECAS.includes(pedido.url))) return;
 
   evento.respondWith(
     // cache: 'no-cache' faz o navegador conferir com o servidor se há versão nova,

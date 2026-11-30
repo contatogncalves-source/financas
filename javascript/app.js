@@ -12,6 +12,7 @@ import { entrar, sair, aoMudarSessao } from './login.js';
 import { sessaoMudou } from './sessao.js';
 import { desenharContas } from './contas.js';
 import { desenharTransacoes } from './transacoes.js';
+import { desenharInicio } from './inicio.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -39,11 +40,9 @@ const TITULOS = {
 
 // Desenha a tela pedida e marca o item certo na navegação.
 function mostrarTela(nome) {
-  const aviso = nome === 'inicio'
-    ? 'Saldo, cartões, fatura e últimas transações aparecem aqui nas próximas etapas.'
-    : 'Esta área é construída numa próxima etapa.';
-
-  if (nome === 'contas') {
+  if (nome === 'inicio') {
+    desenharInicio(tela); // tela própria (javascript/inicio.js)
+  } else if (nome === 'contas') {
     desenharContas(tela); // tela própria (javascript/contas.js)
   } else if (nome === 'transacoes') {
     desenharTransacoes(tela); // tela própria (javascript/transacoes.js)
@@ -60,7 +59,7 @@ function mostrarTela(nome) {
     // Crases (`...`) criam texto com ${variáveis} dentro — como as f-strings do Python.
     tela.innerHTML = `
       <h1 class="titulo-grande">${TITULOS[nome]}</h1>
-      <div class="em-breve"><strong>Em breve</strong>${aviso}</div>`;
+      <div class="em-breve"><strong>Em breve</strong>Esta área é construída numa próxima etapa.</div>`;
   }
 
   // aria-current="page" diz ao leitor de tela (e ao CSS) qual é a tela atual.

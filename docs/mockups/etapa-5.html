@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+  Mockup da etapa 5 (Início): só para aprovar o visual, não é o app. Dados de exemplo.
+  Usa o estilo do app (../../css/estilo.css) para as peças já aprovadas.
+  Aprovado pelo Gustavo em 2026-11-29. O que mostra:
+  - Ordem (decisão do Gustavo): saldo hoje + saldo em [data] → cartões com a fatura → últimas
+    transações → resumo do mês ‹ › → gráfico "Saiu por categoria" do mesmo mês.
+  - Gráfico de barras deitadas com Chart.js 4.4.1, em tinta. Nada laranja: o Início não tem botão principal.
+  - Cartões passam com o dedo; a faixa da fatura abaixo acompanha o cartão à vista.
+  - Estados: sem cartão, mês sem saídas e o aviso "Inclui faturas e assinaturas previstas".
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup etapa 5</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/estilo.css">
+<style>
+  body { background: #e9e5db; padding: 24px 16px 48px; }
+  .quadros { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .rotulo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; max-width: 360px; }
+  .cel { width: 360px; background: var(--canvas); border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 8px #202020; }
+  .pc { width: 1080px; background: var(--canvas); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--linha); display: flex; }
+  .miolo { padding: 24px 20px; min-width: 0; flex: 1; }
+  .lateral { width: 232px; flex: none; border-right: 1px solid var(--linha); padding: 28px 16px; font: 700 26px var(--fonte-titulo); color: var(--tinta); }
+  .entrada { color: var(--verde) !important; }
+  .sigla { position: relative; margin-right: 4px; }
+  .selo { position: absolute; right: -8px; bottom: -6px; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px var(--cartao); }
+  .selo img { display: block; width: 100%; height: 100%; }
+  .faixa-fatura { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; background: var(--osso); border: 0; border-radius: 10px; font: 400 13px var(--fonte-texto); color: var(--tinta); text-align: left; }
+  .faixa-fatura strong { font-weight: 600; }
+  .faixa-fatura span:last-child { white-space: nowrap; }
+
+  /* novidades da etapa 5 */
+  .bloco { background: var(--cartao); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .bloco h2 { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; }
+  .saldo { font: 700 36px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0; }
+  .saldo-em { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; border-top: 1px solid var(--linha); margin-top: 12px; padding-top: 12px; }
+  .saldo-em label { flex-basis: 100%; color: var(--apagado); font: 600 13px var(--fonte-texto); margin: 0; }
+  .saldo-em input { width: auto; min-height: 36px; padding: 4px 12px; }
+  .saldo-em strong { color: var(--tinta); font: 700 18px var(--fonte-titulo); white-space: nowrap; }
+  .previsao { font: 400 12px var(--fonte-texto); color: var(--apagado); margin: 6px 0 0; }
+  .carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-bottom: 8px; }
+  .carrossel::-webkit-scrollbar { display: none; }
+  .cartao-cc { flex: 0 0 100%; scroll-snap-align: center; background: var(--tinta); color: #f9f7f3; border-radius: 14px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; }
+  .cartao-cc .l { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .cartao-cc .l img { width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
+  .cartao-cc .num { font: 600 18px var(--fonte-texto); letter-spacing: 3px; }
+  .cartao-cc small { color: #d3d1c7; font-size: 12px; }
+  .bolinhas { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(32,32,32,.25); }
+  .bolinhas span[aria-current] { background: var(--tinta); }
+  .ver-todas { display: block; text-align: right; font: 600 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
+  .navega { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .navega button { width: 40px; height: 40px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 600 18px var(--fonte-texto); color: var(--tinta); }
+  .navega .mes { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+  .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .numeros div { background: var(--osso); border-radius: 10px; padding: 10px 12px; }
+  .numeros small { display: block; color: var(--apagado); font-size: 12px; }
+  .numeros strong { color: var(--tinta); font: 700 17px var(--fonte-titulo); white-space: nowrap; }
+  .grafico { position: relative; height: 240px; }
+  .vazio-mini { color: var(--apagado); font-size: 14px; margin: 8px 0; }
+  .colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+</style>
+</head>
+<body>
+<template id="saldo">
+  <div class="bloco"><h2>Saldo hoje</h2><p class="saldo">R$ 3.000,00</p>
+    <div class="saldo-em"><label for="d1">Saldo em</label><input id="d1" type="date" value="2026-11-30"><strong>R$ 1.670,00</strong></div>
+    <p class="previsao">Inclui faturas e assinaturas previstas.</p></div>
+</template>
+<template id="cartoes">
+  <div class="carrossel" data-carrossel>
+    <div class="cartao-cc" data-fatura="Fatura aberta <strong>R$ 1.180,00</strong> · vence 12/12">
+      <div class="l"><span>Itaú Platinum</span><img src="../../icones/bancos/itau.svg" alt=""></div>
+      <div class="num">•••• 4821</div>
+      <div class="l"><small>GUSTAVO</small><small>Visa · 08/31</small></div></div>
+    <div class="cartao-cc" data-fatura="Fatura aberta <strong>R$ 230,40</strong> · vence 08/12">
+      <div class="l"><span>Nubank roxinho</span><img src="../../icones/bancos/nubank.svg" alt=""></div>
+      <div class="num">•••• 1093</div>
+      <div class="l"><small>GUSTAVO</small><small>Mastercard · 03/29</small></div></div>
+  </div>
+  <div class="bolinhas"><span aria-current="true"></span><span></span></div>
+  <button class="faixa-fatura" style="margin-bottom:14px"><span data-faixa>Fatura aberta <strong>R$ 1.180,00</strong> · vence 12/12</span><span>Fatura ›</span></button>
+</template>
+<template id="ultimas">
+  <div class="bloco"><h2>Últimas transações</h2>
+    <div class="item"><span class="sigla">SA<span class="selo"><img src="../../icones/bancos/itau.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Salário</span><span class="valor entrada">+ R$ 5.000,00</span></span><span class="det">Salário · Itaú · 29/11 09:05</span></span></div>
+    <div class="item"><span class="sigla">EL<span class="selo"><img src="../../icones/bancos/itau.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Notebook<span class="etiqueta">2/7</span></span><span class="valor">− R$ 500,00</span></span><span class="det">Eletrônicos · Itaú Platinum · 28/11 15:20</span></span></div>
+    <div class="item"><span class="sigla">AS<span class="selo"><img src="../../icones/bancos/nubank.svg" alt=""></span></span><span class="info"><span class="topo"><span class="nome">Netflix<span class="etiqueta">Assinatura</span></span><span class="valor">− R$ 44,90</span></span><span class="det">Assinaturas · Nubank roxinho · 27/11 09:00</span></span></div>
+    <a class="ver-todas" href="#">Ver todas ›</a></div>
+</template>
+<template id="mes">
+  <div class="bloco" data-mes>
+    <div class="navega"><button data-ant aria-label="Mês anterior">‹</button><span class="mes" data-nome>novembro 2026</span><button data-prx aria-label="Próximo mês">›</button></div>
+    <div class="numeros">
+      <div><small>Entrou</small><strong class="entrada" data-e></strong></div>
+      <div><small>Saiu</small><strong data-s></strong></div>
+      <div><small>Resultado</small><strong data-r></strong></div>
+      <div><small>Saldo no fim do mês</small><strong data-f></strong></div>
+    </div>
+    <p class="previsao" data-prev>Inclui faturas e assinaturas previstas.</p>
+  </div>
+  <div class="bloco"><h2>Saiu por categoria</h2><div class="grafico"><canvas role="img" aria-label="Saídas do mês por categoria"></canvas></div><p class="vazio-mini" hidden>Nada saiu neste mês.</p></div>
+</template>
+
+<div class="quadros">
+  <div><p class="rotulo">Celular · Início completo (role dentro do quadro na ordem real)</p><div class="cel"><div class="miolo">
+    <h1 class="titulo-grande">Início</h1>
+    <div data-t="saldo"></div><div data-t="cartoes"></div><div data-t="ultimas"></div><div data-t="mes"></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Celular · sem cartão, dia passado e mês sem saídas</p><div class="cel"><div class="miolo">
+    <h1 class="titulo-grande">Início</h1>
+    <div class="bloco"><h2>Saldo hoje</h2><p class="saldo">R$ 3.000,00</p>
+      <div class="saldo-em"><label for="d2">Saldo em</label><input id="d2" type="date" value="2026-11-10"><strong>R$ 2.420,00</strong></div></div>
+    <a class="faixa-fatura" href="#" style="margin-bottom:14px"><span>Cadastre um cartão em Contas</span><span>›</span></a>
+    <div class="bloco"><h2>Últimas transações</h2><p class="vazio-mini">Nenhuma transação ainda.</p></div>
+    <div class="bloco"><div class="navega"><button>‹</button><span class="mes">outubro 2026</span><button>›</button></div>
+      <div class="numeros"><div><small>Entrou</small><strong class="entrada">+ R$ 0,00</strong></div><div><small>Saiu</small><strong>− R$ 0,00</strong></div><div><small>Resultado</small><strong>R$ 0,00</strong></div><div><small>Saldo no fim do mês</small><strong>R$ 3.000,00</strong></div></div></div>
+    <div class="bloco"><h2>Saiu por categoria</h2><p class="vazio-mini">Nada saiu neste mês.</p></div>
+  </div></div></div>
+
+  <div><p class="rotulo">Computador · duas colunas (esquerda: saldo, cartões, últimas; direita: mês e gráfico)</p><div class="pc"><div class="lateral">Finanças</div><div class="miolo">
+    <h1 class="titulo-grande">Início</h1>
+    <div class="colunas"><div><div data-t="saldo"></div><div data-t="cartoes"></div><div data-t="ultimas"></div></div><div><div data-t="mes"></div></div></div>
+  </div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+  document.querySelectorAll('[data-t]').forEach(el => el.replaceWith(document.getElementById(el.dataset.t).content.cloneNode(true)));
+
+  // Carrossel: o cartão mais perto do centro manda nas bolinhas e na faixa da fatura.
+  document.querySelectorAll('[data-carrossel]').forEach((c) => {
+    const bolinhas = c.nextElementSibling.children;
+    const faixa = c.parentElement.querySelector('[data-faixa]') || c.nextElementSibling.nextElementSibling.querySelector('[data-faixa]');
+    c.addEventListener('scroll', () => {
+      const i = Math.round(c.scrollLeft / c.clientWidth);
+      [...bolinhas].forEach((b, n) => n === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+      faixa.innerHTML = c.children[i].dataset.fatura;
+    });
+  });
+
+  // Resumo do mês de exemplo (centavos), com ‹ › trocando o mês e o gráfico.
+  const MESES = [
+    { nome: 'outubro 2026', e: 480000, s: 0, f: 300000, cat: [] },
+    { nome: 'novembro 2026', e: 500000, s: 343000, f: 167000, prev: true, cat: [['Moradia', 120000], ['Mercado', 82000], ['Eletrônicos', 50000], ['Transporte', 41000], ['Restaurante', 29000], ['Lazer', 12000], ['Saúde', 4500], ['Assinaturas', 4490], ['Pets', 1010]] },
+    { nome: 'dezembro 2026', e: 500000, s: 243000, f: 424000, prev: true, cat: [['Moradia', 120000], ['Eletrônicos', 50000], ['Mercado', 38000], ['Assinaturas', 23000], ['Transporte', 12000]] },
+  ];
+  const reais = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  // Mais de 7 categorias: as menores viram "Outras".
+  const juntar = (l) => l.length <= 7 ? l : [...l.slice(0, 7), ['Outras', l.slice(7).reduce((s, x) => s + x[1], 0)]];
+  document.querySelectorAll('[data-mes]').forEach((bloco) => {
+    let i = 1, grafico;
+    const caixa = bloco.nextElementSibling, canvas = caixa.querySelector('canvas'), vazio = caixa.querySelector('.vazio-mini');
+    const q = (s) => bloco.querySelector(s);
+    function desenhar() {
+      const m = MESES[i], r = m.e - m.s;
+      q('[data-nome]').textContent = m.nome;
+      q('[data-e]').textContent = '+ ' + reais(m.e);
+      q('[data-s]').textContent = '− ' + reais(m.s);
+      q('[data-r]').textContent = (r > 0 ? '+ ' : r < 0 ? '− ' : '') + reais(Math.abs(r));
+      q('[data-f]').textContent = reais(m.f);
+      q('[data-prev]').hidden = !m.prev;
+      grafico?.destroy();
+      const cat = juntar(m.cat);
+      canvas.parentElement.hidden = !cat.length; vazio.hidden = !!cat.length;
+      if (!cat.length) return;
+      grafico = new Chart(canvas, {
+        type: 'bar',
+        data: { labels: cat.map((x) => x[0]), datasets: [{ data: cat.map((x) => x[1]), backgroundColor: '#202020', borderRadius: 4, barThickness: 14 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => reais(c.raw) } } },
+          scales: { x: { grid: { color: 'rgba(32,32,32,.08)' }, ticks: { color: '#646464', callback: (v) => reais(v).replace(',00', '') } },
+                    y: { grid: { display: false }, ticks: { color: '#202020', font: { family: 'Inter' } } } } },
+      });
+    }
+    q('[data-ant]').onclick = () => { if (i > 0) { i--; desenhar(); } };
+    q('[data-prx]').onclick = () => { if (i < MESES.length - 1) { i++; desenhar(); } };
+    // As letras do gráfico são medidas na hora de desenhar: espera a fonte Inter chegar.
+    document.fonts.ready.then(desenhar);
+  });
+</script>
+</body>
+</html>
