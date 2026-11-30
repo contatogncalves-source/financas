@@ -3,11 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno,
 } from '../investimentos-regras.js';
 
 test('tipos na ordem dos grupos', () => {
-  assert.deepEqual(TIPOS.map((t) => t.id), ['acao', 'fii', 'acao_exterior', 'cripto', 'tesouro', 'fundo']);
+  assert.deepEqual(TIPOS.map((t) => t.id), ['acao', 'fii', 'acao_exterior', 'cripto', 'tesouro', 'cdb', 'fundo']);
 });
 
 test('ticker e símbolo viram maiúsculas sem espaços', () => {
@@ -75,4 +75,23 @@ test('preço com poucas ou muitas casas', () => {
   assert.equal(formatarPreco('0.00012345', 'BRL'), 'R$ 0,00012345');
   assert.equal(formatarPreco('0.5', 'BRL'), 'R$ 0,50');
   assert.equal(formatarPreco('231.4', 'USD'), 'US$ 231,40');
+});
+
+// CDB e LCI no estilo da caixinha: nome livre + taxa em % do CDI.
+test('CDB: nome livre e taxa em % do CDI', () => {
+  assert.deepEqual(validarAtivo({ tipo: 'cdb', codigo: ' Caixinha Nubank ', taxa_cdi: '102,5' }),
+    { erros: {}, registro: { tipo: 'cdb', codigo: 'Caixinha Nubank', nome: null, taxa_cdi: 102.5 } });
+  assert.equal(validarAtivo({ tipo: 'cdb', codigo: 'X' }).erros.taxa_cdi, 'Informe a % do CDI.');
+  assert.equal(validarAtivo({ tipo: 'cdb', codigo: 'X', taxa_cdi: '0' }).erros.taxa_cdi, 'De 1 a 1000% do CDI.');
+  assert.equal(validarAtivo({ tipo: 'cdb', codigo: 'X', taxa_cdi: 'abc' }).erros.taxa_cdi, 'De 1 a 1000% do CDI.');
+  assert.equal(validarAtivo({ tipo: 'cdb', codigo: 'x'.repeat(61), taxa_cdi: '100' }).erros.codigo, 'Use até 60 caracteres.');
+  // outros tipos não levam taxa
+  assert.equal('taxa_cdi' in validarAtivo({ tipo: 'acao', codigo: 'PETR4', taxa_cdi: '100' }).registro, false);
+});
+
+test('CDI do dia vira taxa ao ano (252 dias úteis), vezes a % do CDI', () => {
+  // 0,050788% ao dia → ~13,65% ao ano
+  assert.equal(cdiAoAno('0.050788', 100).toFixed(2), '13.65');
+  // 110% vale sobre o CDI de cada dia (é assim que o banco calcula), não sobre a taxa anual
+  assert.equal(cdiAoAno('0.050788', 110).toFixed(2), '15.11');
 });

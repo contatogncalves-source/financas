@@ -16,7 +16,8 @@ algumas vezes por dia, e uma tela no app para ver os preços chegando.
 
 **Objetivos**
 - Cadastrar os ativos acompanhados, de todos os tipos do escopo: ação nacional, FII, ação internacional,
-  cripto, Tesouro Direto e fundo. (CDB e LCI não têm preço público: são calculados pelo CDI na etapa 8.)
+  cripto, Tesouro Direto e fundo; e **CDB e LCI no estilo da caixinha** (pós-fixado, % do CDI), que não têm
+  preço público: nesta etapa mostram a taxa ("100% do CDI = 14,65% a.a. hoje"); o valor em reais vem na etapa 8.
 - Robô que grava o último preço de cada ativo, o CDI do dia e o dólar (PTAX).
 - Tela "Investimentos" mostrando cada ativo com o preço, de onde veio e quando foi atualizado.
 
@@ -136,7 +137,17 @@ Na etapa 8, valor = quantidade × preço é arredondado para centavos.
    atividade no repositório (ele faz isso depois de 60 dias sem commits; reativar é um clique em "Enable workflow").
 7. A pasta `.github/workflows/` e a configuração de testes Python são novas nesta etapa.
 
-## 10. Fica a critério de quem constrói
+## 10. CDB e LCI estilo caixinha (decisão do Gustavo, 2026-11-29: opção A)
+
+- Tipo novo `cdb` ("CDB e LCI"): o Gustavo dá um nome (ex.: "Caixinha Nubank") e a taxa em **% do CDI**
+  (ex.: 100 ou 110). Prefixado e IPCA+ ficam de fora por enquanto.
+- O robô não busca nada para eles; a tela mostra "100% do CDI · 14,65% a.a. hoje", usando o CDI mais recente.
+- CDI ao ano = ((1 + CDI do dia ÷ 100 × % do CDI ÷ 100) ^ 252 − 1) × 100 (252 dias úteis): a % do CDI vale
+  sobre o CDI de cada dia, como os bancos calculam (110% de 0,050788%/dia dá 15,11% a.a., e não 1,1 × 13,65%).
+- A taxa pode ser editada depois (o nome também). O valor em reais e o rendimento dia a dia entram na etapa 8.
+- Taxa aceita de 1% a 1000% do CDI, com até 2 casas.
+
+## 11. Fica a critério de quem constrói
 
 Nomes das tabelas e colunas; formato exato dos pedidos a cada fonte; como o robô acha o título do Tesouro
 e a cota do fundo dentro dos arquivos; os horários exatos das rotinas (dentro do que está acima); o desenho

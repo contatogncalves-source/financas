@@ -11,6 +11,8 @@ export const TIPOS = [
   { id: 'acao_exterior', nome: 'Ações internacionais', curto: 'Internacional', exemplo: 'O ticker nos EUA, por exemplo AAPL.' },
   { id: 'cripto', nome: 'Cripto', curto: 'Cripto', exemplo: 'O símbolo da moeda, por exemplo BTC.' },
   { id: 'tesouro', nome: 'Tesouro Direto', curto: 'Tesouro', exemplo: '' },
+  // CDB e LCI no estilo da caixinha: o "código" é um nome livre, e a taxa é uma % do CDI.
+  { id: 'cdb', nome: 'CDB e LCI', curto: 'CDB/LCI', exemplo: 'Um nome para lembrar, por exemplo Caixinha Nubank.' },
   { id: 'fundo', nome: 'Fundos', curto: 'Fundo', exemplo: 'O CNPJ da classe, como aparece no extrato.' },
 ];
 
@@ -30,6 +32,8 @@ export function validarAtivo(dados) {
     if (digitos.length !== 14) erros.codigo = 'CNPJ com 14 números.';
     // 12345678000190 → 12.345.678/0001-90 (os grupos () da expressão viram $1, $2...)
     else codigo = digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  } else if (tipo === 'cdb') {
+    if (codigo.length > 60) erros.codigo = 'Use até 60 caracteres.';
   } else if (tipo !== 'tesouro') {
     codigo = codigo.toUpperCase();
     // Cripto aceita "-" (ex.: USD-C); os tickers, só letras e números.
@@ -40,8 +44,26 @@ export function validarAtivo(dados) {
   const nome = (dados.nome ?? '').trim();
   if (nome.length > 40) erros.nome = 'Use até 40 caracteres.';
 
+  // Só o CDB tem taxa: "102,5" → 102.5 (% do CDI).
+  let taxa = null;
+  if (tipo === 'cdb') {
+    const texto = String(dados.taxa_cdi ?? '').trim().replace(',', '.');
+    taxa = Number(texto);
+    if (!texto) erros.taxa_cdi = 'Informe a % do CDI.';
+    else if (!/^\d+(\.\d{1,2})?$/.test(texto) || taxa < 1 || taxa > 1000) erros.taxa_cdi = 'De 1 a 1000% do CDI.';
+  }
+
   if (Object.keys(erros).length) return { erros, registro: null };
-  return { erros, registro: { tipo, codigo, nome: nome || null } };
+  const registro = { tipo, codigo, nome: nome || null };
+  if (tipo === 'cdb') registro.taxa_cdi = taxa;
+  return { erros, registro };
+}
+
+// CDI do dia (% ao dia, como o Banco Central publica) → taxa ao ano de um CDB que rende "taxa"% do CDI.
+// A % do CDI vale sobre o CDI de CADA DIA, e o ano tem 252 dias úteis: (1 + diário × %)^252 − 1.
+export function cdiAoAno(cdiDiario, taxa) {
+  const diaDoCdb = (Number(cdiDiario) / 100) * (taxa / 100);
+  return ((1 + diaDoCdb) ** 252 - 1) * 100;
 }
 
 // 'sem-preco' (o robô ainda não gravou), 'ok' ou 'desatualizado'. agoraIso = a hora de agora (texto ISO).
