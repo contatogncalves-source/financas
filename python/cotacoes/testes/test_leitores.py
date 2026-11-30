@@ -127,3 +127,10 @@ def test_cvm_cnpj_com_subclasses_e_erro():
 def test_cvm_cnpj_que_nao_existe():
     r = ler_cvm(amostra("cvm.csv"), ["99.999.999/0001-99"])
     assert str(r["99.999.999/0001-99"]) == "Código não encontrado na CVM"
+
+
+def test_sgs_resposta_de_erro_do_banco_central():
+    # Visto de verdade: pedir mais de 20 valores devolve um objeto de erro, não uma lista.
+    texto = '{"erro":{"statusCode":400,"detail":"A quantidade máxima de valores deve ser 20"}}'
+    with pytest.raises(ValueError, match="máxima de valores"):
+        ler_sgs(texto)

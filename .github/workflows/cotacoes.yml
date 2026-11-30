@@ -1,0 +1,54 @@
+# cotacoes.yml — agenda o robô de cotações (python/cotacoes/) no GitHub Actions.
+#
+# O GitHub liga um computador temporário, baixa este repositório, roda os testes e depois o robô,
+# que busca os preços e grava no Supabase. As chaves vêm dos "Secrets" do repositório
+# (Settings → Secrets and variables → Actions): nunca ficam no código.
+#
+# Horários (cron, sempre em UTC = Brasília + 3h):
+#   '0 */2 * * *' → a cada 2 horas, minuto 0 (00h, 02h, 04h... UTC) → rotina "frequente"
+#   '0 1 * * *'   → todo dia à 01h UTC = 22h em Brasília              → rotina "diaria"
+# O GitHub pode atrasar alguns minutos em horário de muito uso; isso é normal.
+# "workflow_dispatch" cria o botão "Run workflow" para rodar à mão e escolher a rotina.
+
+name: Cotações
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      rotina:
+        description: 'Qual rotina rodar'
+        type: choice
+        options: [frequente, diaria]
+        default: frequente
+
+# O robô só lê o repositório (não grava nada nele).
+permissions:
+  contents: read
+
+jobs:
+  cotacoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes do robô
+        working-directory: python
+        run: |
+          pip install pytest
+          python -m pytest -q
+      - name: Rodar o robô
+        working-directory: python
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
+          FINNHUB_TOKEN: ${{ secrets.FINNHUB_TOKEN }}
+          # À mão: a rotina escolhida. Agendado: a das 01h UTC é a diária; as outras, a frequente.
+          ROTINA: ${{ github.event.inputs.rotina || (github.event.schedule == '0 1 * * *' && 'diaria' || 'frequente') }}
+        run: python -m cotacoes.robo "$ROTINA"

@@ -83,9 +83,13 @@ def ler_coingecko(texto, simbolos):
 
 def ler_sgs(texto):
     """Série 12 do SGS (CDI, % ao dia) → [(data, valor)]. O valor vem como texto: "0.050788"."""
+    dados = _json(texto)
+    # Em erro, o Banco Central devolve {"erro": {"detail": "..."}} em vez da lista.
+    if not isinstance(dados, list):
+        raise ValueError(f"resposta inesperada do Banco Central: {str(dados)[:150]}")
     # strptime = lê uma data num formato: %d/%m/%Y = "24/11/2026"
     return [(datetime.strptime(item["data"], "%d/%m/%Y").date(), Decimal(item["valor"]))
-            for item in _json(texto)]
+            for item in dados]
 
 
 def ler_ptax(texto):
