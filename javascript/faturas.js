@@ -18,6 +18,26 @@ import {
 
 const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
 
+// Faixa logo abaixo do cartão: "Fatura aberta R$ X · vence dd/mm" e "Fatura ›". Sem fatura
+// aberta, mostra "Ver faturas" (para chegar às faturas antigas). Tocar abre a fatura.
+// Usada em Contas e no Início; aoMudar redesenha a tela de quem chamou depois de um pagamento.
+export function faixaDaFatura(cartao, faturasDoCartao, correntes, aoMudar) {
+  const aberta = situacoesDasFaturas(faturasDoCartao, agora().data).find((f) => f.situacao === 'aberta');
+  const faixa = elemento('button', 'faixa-fatura');
+  faixa.type = 'button';
+  const texto = elemento('span');
+  if (aberta) {
+    const vence = `${aberta.vencimento.slice(8)}/${aberta.vencimento.slice(5, 7)}`;
+    texto.append('Fatura aberta ', elemento('strong', '', formatarReais(aberta.total)), ` · vence ${vence}`);
+  } else {
+    texto.textContent = faturasDoCartao.length ? 'Nenhuma fatura aberta' : 'Sem compras ainda';
+  }
+  faixa.append(texto, elemento('span', '', aberta ? 'Fatura ›' : 'Ver faturas ›'));
+  faixa.setAttribute('aria-label', `Fatura de ${cartao.descricao}`);
+  faixa.addEventListener('click', () => abrirFatura(cartao, correntes, aoMudar));
+  return faixa;
+}
+
 let dialogoFatura, dialogoPagamento;
 let cartao, correntes, avisarMudanca;
 let lista = [];   // faturas do cartão, com situação (saída de situacoesDasFaturas)

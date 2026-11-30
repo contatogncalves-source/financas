@@ -202,7 +202,8 @@ function rotuloDoDia(data) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-function itemDaLista(t, conta, hora) {
+// O desenho de uma transação na lista, sem o toque. Exportado: o Início mostra as últimas com ele.
+export function itemDaTransacao(t, conta, hora) {
   const item = elemento('button', 'item');
   item.type = 'button';
 
@@ -222,7 +223,12 @@ function itemDaLista(t, conta, hora) {
   topo.append(elemento('span', entrada ? 'valor entrada' : 'valor', `${entrada ? '+' : '−'} ${formatarReais(t.valor)}`));
   info.append(topo, elemento('span', 'det', `${t.categoria} · ${conta ? conta.descricao : '?'} · ${hora}`));
   item.append(info);
+  return item;
+}
 
+// Na tela de Transações, tocar no item abre a compra para editar.
+function itemDaLista(t, conta, hora) {
+  const item = itemDaTransacao(t, conta, hora);
   item.addEventListener('click', () => abrirCompra(t));
   return item;
 }
