@@ -279,9 +279,10 @@ async function excluir() {
   if (!confirm(`Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('contas').delete().eq('id', emEdicao.id));
   // 23503 = o banco recusou porque algo ainda aponta para a conta: uma transação lançada entre a
-  // contagem e o "OK", uma assinatura ou um pagamento de fatura.
+  // contagem e o "OK", uma assinatura, um pagamento de fatura ou uma meta (a conta padrão dela).
   if (error?.code === '23503') {
-    return mostrarErroGeral(dialogo, 'Esta conta tem transações, assinaturas ou pagamentos ligados a ela. Exclua-os antes.');
+    return mostrarErroGeral(dialogo,
+      'Esta conta está ligada a transações, assinaturas, pagamentos ou metas. Troque a conta das metas ou exclua esses itens antes.');
   }
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();

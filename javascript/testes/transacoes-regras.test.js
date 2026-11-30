@@ -64,3 +64,12 @@ test('assinatura só de saída; sem repetir = 1 parcela', () => {
   assert.equal(validarTransacao({ ...ok, repetir: 'assinatura', tipoConta: 'corrente' }).registro.repetir, 'assinatura');
   assert.equal(validarTransacao(ok).registro.parcelas, 1);
 });
+
+// Etapa 6: "Meta" é categoria reservada para guardar e tirar dinheiro de uma meta.
+test('transação nova comum não pode usar a categoria Meta; edição pode', () => {
+  const msg = 'A categoria "Meta" é só para guardar ou tirar dinheiro de uma meta.';
+  assert.equal(validarTransacao({ ...ok, categoria: ' meta ', nova: true }).erros.categoria, msg);
+  assert.equal(validarTransacao({ ...ok, categoria: 'Meta', nova: true }).erros.categoria, msg);
+  assert.deepEqual(validarTransacao({ ...ok, categoria: 'Meta' }).erros, {});
+  assert.deepEqual(validarTransacao({ ...ok, categoria: 'Metas da casa', nova: true }).erros, {});
+});

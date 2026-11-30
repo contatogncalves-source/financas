@@ -11,7 +11,8 @@ export const CATEGORIAS_PADRAO = ['Mercado', 'Restaurante', 'Transporte', 'Morad
 
 // Uma data só vale se existir no calendário (30/02 não existe). Date.UTC "conserta" datas
 // impossíveis (30/02 vira 02/03), então comparamos o dia de volta para descobrir.
-function dataExiste(texto) {
+// Exportada: as metas (metas-regras.js) conferem o prazo com ela.
+export function dataExiste(texto) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
   const [ano, mes, dia] = texto.split('-').map(Number);
   const d = new Date(Date.UTC(ano, mes - 1, dia));
@@ -33,6 +34,11 @@ export function validarTransacao(dados) {
 
   const titulo = textoAte('titulo', 60);
   const categoria = textoAte('categoria', 30);
+  // Etapa 6: "Meta" é reservada para guardar/tirar dinheiro de uma meta (feito na tela de Metas).
+  // Só vale para transação nova: editar uma transação "Meta" antiga continua livre.
+  if (dados.nova && categoria.toLowerCase() === 'meta') {
+    erros.categoria = 'A categoria "Meta" é só para guardar ou tirar dinheiro de uma meta.';
+  }
 
   let valor = null;
   if (!texto('valor')) erros.valor = 'Preencha este campo.';
