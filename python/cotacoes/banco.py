@@ -26,7 +26,11 @@ def _para_json(valor):
 
 class Banco:
     def __init__(self, url, chave):
-        self.base = url.rstrip("/") + "/rest/v1/"
+        # Aceita a "Project URL" (https://xxx.supabase.co) ou o endereço da API (…/rest/v1/),
+        # com ou sem barra e espaços sobrando: os dois aparecem no painel do Supabase.
+        url = url.strip().rstrip("/").removesuffix("/rest/v1")
+        self.base = url + "/rest/v1/"
+        chave = chave.strip()
         self.cabecalhos = {"apikey": chave, "Content-Type": "application/json"}
         # Chave antiga (service_role, formato JWT "eyJ..."): também vai no Authorization.
         # Chave nova ("sb_secret_..."): só no apikey (o Supabase não aceita ela como Bearer).
