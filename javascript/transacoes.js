@@ -274,8 +274,11 @@ function abrirFormulario(transacao, parcela = 1) {
 
   // Aviso no topo: editar uma parcelada muda a compra toda; uma cobrança de assinatura, só ela.
   const aviso = dialogo.querySelector('.aviso');
-  aviso.hidden = !(transacao && (transacao.parcelas > 1 || transacao.assinatura_id));
-  if (transacao?.parcelas > 1) aviso.textContent = `Parcela ${parcela} de ${transacao.parcelas}. Salvar muda a compra toda.`;
+  // Etapa 6: aporte/retirada de meta (meta_id) tem categoria e tipo travados (o banco também trava).
+  const daMeta = Boolean(transacao?.meta_id);
+  aviso.hidden = !(transacao && (transacao.parcelas > 1 || transacao.assinatura_id || daMeta));
+  if (daMeta) aviso.textContent = `${transacao.tipo === 'saida' ? 'Aporte' : 'Retirada'} de meta. Categoria e tipo não mudam aqui.`;
+  else if (transacao?.parcelas > 1) aviso.textContent = `Parcela ${parcela} de ${transacao.parcelas}. Salvar muda a compra toda.`;
   else if (transacao?.assinatura_id) aviso.textContent = 'Cobrança de assinatura. Salvar muda só esta cobrança.';
   // "Repetir" só ao criar: uma compra já lançada não vira assinatura.
   dialogo.querySelector('.campo-repetir').hidden = Boolean(transacao);
@@ -303,6 +306,9 @@ function abrirFormulario(transacao, parcela = 1) {
   }
   escolherTipo(transacao ? transacao.tipo : 'saida');
   escolherRepetir(transacao?.parcelas > 1 ? 'parcelada' : 'nao');
+  // readOnly = dá para ler e copiar, mas não editar; disabled = o botão não responde ao toque.
+  form.categoria.readOnly = daMeta;
+  for (const botao of dialogo.querySelectorAll('[data-tipo]')) botao.disabled = daMeta;
   dialogo.showModal();
 }
 
@@ -421,6 +427,7 @@ async function salvar(evento) {
   limparErros(dialogo);
   const dados = lerFormulario();
   dados.tipoConta = contas.find((c) => c.id === dados.conta_id)?.tipo;
+  dados.nova = !emEdicao; // "Meta" é reservada só ao lançar (etapa 6)
   const { erros, registro } = validarTransacao(dados);
   if (!registro) {
     // Na edição o "Repetir" fica escondido; o erro dele (ex.: parcelada numa conta corrente) vai no topo.
