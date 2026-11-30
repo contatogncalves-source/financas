@@ -414,3 +414,15 @@ select {
   #tela:has(.lista-ativos) { max-width: 1120px; }
   body:has(.lista-ativos) .cabecalho { max-width: 1184px; }
 }
+
+/* 14) Carteira (mockup da etapa 8) */
+.resumo-carteira { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.resumo-carteira small { display: block; color: var(--apagado); font-size: 12px; }
+.resumo-carteira .total { font: 700 28px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.resumo-carteira .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 4px; }
+.pos { color: var(--verde) !important; font-weight: 600; }
+.ativo .num { display: block; font-size: 12px; color: var(--apagado); }
+.mov { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; }
+.mov > span:first-child { min-width: 0; }
+.mov > span:last-child { flex: none; white-space: nowrap; font-weight: 600; }
+.mov .det { display: block; color: var(--apagado); font-size: 12px; font-weight: 400; }
