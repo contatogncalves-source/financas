@@ -60,3 +60,17 @@ test('resumo soma só os ativos com preço', () => {
   assert.deepEqual(r, { valorAtual: 3898477, investido: 3662000, rendimento: 3898477 / 3662000 - 1, semPreco: 1 });
   assert.deepEqual(resumoDaCarteira([]), { valorAtual: 0, investido: 0, rendimento: null, semPreco: 0 });
 });
+
+// Revisão final: muitos teclados de Android mostram "." primeiro. Um "." solto é decimal;
+// só "1.000" / "1.234,56" (grupos de 3) são milhar.
+test('ponto decimal ou de milhar, sem multiplicar por engano', () => {
+  const q = (texto, tipoAtivo = 'cripto') => validarMovimento({ ...base, quantidade: texto }, { tipoAtivo });
+  assert.equal(q('0.5').registro.quantidade, '0.5');
+  assert.equal(q('31.25').registro.quantidade, '31.25');
+  assert.equal(q('1.000', 'acao').registro.quantidade, '1000');
+  assert.equal(q('1.234,56').registro.quantidade, '1234.56');
+  assert.equal(q('1.5', 'fii').erros.quantidade, 'Use um número inteiro.');   // não vira 15
+  assert.equal(q('1.2.3').erros.quantidade, 'Número inválido.');
+  assert.equal(q('12.34,5').erros.quantidade, 'Número inválido.');
+  assert.equal(validarMovimento({ ...base, preco: '31.25' }, { tipoAtivo: 'acao' }).registro.preco, '31.25');
+});

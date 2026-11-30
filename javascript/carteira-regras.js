@@ -9,10 +9,21 @@ import { lerReais } from './dinheiro.js';
 import { paraDataHora } from './datas.js';
 import { dataExiste } from './transacoes-regras.js';
 
-// Número no jeito brasileiro ("1.234,5" ou "0,0035") → texto decimal com ponto ("1234.5", "0.0035"),
-// ou null se não for um número. Fica como TEXTO: o banco guarda com 8 casas, sem passar por float.
+// Número digitado → texto decimal com ponto ("1234.5", "0.0035"), ou null se não for um número.
+// Aceita o jeito brasileiro ("1.234,5", "0,0035") e o "." decimal de muitos teclados de celular ("0.5").
+// "." só é milhar em grupos de 3 ("1.000", "1.234,56"); um "." solto é a vírgula ("31.25" = 31,25).
+// Fica como TEXTO: o banco guarda com 8 casas, sem passar por float.
 function decimal(texto) {
-  const limpo = (texto ?? '').trim().replaceAll('.', '').replace(',', '.');
+  const t = (texto ?? '').trim();
+  let limpo;
+  if (t.includes(',')) {
+    if (!/^\d{1,3}(\.\d{3})*(,\d+)?$/.test(t) && !/^\d+(,\d+)?$/.test(t)) return null;
+    limpo = t.replaceAll('.', '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) {
+    limpo = t.replaceAll('.', '');   // "1.000" = mil
+  } else {
+    limpo = t;                       // "0.5", "31.25", "100"
+  }
   if (!/^\d+(\.\d+)?$/.test(limpo)) return null;
   // tira zeros inúteis no fim das casas ("0.00350000" → "0.0035", "100.00" → "100")
   return limpo.includes('.') ? limpo.replace(/\.?0+$/, '') : limpo.replace(/^0+(?=\d)/, '');

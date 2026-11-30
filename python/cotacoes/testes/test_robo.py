@@ -233,3 +233,16 @@ def test_blocos_comecando_num_29_de_fevereiro():
     blocos = _blocos_do_historico(date(2016, 2, 29), date(2026, 11, 29))
     assert blocos[0][0] == date(2016, 2, 29) and blocos[-1][1] == date(2026, 11, 29)
     assert all((ate - de).days < 3650 for de, ate in blocos)
+
+
+def test_falha_no_historico_nao_derruba_o_cdi_do_dia():
+    banco = BancoFalso([])
+    banco.inicio_cdi = date(2014, 1, 15)
+    def baixar(url, cabecalhos=None):
+        if "dataInicial" in url:
+            raise OSError("404 sem valores no período")
+        nome = ("sgs.json" if "bcdata.sgs.12" in url else "ptax.json" if "olinda" in url else "tesouro.csv")
+        return (AMOSTRAS / nome).read_bytes()
+    rodar("diaria", banco, baixar, AGORA, {})
+    assert ("CDI", "2026-11-24", Decimal("0.050788")) in banco.indicadores   # o do dia chegou
+    assert banco.execucoes[-1][2].startswith("Histórico do CDI não respondeu")

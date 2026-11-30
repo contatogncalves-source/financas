@@ -161,6 +161,15 @@ begin
                           else mv.quantidade
                      end as cotas) q
            where mv.ativo_id = ativo_alvo) s;
+  -- Caixinha com algum movimento sem CDI ainda (ex.: aplicação de 2023, CDI só desde o robô):
+  -- não dá para conferir em cotas; espera a próxima execução noturna do robô buscar o histórico.
+  if tipo_ativo = 'cdb' and exists (
+       select 1 from public.movimentos mv
+        where mv.ativo_id = ativo_alvo
+          and public.indice_cdi((select a.taxa_cdi from public.ativos a where a.id = ativo_alvo),
+                                (mv.data_hora at time zone 'America/Sao_Paulo')::date) is null) then
+    return null;
+  end if;
   if menor < -folga then
     raise exception 'Você não tinha essa quantidade nessa data.';
   end if;
@@ -240,6 +249,10 @@ begin
     end loop;
 
     continue when c_cotas <= 0.00000001;   -- vendeu tudo: o ativo sai da carteira
+    -- Caixinha resgatada inteira: o resgate é digitado em centavos, então sobra um "pó" de cotas.
+    -- Menos de meio centavo hoje = resgatou tudo (senão ficaria para sempre com R$ 0,00).
+    continue when a.tipo = 'cdb' and not faltou_cdi
+                  and c_cotas * coalesce(public.indice_cdi(a.taxa_cdi, hoje), 1) < 0.005;
 
     ativo_id := a.id;
     cotas := c_cotas;

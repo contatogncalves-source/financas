@@ -213,8 +213,12 @@ def _historico_do_cdi(ex, baixar, agora):
 
 def _banco_central(ex, baixar, agora):
     indicadores = []
+    # O histórico tem o seu próprio try: se ele falhar, o CDI do dia (abaixo) chega mesmo assim.
     try:
         indicadores += [("CDI", dia.isoformat(), valor) for dia, valor in _historico_do_cdi(ex, baixar, agora)]
+    except Exception as erro:  # qualquer falha da fonte
+        ex.problemas.append(f"Histórico do CDI não respondeu: {erro}"[:200])
+    try:
         texto = baixar(f"{URL_SGS}/ultimos/20?formato=json")
         indicadores += [("CDI", dia.isoformat(), valor) for dia, valor in leitores.ler_sgs(texto)]
     except Exception as erro:  # qualquer falha da fonte
