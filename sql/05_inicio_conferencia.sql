@@ -52,6 +52,18 @@ with itens as (
   select 9, 'dezembro termina às 03:00 UTC de 1º/01', '2027-01-01 03:00:00+00',
          to_char((('2026-12-01'::date + interval '1 month')::timestamp at time zone 'America/Sao_Paulo') at time zone 'UTC',
                  'YYYY-MM-DD HH24:MI:SS') || '+00'
+  -- ---------- as funções rodam de verdade ----------
+  -- No SQL Editor ninguém está logado (auth.uid() vazio), então nada é somado: tudo dá zero.
+  -- O que importa é rodar sem erro, inclusive o caminho das previsões (limite no futuro).
+  union all
+  select 10, 'saldo_ate com limite no futuro roda', '0',
+         public.saldo_ate(now() + interval '1 year')::text
+  union all
+  select 11, 'resumo_do_mes roda', '(0,0,0)',
+         (select r::text from public.resumo_do_mes('2026-12-01') r)
+  union all
+  select 12, 'saiu_por_categoria roda', '0',
+         (select count(*)::text from public.saiu_por_categoria('2026-12-01'))
 )
 select item, esperado, encontrado,
        case when esperado = encontrado then 'OK' else 'CONFERIR' end as resultado

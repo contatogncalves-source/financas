@@ -43,10 +43,11 @@ set search_path = ''
 as $$
 -- As colunas de saída (conta_id, valor...) têm o mesmo nome de colunas das tabelas.
 -- Esta linha diz ao PostgreSQL: num nome repetido, entenda a COLUNA da tabela.
+-- Por isso o parâmetro aparece como cobrancas_previstas.limite: contas também tem uma coluna "limite".
 #variable_conflict use_column
 begin
   -- Uma data absurda (ano 9999) geraria milhares de meses; a tela mostra esta frase.
-  if limite > now() + interval '50 years' then
+  if cobrancas_previstas.limite > now() + interval '50 years' then
     raise exception 'Escolha uma data mais próxima.';
   end if;
 
@@ -64,19 +65,21 @@ begin
     -- Uma cobrança lançada e depois excluída também não volta aqui, porque ultimo_ciclo não desce.
     cross join lateral generate_series(
       a.ultimo_ciclo + 1,
-      ((extract(year from limite at time zone 'America/Sao_Paulo')
+      ((extract(year from cobrancas_previstas.limite at time zone 'America/Sao_Paulo')
         - extract(year from a.inicio at time zone 'America/Sao_Paulo')) * 12
-       + extract(month from limite at time zone 'America/Sao_Paulo')
+       + extract(month from cobrancas_previstas.limite at time zone 'America/Sao_Paulo')
        - extract(month from a.inicio at time zone 'America/Sao_Paulo'))::int
     ) as k
    where a.user_id = auth.uid()
      and a.ativa
-     and public.somar_meses(a.inicio, k) < limite;   -- só as que caem antes do limite
+     and public.somar_meses(a.inicio, k) < cobrancas_previstas.limite;   -- só as que caem antes do limite
 end;
 $$;
 
 -- =======================================================================================
 -- 3) Saldo das contas correntes ANTES do limite.
+--    Atenção: a tabela contas tem uma coluna "limite" (o limite do cartão). Por isso o parâmetro é
+--    escrito sempre como saldo_ate.limite ("o limite desta função"), nunca só "limite".
 create or replace function public.saldo_ate(limite timestamptz)
 returns bigint
 language plpgsql
@@ -99,20 +102,20 @@ begin
     select coalesce(sum(case when t.tipo = 'entrada' then t.valor else -t.valor end), 0)
       from public.transacoes t
       join public.contas c on c.id = t.conta_id and c.user_id = t.user_id
-     where t.user_id = auth.uid() and c.tipo = 'corrente' and t.data_hora < limite);
+     where t.user_id = auth.uid() and c.tipo = 'corrente' and t.data_hora < saldo_ate.limite);
 
   -- 3c) − pagamentos de fatura feitos com as contas correntes antes do limite.
   saldo := saldo - (
     select coalesce(sum(p.valor), 0)
       from public.pagamentos_fatura p
-     where p.user_id = auth.uid() and p.data_hora < limite);
+     where p.user_id = auth.uid() and p.data_hora < saldo_ate.limite);
 
   -- 3d) Limite no futuro: desconta também o que já se sabe que vai sair.
-  if limite > now() then
+  if saldo_ate.limite > now() then
     -- Assinaturas cobradas direto na conta corrente.
     saldo := saldo - (
       select coalesce(sum(pr.valor), 0)
-        from public.cobrancas_previstas(limite) pr
+        from public.cobrancas_previstas(saldo_ate.limite) pr
         join public.contas c on c.id = pr.conta_id
        where c.tipo = 'corrente');
 
@@ -127,7 +130,7 @@ begin
          where l.user_id = auth.uid() and l.fatura is not null
         union all
         select pr.conta_id, pr.fatura, pr.valor
-          from public.cobrancas_previstas(limite) pr
+          from public.cobrancas_previstas(saldo_ate.limite) pr
          where pr.fatura is not null
       ), totais as (
         select i.cartao_id, i.fatura, sum(i.valor) as total
@@ -138,7 +141,7 @@ begin
         -- nesse saldo (e também não foi descontado em 3c), então a fatura conta inteira.
         select p.cartao_id, p.fatura, sum(p.valor) as pago
           from public.pagamentos_fatura p
-         where p.user_id = auth.uid() and p.data_hora < limite
+         where p.user_id = auth.uid() and p.data_hora < saldo_ate.limite
          group by p.cartao_id, p.fatura
       )
       -- greatest(x, 0) = o maior dos dois: fatura paga a mais não vira dinheiro de volta aqui.
@@ -149,7 +152,7 @@ begin
         left join pagos pg on pg.cartao_id = t.cartao_id and pg.fatura = t.fatura
        -- O vencimento (meia-noite em São Paulo) caiu antes do limite? Inclui as já vencidas e não pagas.
        where (public.vencimento_da_fatura(t.fatura, c.dia_fechamento, c.dia_vencimento)::timestamp
-                at time zone 'America/Sao_Paulo') < limite);
+                at time zone 'America/Sao_Paulo') < saldo_ate.limite);
   end if;
 
   return saldo;
