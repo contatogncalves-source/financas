@@ -318,3 +318,44 @@ select {
 .resumo .total { font: 700 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
 .resumo .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--apagado); margin-top: 4px; }
 .resumo .falta { color: var(--tinta); font-weight: 600; }
+
+/* 11) Início (mockup da etapa 5) */
+.bloco { background: var(--cartao); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+.bloco h2 { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; }
+.saldo { font: 700 36px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
+.saldo-em { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; border-top: 1px solid var(--linha); margin-top: 12px; padding-top: 12px; }
+.saldo-em label { flex-basis: 100%; color: var(--apagado); font: 600 13px var(--fonte-texto); margin: 0; }
+.saldo-em input { width: auto; min-height: 40px; padding: 4px 12px; }
+.saldo-em strong { color: var(--tinta); font: 700 18px var(--fonte-titulo); white-space: nowrap; }
+.previsao { font-size: 12px; color: var(--apagado); margin: 6px 0 0; }
+/* Carrossel: rola de lado e "encaixa" um cartão por vez (scroll-snap). */
+.carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-bottom: 8px; }
+.carrossel::-webkit-scrollbar { display: none; }
+.cartao-cc { flex: 0 0 100%; scroll-snap-align: center; background: var(--tinta); color: var(--canvas); border-radius: 14px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.cartao-cc .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.cartao-cc .linha span { min-width: 0; overflow-wrap: anywhere; }
+.cartao-cc img { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
+.cartao-cc small { color: #d3d1c7; font-size: 12px; }
+.cartao-cc .numero { font-weight: 600; font-size: 18px; letter-spacing: 3px; }
+.bolinhas { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(32, 32, 32, 0.25); }
+.bolinhas span[aria-current] { background: var(--tinta); }
+#inicio-cartoes .faixa-fatura { border-radius: 10px; margin: 0 0 14px; text-decoration: none; }
+#inicio-cartoes .faixa-fatura span:last-child { white-space: nowrap; }
+.ver-todas { display: block; text-align: right; font: 600 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
+.vazio-mini { color: var(--apagado); font-size: 14px; margin: 8px 0; }
+.numeros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.numeros div { background: var(--osso); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.numeros small { display: block; color: var(--apagado); font-size: 12px; }
+.numeros strong { display: block; color: var(--tinta); font: 700 17px var(--fonte-titulo); overflow-wrap: anywhere; }
+.numeros strong.entrada { color: var(--verde); }
+#inicio-mes .navega .mes { margin: 0; }
+.grafico { position: relative; } /* a altura vem do inicio.js, conforme o número de barras */
+.linha-categoria { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+/* Computador largo: duas colunas (saldo, cartões e últimas | resumo do mês e gráfico). */
+@media (min-width: 1100px) {
+  .inicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  /* :has(x) = "que tem um x dentro": só a tela de Início fica mais larga, as outras continuam em 720px. */
+  #tela:has(.inicio) { max-width: 1120px; }
+  body:has(.inicio) .cabecalho { max-width: 1184px; }
+}
