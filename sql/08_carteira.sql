@@ -304,10 +304,12 @@ begin
      where t.user_id = auth.uid() and c.tipo = 'corrente' and t.data_hora < saldo_ate.limite);
 
   -- 3c) − pagamentos de fatura feitos com as contas correntes antes do limite.
+  --     Pagamento sem conta ("Já paga antes do app", etapa 9) não tira dinheiro de conta nenhuma:
+  --     fica de fora daqui, mas continua abatendo a fatura (3d, mais abaixo).
   saldo := saldo - (
     select coalesce(sum(p.valor), 0)
       from public.pagamentos_fatura p
-     where p.user_id = auth.uid() and p.data_hora < saldo_ate.limite);
+     where p.user_id = auth.uid() and p.conta_id is not null and p.data_hora < saldo_ate.limite);
 
   -- 3e) (etapa 8) Investimentos com conta: compra/aplicação tira, venda/resgate devolve.
   --     Sem conta ("Já estava na carteira" / "Não registrar entrada") não mexe no saldo.
