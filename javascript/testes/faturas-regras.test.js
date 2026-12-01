@@ -2,7 +2,7 @@
 // e qual fatura mostrar primeiro quando o Gustavo abre um cartão.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { situacoesDasFaturas, faturaParaMostrar } from '../faturas-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from '../faturas-regras.js';
 
 // Atalho para montar uma fatura de teste (datas em texto 'AAAA-MM-DD', valores em centavos).
 const f = (fatura, fechamento, vencimento, total, pago = 0) => ({ fatura, fechamento, vencimento, total, pago });
@@ -37,4 +37,25 @@ test('fatura aberta já paga: a seguinte continua futura', () => {
   const lista = situacoesDasFaturas([f('2026-12-01', '2026-12-05', '2026-12-12', 5000, 5000),
     f('2027-01-01', '2027-01-05', '2027-01-12', 3000)], '2026-11-29');
   assert.deepEqual(lista.map((x) => x.situacao), ['paga', 'futura']);
+});
+
+// Pagamento a mais: o que falta vai para a fatura paga e o excedente abate a fatura seguinte.
+test('pagar até o que falta: uma linha só', () => {
+  assert.deepEqual(dividirPagamento(10000, 10000, '2026-12-01'), [{ fatura: '2026-12-01', valor: 10000 }]);
+  assert.deepEqual(dividirPagamento(4000, 10000, '2026-12-01'), [{ fatura: '2026-12-01', valor: 4000 }]);
+});
+
+test('pagar a mais: duas linhas que somam o digitado, o excedente na fatura seguinte', () => {
+  const linhas = dividirPagamento(15000, 10000, '2026-11-01');
+  assert.deepEqual(linhas, [{ fatura: '2026-11-01', valor: 10000 }, { fatura: '2026-12-01', valor: 5000 }]);
+  assert.equal(linhas.reduce((soma, l) => soma + l.valor, 0), 15000);
+});
+
+test('o excedente de dezembro vai para janeiro do ano seguinte', () => {
+  assert.equal(dividirPagamento(150, 100, '2026-12-01')[1].fatura, '2027-01-01');
+});
+
+test('sem nada a pagar (restante zero ou negativo): a linha única leva o valor todo', () => {
+  assert.deepEqual(dividirPagamento(5000, 0, '2026-12-01'), [{ fatura: '2026-12-01', valor: 5000 }]);
+  assert.deepEqual(dividirPagamento(5000, -300, '2026-12-01'), [{ fatura: '2026-12-01', valor: 5000 }]);
 });

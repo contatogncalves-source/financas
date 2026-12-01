@@ -131,8 +131,8 @@ async function abrirMeta(m) {
     caixa.append(elemento('small', '', rotulo), elemento('strong', '', valor));
     return caixa;
   }));
-  // Tirar só com dinheiro guardado e uma conta para onde voltar.
-  dialogoMeta.querySelector('.tirar').hidden = !(m.guardado > 0 && m.volta_para);
+  // Tirar só com dinheiro guardado (a conta para onde volta é escolhida no formulário).
+  dialogoMeta.querySelector('.tirar').hidden = !(m.guardado > 0);
   if (!dialogoMeta.open) dialogoMeta.showModal();
 
   const historico = dialogoMeta.querySelector('.historico');
@@ -282,14 +282,14 @@ function abrirMovimento(tipo) {
   const { data, hora } = agora();
   form.data.value = data;
   form.hora.value = hora;
-  // Guardar: escolhe a conta (a padrão da meta vem marcada). Tirar: volta para a do último aporte.
-  dialogoMov.querySelector('.campo-conta-mov').hidden = !guardar;
-  dialogoMov.querySelector('.ajuda-mov').hidden = !guardar;
-  const volta = dialogoMov.querySelector('.volta');
-  volta.hidden = guardar;
-  volta.replaceChildren('Volta para: ', elemento('strong', '', nomeDaConta(m.volta_para)));
+  // As duas escolhem a conta: Guardar já vem com a conta padrão da meta; Tirar, com a do último aporte
+  // (Gustavo pode trocar). Devolver para um cartão vira crédito na fatura.
+  dialogoMov.querySelector('.rotulo-conta-mov').textContent = guardar ? 'Sai de' : 'Volta para';
+  dialogoMov.querySelector('.ajuda-mov').textContent = guardar
+    ? 'Sai como uma saída "Meta". No cartão, entra na fatura.'
+    : 'A conta do último aporte vem marcada. No cartão, vira crédito na fatura.';
   form.conta_id.replaceChildren(...contas.map((c) => new Option(c.descricao, c.id)));
-  form.conta_id.value = guardar ? m.conta_id : m.volta_para;
+  form.conta_id.value = guardar ? m.conta_id : (m.volta_para ?? m.conta_id);
   dialogoMov.showModal();
 }
 
@@ -308,10 +308,9 @@ function criarDialogoMov() {
         ${campo('data', 'Data', 'type="date"', 'mov')}
         ${campo('hora', 'Hora', 'type="time"', 'mov')}
       </div>
-      <div class="campo campo-conta-mov"><label for="campo-conta-mov">Sai de</label>
+      <div class="campo campo-conta-mov"><label for="campo-conta-mov" class="rotulo-conta-mov">Sai de</label>
         <select id="campo-conta-mov" name="conta_id"></select></div>
       <p class="ajuda ajuda-mov">Sai como uma saída "Meta". No cartão, entra na fatura.</p>
-      <p class="volta" hidden></p>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
         <button type="submit" class="botao-principal salvar">Salvar</button>

@@ -231,9 +231,10 @@ create table if not exists public.pagamentos_fatura (
   -- Qual cartão e qual fatura (1º dia do mês em que ela fecha, como em transacoes.fatura).
   cartao_id uuid not null,
   fatura date not null check (extract(day from fatura) = 1),
-  -- De qual conta corrente saiu o dinheiro.
+  -- De qual conta corrente saiu o dinheiro. Vazio = "já paga antes do app" (etapa 9): abate a fatura
+  -- sem mexer em nenhuma conta. (Quem já rodou o 03 ganha isso pelo sql/09_pagamento_sem_conta.sql.)
   -- shortcut: o tipo (cartão / conta corrente) é conferido só no app; se aparecer pagamento errado, pôr um gatilho.
-  conta_id uuid not null,
+  conta_id uuid,
   valor bigint not null check (valor > 0 and valor < 100000000000000),
   data_hora timestamptz not null,
   criado_em timestamptz not null default now(),
