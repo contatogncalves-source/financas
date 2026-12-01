@@ -4,11 +4,13 @@
 // "faturas" do banco (sql/03_faturas.sql). Aqui só escolhemos qual mostrar e desenhamos.
 // Os itens vêm da visão "lancamentos" (uma linha por parcela) filtrada pela fatura.
 // Pagar a fatura grava em "pagamentos_fatura": tira do saldo da conta, mas não conta como "saiu".
+// Etapa 9: o pagamento pode ficar SEM conta ("Já paga antes do app": abate a fatura sem mexer em saldo),
+// e pagar a mais grava o excedente na fatura seguinte (dividirPagamento, em faturas-regras.js).
 
 import { banco } from './supabase.js';
-import { formatarReais } from './dinheiro.js';
+import { formatarReais, lerReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
-import { situacoesDasFaturas, faturaParaMostrar } from './faturas-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from './faturas-regras.js';
 import { deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import {
@@ -18,6 +20,7 @@ import {
 
 const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
 
+// (mostra o que FALTA pagar: uma fatura com pagamento parcial não mostra o total cheio)
 // Faixa logo abaixo do cartão: "Fatura aberta R$ X · vence dd/mm" e "Fatura ›". Sem fatura
 // aberta, mostra "Ver faturas" (para chegar às faturas antigas). Tocar abre a fatura.
 // Usada em Contas e no Início; aoMudar redesenha a tela de quem chamou depois de um pagamento.
@@ -28,7 +31,7 @@ export function faixaDaFatura(cartao, faturasDoCartao, correntes, aoMudar) {
   const texto = elemento('span');
   if (aberta) {
     const vence = `${aberta.vencimento.slice(8)}/${aberta.vencimento.slice(5, 7)}`;
-    texto.append('Fatura aberta ', elemento('strong', '', formatarReais(aberta.total)), ` · vence ${vence}`);
+    texto.append('Fatura aberta ', elemento('strong', '', formatarReais(aberta.restante)), ` · vence ${vence}`);
   } else {
     texto.textContent = faturasDoCartao.length ? 'Nenhuma fatura aberta' : 'Sem compras ainda';
   }
@@ -177,7 +180,7 @@ function itemDoPagamento(p) {
   const info = elemento('span', 'info');
   const topo = elemento('span', 'topo');
   topo.append(elemento('span', 'nome', 'Pagamento'), elemento('span', 'valor', formatarReais(p.valor)));
-  info.append(topo, elemento('span', 'det', `${conta ? conta.descricao : '?'} · ${diaCurto(p.data_hora)} · ${deDataHora(p.data_hora).hora}`));
+  info.append(topo, elemento('span', 'det', `${conta ? conta.descricao : p.conta_id ? '?' : 'Já paga antes do app'} · ${diaCurto(p.data_hora)} · ${deDataHora(p.data_hora).hora}`));
   item.append(info);
   item.addEventListener('click', () => excluirPagamento(p));
   return item;
@@ -221,7 +224,9 @@ function criarDialogos() {
       <p class="login-erro erro-geral" role="alert" hidden></p>
       <div class="campo"><label for="campo-conta_id-pagamento">Pagar com a conta</label>
         <select id="campo-conta_id-pagamento" name="conta_id"></select></div>
+      <p class="ajuda">"Já paga antes do app" registra o pagamento sem mexer no saldo de nenhuma conta.</p>
       ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00" autocomplete="off"', 'pagamento')}
+      <p class="ajuda ajuda-excedente" hidden></p>
       <div class="linha2">
         ${campo('data', 'Data', 'type="date"', 'pagamento')}
         ${campo('hora', 'Hora', 'type="time"', 'pagamento')}
@@ -237,21 +242,35 @@ function criarDialogos() {
   ligarFechamento(dialogoPagamento);
   dialogoFatura.querySelector('.pagar').addEventListener('click', abrirPagamento);
   dialogoPagamento.querySelector('form').addEventListener('submit', salvarPagamento);
+  dialogoPagamento.querySelector('[name="valor"]').addEventListener('input', avisarExcedente);
+}
+
+// Pagou mais do que falta? Avisa quanto vai abater a fatura seguinte (a tela grava as duas linhas).
+function avisarExcedente() {
+  const form = dialogoPagamento.querySelector('form');
+  const aviso = dialogoPagamento.querySelector('.ajuda-excedente');
+  const f = lista[indice];
+  const valor = lerReais(form.valor.value);
+  const linhas = valor > 0 ? dividirPagamento(valor, f.restante, f.fatura) : [];
+  aviso.hidden = linhas.length < 2;
+  if (!aviso.hidden) {
+    aviso.textContent = `${formatarReais(linhas[1].valor)} a mais vão abater a fatura de ${nomeDaFatura(linhas[1].fatura)}.`;
+  }
 }
 
 function abrirPagamento() {
   limparErros(dialogoFatura);
-  if (correntes.length === 0) {
-    return mostrarErroGeral(dialogoFatura, 'Cadastre uma conta corrente para pagar a fatura.');
-  }
   const f = lista[indice];
   const form = dialogoPagamento.querySelector('form');
   form.reset();
   limparErros(dialogoPagamento);
   dialogoPagamento.querySelector('.aviso').textContent =
     `${cartao.descricao} · ${nomeDaFatura(f.fatura)}. O pagamento tira do saldo da conta, mas não conta como gasto do mês.`;
-  form.conta_id.replaceChildren(...correntes.map((c) => new Option(c.descricao, c.id)));
+  // Contas correntes + "Já paga antes do app" (valor vazio): sem conta corrente, ela já vem marcada.
+  form.conta_id.replaceChildren(...correntes.map((c) => new Option(c.descricao, c.id)), new Option('Já paga antes do app', ''));
+  form.conta_id.value = correntes[0]?.id ?? '';
   form.valor.value = f.restante > 0 ? centavosParaCampo(f.restante) : '';
+  dialogoPagamento.querySelector('.ajuda-excedente').hidden = true;
   const { data, hora } = agora();
   form.data.value = data;
   form.hora.value = hora;
@@ -265,17 +284,25 @@ async function salvarPagamento(evento) {
   limparErros(dialogoPagamento);
   const form = dialogoPagamento.querySelector('form');
   // Reaproveita as regras da transação para valor, data, hora e conta (título e categoria fixos).
+  // Sem conta ("Já paga antes do app"): a regra pede uma conta, então vai um valor de enchimento só
+  // para a conferência, e o pagamento é gravado com a conta vazia.
+  const semConta = form.conta_id.value === '';
   const { erros, registro } = validarTransacao({
     tipo: 'saida', titulo: 'Pagamento', categoria: 'Fatura',
-    valor: form.valor.value, data: form.data.value, hora: form.hora.value, conta_id: form.conta_id.value,
+    valor: form.valor.value, data: form.data.value, hora: form.hora.value,
+    conta_id: semConta ? 'sem-conta' : form.conta_id.value,
   });
   if (!registro) return mostrarErrosDosCampos(dialogoPagamento, erros);
 
   const f = lista[indice];
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogoPagamento, () => banco.from('pagamentos_fatura').insert({
-    cartao_id: cartao.id, fatura: f.fatura, conta_id: registro.conta_id, valor: registro.valor, data_hora: registro.data_hora,
+  // Pagou a mais? dividirPagamento devolve duas linhas (a fatura paga e a seguinte). Um insert com a lista
+  // inteira é "tudo ou nada": nunca fica só uma das duas gravada.
+  const linhas = dividirPagamento(registro.valor, f.restante, f.fatura).map((l) => ({
+    cartao_id: cartao.id, fatura: l.fatura, conta_id: semConta ? null : registro.conta_id,
+    valor: l.valor, data_hora: registro.data_hora,
   }));
+  const { error } = await enquantoEspera(dialogoPagamento, () => banco.from('pagamentos_fatura').insert(linhas));
   botao.textContent = 'Salvar';
   if (error) return mostrarErroGeral(dialogoPagamento, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   dialogoPagamento.close();

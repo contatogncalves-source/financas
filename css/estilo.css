@@ -378,7 +378,6 @@ select {
 .botoes-meta .botao-secundario { flex: 1; min-width: 0; min-height: 44px; padding: 8px; }
 .botoes-meta [hidden] { display: none; }
 .historico .item:disabled { cursor: default; opacity: 1; }
-.volta { font-size: 14px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
 .ajuda-mov { font-size: 13px; color: var(--apagado); margin: -4px 0 16px; }
 @media (min-width: 1100px) {
   .lista-metas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
