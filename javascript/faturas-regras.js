@@ -7,6 +7,8 @@
 // Datas chegam como texto 'AAAA-MM-DD'. Nesse formato, comparar textos ('2026-11-05' < '2026-12-01')
 // dá a mesma resposta que comparar datas, então não precisamos de Date aqui.
 
+import { mesVizinho } from './inicio-regras.js';
+
 // faturas: [{ fatura, fechamento, vencimento, total, pago }]; hoje: 'AAAA-MM-DD'.
 // Devolve uma cópia em ordem de fatura, com "restante" e "situacao" em cada uma.
 export function situacoesDasFaturas(faturas, hoje) {
@@ -36,4 +38,13 @@ export function faturaParaMostrar(lista) {
   const naoPaga = lista.findLastIndex((f) => f.situacao === 'vencida' || f.situacao === 'fechada');
   if (naoPaga !== -1) return naoPaga;
   return lista.length - 1; // lista vazia dá -1
+}
+
+// Pagamento a mais: o que falta vai para a fatura paga e o excedente abate a fatura seguinte.
+// valor e restante em centavos; fatura = 'AAAA-MM-01'. Devolve as linhas a gravar em pagamentos_fatura
+// ([{ fatura, valor }]); a tela grava todas num pedido só (tudo ou nada), com a mesma conta e data.
+export function dividirPagamento(valor, restante, fatura) {
+  if (restante <= 0 || valor <= restante) return [{ fatura, valor }];
+  const seguinte = `${mesVizinho(fatura.slice(0, 7), 1)}-01`;
+  return [{ fatura, valor: restante }, { fatura: seguinte, valor: valor - restante }];
 }
