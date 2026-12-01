@@ -2,8 +2,8 @@
 --
 -- Como usar: SQL Editor do Supabase → cole tudo → "Run". Pode rodar de novo sem estragar nada.
 -- Rode DEPOIS do 08_carteira.sql. O fim do arquivo já é a conferência: as 3 linhas precisam dizer OK.
--- ATENÇÃO: não rode o 05_inicio.sql nem o 08_carteira.sql de novo depois deste: eles refazem o saldo_ate
--- sem a mudança abaixo. Se precisar, rode-os e, em seguida, este arquivo outra vez.
+-- ATENÇÃO: não rode o 05_inicio.sql de novo depois deste: ele refaz o saldo_ate sem a mudança abaixo
+-- (o 08_carteira.sql já traz a mudança, então pode ser rodado). Se precisar rodar o 05, rode este depois.
 --
 -- Por quê: as faturas de antes de o Gustavo usar o app já foram pagas com dinheiro que saiu do banco ANTES do
 -- saldo inicial cadastrado. Registrar o pagamento numa conta tiraria esse dinheiro do saldo duas vezes.

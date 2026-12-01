@@ -56,6 +56,8 @@ export async function abrirFatura(cartaoEscolhido, contasCorrentes, aoMudar) {
   dialogoFatura.querySelector('h3').textContent = cartao.descricao;
   limparErros(dialogoFatura);
   indice = -1;
+  // Enquanto carrega, não há fatura na tela: o "Pagar fatura" do cartão anterior não pode ficar tocável.
+  dialogoFatura.querySelector('.pagar').hidden = true;
   dialogoFatura.showModal();
   await cobrarAssinaturas(); // cobranças de assinatura no cartão entram na fatura
   await carregar();
