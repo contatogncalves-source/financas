@@ -36,10 +36,13 @@ def test_vence_em_3_dias_e_em_1_dia_com_o_que_falta():
 
 
 def test_vence_nao_avisa_fora_dos_dias_nem_fatura_paga():
-    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 13)) == []   # faltam 4 dias
-    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 17)) == []   # vence hoje: já não é "aviso prévio"
-    assert avisos_de_faturas([fatura(pago=68632)], CARTOES, date(2026, 12, 14)) == []
-    assert avisos_de_faturas([fatura(total=0)], CARTOES, date(2026, 12, 14)) == []
+    # fechamento bem antes, para o aviso de "fechou" não entrar na conta
+    def f(**extra):
+        return fatura(fechamento="2026-12-01", **extra)
+    assert avisos_de_faturas([f()], CARTOES, date(2026, 12, 13)) == []   # faltam 4 dias
+    assert avisos_de_faturas([f()], CARTOES, date(2026, 12, 17)) == []   # vence hoje: já não é "aviso prévio"
+    assert avisos_de_faturas([f(pago=68632)], CARTOES, date(2026, 12, 14)) == []
+    assert avisos_de_faturas([f(total=0)], CARTOES, date(2026, 12, 14)) == []
 
 
 def test_fechou_so_a_partir_do_dia_seguinte_quando_o_valor_ja_e_final():
@@ -51,7 +54,7 @@ def test_fechou_so_a_partir_do_dia_seguinte_quando_o_valor_ja_e_final():
     assert ontem[0]["texto"] == "Valor final R$ 686,32. Vence dia 17."
     assert ontem[0]["chave"] == "fechou:c1:2026-12-01"
     assert len(avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 13))) == 1   # robô atrasou um dia
-    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 14)) == []        # velho demais
+    assert [a["tipo"] for a in avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 14))] == ["fatura_vence"]  # fechou: velho demais
     assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 10)) == []        # ainda não fechou
 
 
