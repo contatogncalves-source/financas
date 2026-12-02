@@ -267,14 +267,7 @@ select {
 .filtros .botao-secundario { min-height: 40px; padding: 8px 16px; }
 .chip { min-height: 40px; padding: 8px 16px; border-radius: 9999px; cursor: pointer; border: 1px solid var(--tinta); background: var(--tinta); color: var(--canvas); font: 600 14px var(--fonte-texto); }
 .chip.leve { background: var(--cartao); color: var(--tinta); border-color: var(--linha); }
-/* No celular, os filtros extras ficam num painel que abre pelo botão "Filtros" */
-.filtros-extra { display: none; width: 100%; flex-wrap: wrap; gap: 8px; background: var(--osso); padding: 12px; border-radius: 10px; }
-.filtros-extra.aberto { display: flex; }
-.filtros-extra select, .filtros-extra input { flex: 1 1 140px; }
-@media (min-width: 900px) {
-  .botao-filtros { display: none; }
-  .filtros-extra, .filtros-extra.aberto { display: contents; } /* no computador, tudo numa linha só */
-}
+/* Os filtros (modo, conta, categoria, tipo, dia) ficam num popup (<dialog class="folha">) aberto pelo botão "Filtros" */
 .dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; }
 .dia:first-child { margin-top: 0; }
 .item .valor.entrada { color: var(--verde); }

@@ -82,45 +82,67 @@ function juntarCategorias(novas) {
 
 // --- Filtros ---
 
+// A linha principal tem o mês, o botão "Filtros" e o botão "Futuras" (as assinaturas). Todos os outros
+// filtros (modo, conta, categoria, tipo, dia) ficam num popup que abre pelo botão "Filtros".
+let dialogoFiltros; // o popup atual (o anterior é removido a cada desenho da tela, para não duplicar)
+
 function desenharFiltros(area) {
   // Valores do banco (descrição, categoria) entram como textContent/value, nunca como HTML.
   area.innerHTML = `
     <input type="month" class="filtro-mes" aria-label="Mês">
-    <select class="filtro-visao" aria-label="Como mostrar" hidden><option value="">Por data</option></select>
-    <button type="button" class="chip leve botao-filtros" aria-expanded="false" aria-controls="filtros-extra">Filtros</button>
-    <div class="filtros-extra" id="filtros-extra">
-      <select class="filtro-conta" aria-label="Conta ou cartão"><option value="">Todas as contas</option></select>
-      <select class="filtro-categoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
-      <select class="filtro-tipo" aria-label="Tipo">
-        <option value="">Entradas e saídas</option><option value="saida">Só saídas</option><option value="entrada">Só entradas</option>
-      </select>
-      <input type="date" class="filtro-dia" aria-label="Dia específico">
-      <button type="button" class="botao-secundario limpar-filtros">Limpar filtros</button>
-    </div>
-    <button type="button" class="chip leve botao-assinaturas">Assinaturas</button>`;
-  for (const c of contas) area.querySelector('.filtro-conta').append(new Option(c.descricao, c.id));
+    <button type="button" class="chip leve botao-filtros" aria-haspopup="dialog">Filtros</button>
+    <button type="button" class="chip leve botao-assinaturas">Futuras</button>`;
+
+  dialogoFiltros?.remove();
+  dialogoFiltros = document.createElement('dialog');
+  dialogoFiltros.className = 'folha';
+  dialogoFiltros.setAttribute('aria-labelledby', 'titulo-filtros');
+  dialogoFiltros.innerHTML = `
+    <form method="dialog" novalidate>
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-filtros">Filtros</h3>
+      <div class="campo campo-visao" hidden><label for="filtro-visao">Mostrar</label>
+        <select id="filtro-visao" class="filtro-visao"><option value="">Por data</option></select></div>
+      <div class="campo"><label for="filtro-conta">Conta ou cartão</label>
+        <select id="filtro-conta" class="filtro-conta"><option value="">Todas as contas</option></select></div>
+      <div class="campo"><label for="filtro-categoria">Categoria</label>
+        <select id="filtro-categoria" class="filtro-categoria"><option value="">Todas as categorias</option></select></div>
+      <div class="campo"><label for="filtro-tipo">Tipo</label>
+        <select id="filtro-tipo" class="filtro-tipo">
+          <option value="">Entradas e saídas</option><option value="saida">Só saídas</option><option value="entrada">Só entradas</option>
+        </select></div>
+      <div class="campo"><label for="filtro-dia">Dia</label>
+        <input id="filtro-dia" type="date" class="filtro-dia"></div>
+      <div class="acoes">
+        <button type="button" class="botao-secundario limpar-filtros">Limpar filtros</button>
+        <button type="button" class="botao-principal pronto">Pronto</button>
+      </div>
+    </form>`;
+  document.body.append(dialogoFiltros);
+
+  const popup = dialogoFiltros;
+  for (const c of contas) popup.querySelector('.filtro-conta').append(new Option(c.descricao, c.id));
   // "Por data" (padrão) ou "Fatura · <cartão>": só aparece se houver cartão de crédito.
-  const visao = area.querySelector('.filtro-visao');
+  const visao = popup.querySelector('.filtro-visao');
   const cartoes = contas.filter((c) => c.tipo === 'credito');
-  visao.hidden = cartoes.length === 0;
+  popup.querySelector('.campo-visao').hidden = cartoes.length === 0;
   for (const c of cartoes) visao.append(new Option(`Fatura · ${c.descricao}`, c.id));
-  for (const cat of categorias) area.querySelector('.filtro-categoria').append(new Option(cat, cat));
+  for (const cat of categorias) popup.querySelector('.filtro-categoria').append(new Option(cat, cat));
 
   const campos = {
-    mes: area.querySelector('.filtro-mes'), dia: area.querySelector('.filtro-dia'),
-    conta_id: area.querySelector('.filtro-conta'), categoria: area.querySelector('.filtro-categoria'),
-    tipo: area.querySelector('.filtro-tipo'),
+    mes: area.querySelector('.filtro-mes'), dia: popup.querySelector('.filtro-dia'),
+    conta_id: popup.querySelector('.filtro-conta'), categoria: popup.querySelector('.filtro-categoria'),
+    tipo: popup.querySelector('.filtro-tipo'),
   };
   const botao = area.querySelector('.botao-filtros');
-  const extra = area.querySelector('.filtros-extra');
 
-  // Mostra os valores atuais do filtro e o número de filtros escolhidos no botão.
+  // Mostra os valores atuais do filtro e o número de filtros ligados no botão "Filtros".
   function atualizar() {
     for (const [nome, entrada] of Object.entries(campos)) entrada.value = filtro[nome];
     visao.value = filtro.fatura;
     // No modo "Por fatura" a conta já é o cartão e o dia não vale: os dois campos ficam desligados.
     campos.dia.disabled = campos.conta_id.disabled = Boolean(filtro.fatura);
-    const escolhidos = ['dia', 'conta_id', 'categoria', 'tipo'].filter((n) => filtro[n]).length;
+    const escolhidos = ['fatura', 'dia', 'conta_id', 'categoria', 'tipo'].filter((n) => filtro[n]).length;
     botao.textContent = escolhidos ? `Filtros (${escolhidos})` : 'Filtros';
     botao.classList.toggle('leve', !escolhidos);
   }
@@ -150,11 +172,11 @@ function desenharFiltros(area) {
     atualizar();
     carregar();
   });
-  botao.addEventListener('click', () => {
-    const aberto = extra.classList.toggle('aberto');
-    botao.setAttribute('aria-expanded', String(aberto));
-  });
-  area.querySelector('.limpar-filtros').addEventListener('click', () => { limparFiltros(); atualizar(); carregar(); });
+  // Os filtros valem na hora (a lista muda por trás do popup); "Pronto", tocar fora e Esc só fecham.
+  botao.addEventListener('click', () => popup.showModal());
+  popup.querySelector('.pronto').addEventListener('click', () => popup.close());
+  popup.addEventListener('click', (evento) => { if (evento.target === popup) popup.close(); });
+  popup.querySelector('.limpar-filtros').addEventListener('click', () => { limparFiltros(); atualizar(); carregar(); });
   area.querySelector('.botao-assinaturas').addEventListener('click', () => abrirAssinaturas(contas, carregar));
   atualizar();
 }
