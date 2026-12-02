@@ -44,8 +44,8 @@ class BancoFalso:
     def execucao_cotacoes(self):
         return self.execucao
 
-    def lancamentos(self, inicio, fim):
-        return self.lanc_por_inicio.get(inicio, [])
+    def lancamentos(self, inicio, fim, user_id, tipo=None):
+        return [x for x in self.lanc_por_inicio.get(inicio, []) if x["user_id"] == user_id]
 
     def saldo(self, user_id, ate):
         self.saldo_pedidos = getattr(self, "saldo_pedidos", []) + [(user_id, ate)]
@@ -208,3 +208,26 @@ def test_cotacoes_paradas_vai_para_todos_com_aparelho():
     banco.execucao = {"rotina": "frequente", "fim": "2026-12-10T10:00:00+00:00"}
     agora = datetime(2026, 12, 14, 8, 0, tzinfo=timezone(timedelta(hours=-3)))
     assert "cotacao:2026-12-10" in rodar_com(banco, agora=agora)
+
+
+def test_falha_no_saldo_nao_impede_os_avisos_de_fatura():
+    class SaldoQuebrado(BancoFalso):
+        def saldo(self, user_id, ate):
+            raise RuntimeError("rpc falhou")
+
+    banco = SaldoQuebrado()
+    assert "vence3:c1:2026-12-01" in rodar_com(banco)
+
+
+def test_leitura_nova_que_falha_nao_derruba_os_avisos_antigos():
+    class SemSql12(BancoFalso):
+        def orcamentos(self):
+            raise RuntimeError("permission denied")
+
+        def metas(self):
+            raise RuntimeError("permission denied")
+
+        def execucao_cotacoes(self):
+            raise RuntimeError("permission denied")
+
+    assert "vence3:c1:2026-12-01" in rodar_com(SemSql12())

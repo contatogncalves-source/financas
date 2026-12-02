@@ -196,14 +196,15 @@ def aviso_de_resumo(lancamentos, hoje):
     anterior = hoje.replace(day=1) - timedelta(days=1)
     entrou = sum(x["valor"] for x in lancamentos if x["tipo"] == "entrada")
     saiu = sum(x["valor"] for x in lancamentos if x["tipo"] == "saida")
-    por_categoria = {}
+    por_categoria = {}  # "mercado" → [nome como foi escrito, total]: "Mercado" e "mercado" são a mesma categoria
     for x in lancamentos:
         if x["tipo"] == "saida":
-            por_categoria[x["categoria"]] = por_categoria.get(x["categoria"], 0) + x["valor"]
+            nome, total = por_categoria.get(x["categoria"].lower(), [x["categoria"], 0])
+            por_categoria[x["categoria"].lower()] = [nome, total + x["valor"]]
     texto = (f"Entrou {formatar_reais(entrou)}, saiu {formatar_reais(saiu)}. "
              f"Resultado {_com_sinal(entrou - saiu)}.")
     if por_categoria:
-        texto += f" Maior gasto: {max(por_categoria, key=por_categoria.get)}."
+        texto += f" Maior gasto: {max(por_categoria.values(), key=lambda par: par[1])[0]}."
     return [{"tipo": "resumo_mes", "chave": f"resumo:{anterior.year}-{anterior.month:02d}",
              "titulo": f"Resumo de {MESES[anterior.month - 1]}", "texto": texto, "url": "#inicio"}]
 

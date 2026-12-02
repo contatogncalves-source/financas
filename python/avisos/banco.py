@@ -37,11 +37,24 @@ class BancoAvisos(Banco):
         linhas = self._pedir("GET", "robo_execucoes?select=rotina,fim,ok&rotina=eq.frequente")
         return linhas[0] if linhas else None
 
-    def lancamentos(self, inicio, fim):
-        """Parcelas e compras com data de 'inicio' (incluso) até 'fim' (fora); datas em ISO com fuso."""
+    def lancamentos(self, inicio, fim, user_id, tipo=None):
+        """Parcelas e compras DA PESSOA com data de 'inicio' (incluso) até 'fim' (fora); datas em ISO com fuso.
+
+        O Supabase entrega no máximo 1000 linhas por pedido: pedimos em páginas até vir uma incompleta
+        (sem isso, um mês movimentado ficaria cortado e o gasto subestimado, sem erro nenhum).
+        """
         de, ate = urllib.parse.quote(inicio, safe=""), urllib.parse.quote(fim, safe="")
-        return self._pedir("GET", "lancamentos?select=id,user_id,titulo,valor,tipo,categoria,parcela,parcelas,data_hora"
-                                  f"&data_hora=gte.{de}&data_hora=lt.{ate}")
+        caminho = ("lancamentos?select=id,user_id,titulo,valor,tipo,categoria,parcela,parcelas,data_hora"
+                   f"&user_id=eq.{user_id}&data_hora=gte.{de}&data_hora=lt.{ate}&order=data_hora,id")
+        if tipo:
+            caminho += f"&tipo=eq.{tipo}"
+        linhas, comeco = [], 0
+        while True:
+            pagina = self._pedir("GET", caminho, extra={"Range-Unit": "items", "Range": f"{comeco}-{comeco + 999}"})
+            linhas += pagina
+            if len(pagina) < 1000:
+                return linhas
+            comeco += 1000
 
     def saldo(self, user_id, ate):
         """Saldo previsto das contas correntes até 'ate' (mesma conta do Início); função só do robô (sql/12)."""

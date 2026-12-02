@@ -165,3 +165,8 @@ def test_cotacoes_paradas_a_partir_de_48_horas():
     recente = {"rotina": "frequente", "fim": "2026-12-13T12:00:00+00:00"}     # ~29 h
     assert aviso_de_cotacoes(recente, agora) == []
     assert aviso_de_cotacoes(None, agora) == []
+
+
+def test_resumo_junta_categorias_sem_diferenciar_maiusculas():
+    ls = [lanc("saida", "Mercado", 100), lanc("saida", "mercado", 100), lanc("saida", "Lazer", 150)]
+    assert "Maior gasto: Mercado." in aviso_de_resumo(ls, date(2026, 12, 1))[0]["texto"]

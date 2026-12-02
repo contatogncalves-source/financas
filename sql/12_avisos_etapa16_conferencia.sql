@@ -20,9 +20,14 @@ with itens as (
           and not has_function_privilege('anon', 'public.saldo_do_usuario(uuid, timestamptz)', 'execute')
           and not has_function_privilege('authenticated', 'public.saldo_do_usuario(uuid, timestamptz)', 'execute'))::text
   union all
-  select 4, 'saldo_do_usuario devolve um número para a sua conta', 'true',
-         coalesce((select (public.saldo_do_usuario(u.id, now()) is not null)::text
-                     from auth.users u order by u.created_at limit 1), 'sem usuário') as encontrado
+  select 4, 'saldo_do_usuario usa o usuário informado (saldo em 1900 = saldo inicial das correntes)', 'true',
+         coalesce((select (public.saldo_do_usuario(u.id, '1900-01-01'::timestamptz)
+                           = coalesce((select sum(c.saldo_inicial) from public.contas c
+                                        where c.user_id = u.id and c.tipo = 'corrente'), 0))::text
+                     from auth.users u order by u.created_at limit 1), 'sem usuário')
+  union all
+  select 5, 'um usuário que não existe fica com saldo 0 (não herda o de ninguém)', 'true',
+         (public.saldo_do_usuario(gen_random_uuid(), now()) = 0)::text
 )
 select ordem, item, esperado, encontrado,
        case when esperado = encontrado then 'OK' else 'ERRO' end as resultado

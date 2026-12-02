@@ -34,12 +34,27 @@ def test_enviados_so_dos_ultimos_120_dias():
     assert "enviado_em=gte." in banco.pedidos[0][1] and "user_id=eq.u1" in banco.pedidos[0][1]
 
 
-def test_lancamentos_pede_o_intervalo_com_o_fuso_codificado():
+def test_lancamentos_pede_so_da_pessoa_em_ordem_e_com_o_fuso_codificado():
     banco = banco_falso({"lancamentos": [{"id": "t1"}]})
-    assert banco.lancamentos("2026-12-01T00:00:00-03:00", "2027-01-01T00:00:00-03:00") == [{"id": "t1"}]
+    assert banco.lancamentos("2026-12-01T00:00:00-03:00", "2027-01-01T00:00:00-03:00", "u1", tipo="saida") == [{"id": "t1"}]
     caminho = banco.pedidos[0][1]
     assert "data_hora=gte.2026-12-01T00%3A00%3A00-03%3A00" in caminho
     assert "data_hora=lt.2027-01-01T00%3A00%3A00-03%3A00" in caminho
+    assert "user_id=eq.u1" in caminho and "tipo=eq.saida" in caminho and "order=data_hora" in caminho
+
+
+def test_lancamentos_le_todas_as_paginas_de_1000():
+    paginas = [[{"id": i} for i in range(1000)], [{"id": 1000}, {"id": 1001}]]
+    banco = BancoAvisos("https://abc.supabase.co", "sb_secret_x")
+    pedidos = []
+
+    def pedir(metodo, caminho, corpo=None, extra=None):
+        pedidos.append(extra["Range"])
+        return paginas[len(pedidos) - 1]
+
+    banco._pedir = pedir
+    assert len(banco.lancamentos("2026-12-01T00:00:00-03:00", "2027-01-01T00:00:00-03:00", "u1")) == 1002
+    assert pedidos == ["0-999", "1000-1999"]   # sem isto, o Supabase entregaria só as primeiras 1000 linhas
 
 
 def test_saldo_chama_a_funcao_do_robo_e_devolve_o_numero():

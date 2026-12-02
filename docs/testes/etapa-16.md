@@ -1,6 +1,6 @@
 # Etapa 16 — roteiro: avisos 4 a 9
 
-Antes: rode `sql/12_avisos_etapa16.sql` e depois `sql/12_avisos_etapa16_conferencia.sql` (as 4 linhas OK).
+Antes (e antes de publicar o robô novo): rode `sql/12_avisos_etapa16.sql` e depois `sql/12_avisos_etapa16_conferencia.sql` (as 5 linhas OK).
 Sem o SQL 12, ligar ou desligar os tipos novos no Perfil dá erro. Depois feche e abra o app.
 
 - [ ] **Perfil → Notificações**: aparecem **9** opções (as 3 antigas e Orçamento, Saldo negativo previsto, Metas, Última parcela, Resumo do mês, Cotações paradas). Desligue "Resumo do mês", feche e abra o Perfil: continua desligada. Ligue de novo.
