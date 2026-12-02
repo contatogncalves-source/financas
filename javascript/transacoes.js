@@ -11,7 +11,7 @@
 // "lancamentos" já traz a coluna "fatura"; o resumo vem da visão "faturas".
 // Assinaturas "Futuras": no modo por data, as cobranças que ainda vão acontecer aparecem na lista (esmaecidas,
 // fora dos totais), calculadas por assinaturas-regras.js, porque o banco só cria a cobrança no dia dela.
-// A janela para mudar/desativar assinaturas abre por um botão dentro do popup de Filtros.
+// A janela para mudar/desativar assinaturas abre ao tocar numa cobrança futura da lista.
 
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
@@ -116,7 +116,6 @@ function desenharFiltros(area) {
         </select></div>
       <div class="campo"><label for="filtro-dia">Dia</label>
         <input id="filtro-dia" type="date" class="filtro-dia"></div>
-      <div class="campo"><button type="button" class="botao-secundario botao-assinaturas">Assinaturas</button></div>
       <div class="acoes">
         <button type="button" class="botao-secundario limpar-filtros">Limpar filtros</button>
         <button type="button" class="botao-principal pronto">Pronto</button>
@@ -181,7 +180,6 @@ function desenharFiltros(area) {
   popup.querySelector('.pronto').addEventListener('click', () => popup.close());
   popup.addEventListener('click', (evento) => { if (evento.target === popup) popup.close(); });
   popup.querySelector('.limpar-filtros').addEventListener('click', () => { limparFiltros(); atualizar(); carregar(); });
-  popup.querySelector('.botao-assinaturas').addEventListener('click', () => { popup.close(); abrirAssinaturas(contas, carregar); });
   atualizar();
 }
 
