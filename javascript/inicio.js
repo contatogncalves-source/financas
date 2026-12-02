@@ -17,6 +17,7 @@ import { faixaDaFatura } from './faturas.js';
 import { itemDaTransacao } from './transacoes.js';
 import { logoDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
+import { desenharOrcamento } from './orcamento.js';
 import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
 
 const AVISO_PREVISAO = 'Inclui faturas e assinaturas previstas.';
@@ -41,6 +42,7 @@ export async function desenharInicio(alvo) {
       </div>
       <div class="inicio-coluna">
         <section class="bloco" id="inicio-mes" aria-label="Resumo do mês"></section>
+        <section class="bloco" id="inicio-orcamento" aria-label="Orçamento"></section>
         <section class="bloco" id="inicio-grafico" aria-label="Saiu por categoria"></section>
       </div>
     </div>`;
@@ -268,9 +270,10 @@ async function carregarMes() {
   area.querySelector('.botao-secundario')?.remove();
 
   const mes = `${mesResumo}-01`;
-  const [resumo, categorias] = await Promise.all([
+  const [resumo, categorias, orcamentos] = await Promise.all([
     banco.rpc('resumo_do_mes', { mes }),
     banco.rpc('saiu_por_categoria', { mes }),
+    banco.from('orcamentos').select('*'),
   ]);
   if (pedido !== pedidoMes || !area.isConnected) return; // já trocou de mês (ou de tela)
 
@@ -291,6 +294,16 @@ async function carregarMes() {
   area.querySelector('#mes-resultado').textContent = comSinal(entrou - saiu);
   area.querySelector('#mes-saldo').textContent = saldoTexto(saldoFim);
   area.querySelector('#mes-previsao').hidden = !temPrevisao(ultimoDiaDoMes(mesResumo), agora().data);
+  // O orçamento tem erro próprio: se falhar, o resto do Início segue normal.
+  const areaOrcamento = tela.querySelector('#inicio-orcamento');
+  if (orcamentos.error) {
+    areaOrcamento.textContent = '';
+    areaOrcamento.append(elemento('h2', '', 'Orçamento'), elemento('p', 'login-erro', mensagemErro(orcamentos.error, FALHA)));
+  } else {
+    desenharOrcamento(areaOrcamento, {
+      mes: mesResumo, rotulo: nomeDoMes(mesResumo), linhas: orcamentos.data, gastos: categorias.data, aoMudar: carregarMes,
+    });
+  }
   // O Chart.js mede os nomes das categorias ao desenhar: espera a fonte Inter chegar.
   await document.fonts.ready;
   if (pedido === pedidoMes && area.isConnected) desenharGrafico(juntarOutras(categorias.data));
