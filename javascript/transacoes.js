@@ -56,6 +56,8 @@ export async function desenharTransacoes(tela) {
   if (erro) return mostrarFalhaNaLista(erro, () => desenharTransacoes(tela));
 
   contas = respContas.data;
+  // O cartão do modo "Por fatura" pode ter sido excluído (ou deixado de ser cartão): volta para "Por data".
+  if (filtro.fatura && !contas.some((c) => c.id === filtro.fatura && c.tipo === 'credito')) filtro.fatura = '';
   categorias = [];
   juntarCategorias([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria)]);
 
@@ -271,7 +273,8 @@ function resumoDaFatura(f) {
   abrir.type = 'button';
   abrir.addEventListener('click', () => {
     const cartao = contas.find((c) => c.id === filtro.fatura);
-    abrirFatura(cartao, contas.filter((c) => c.tipo === 'corrente'), carregar);
+    // Abre na fatura que está na tela (o mês de Transações), e não na atual do cartão.
+    abrirFatura(cartao, contas.filter((c) => c.tipo === 'corrente'), carregar, `${filtro.mes}-01`);
   });
   caixa.append(datas, pago, abrir);
   return caixa;

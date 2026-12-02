@@ -46,12 +46,15 @@ let cartao, correntes, avisarMudanca;
 let lista = [];   // faturas do cartão, com situação (saída de situacoesDasFaturas)
 let indice = -1;  // qual fatura da lista está na tela
 let pedidoAtual = 0; // respostas atrasadas de uma fatura anterior são ignoradas
+let faturaPedida = ''; // fatura em que a tela abre ('AAAA-MM-01'); vazio = a atual do cartão
 
 // cartao: { id, descricao, banco }; contasCorrentes: [{ id, descricao }]; aoMudar: depois de pagar.
-export async function abrirFatura(cartaoEscolhido, contasCorrentes, aoMudar) {
+// fatura (opcional): abre nesta fatura, se ela existir (Transações "Por fatura" passa o mês que está na tela).
+export async function abrirFatura(cartaoEscolhido, contasCorrentes, aoMudar, fatura = '') {
   cartao = cartaoEscolhido;
   correntes = contasCorrentes;
   avisarMudanca = aoMudar;
+  faturaPedida = fatura;
   if (!dialogoFatura) criarDialogos();
   dialogoFatura.querySelector('h3').textContent = cartao.descricao;
   limparErros(dialogoFatura);
@@ -84,8 +87,9 @@ async function carregar() {
   if (pedido !== pedidoAtual) return;
   if (error) return mostrarFalha(area, error);
 
-  // Fica na mesma fatura depois de pagar ou excluir (se ela ainda existir).
-  const atual = lista[indice]?.fatura;
+  // Fica na mesma fatura depois de pagar ou excluir (se ela ainda existir). Na 1ª vez, abre na pedida (se houver).
+  const atual = lista[indice]?.fatura ?? faturaPedida;
+  faturaPedida = '';
   lista = situacoesDasFaturas(data, agora().data);
   const mesma = lista.findIndex((f) => f.fatura === atual);
   indice = mesma !== -1 ? mesma : faturaParaMostrar(lista);
