@@ -9,8 +9,9 @@ O conteúdo vai cifrado: só o aparelho do Gustavo consegue ler o texto do aviso
 
 import json
 
-# Contato exigido pelo protocolo: o endereço do site (não o e-mail de ninguém).
-ASSUNTO = "https://contatogncalves-source.github.io/financas/"
+# Contato exigido pelo protocolo: o domínio do site (não o e-mail de ninguém). Sem caminho depois do
+# domínio ("/financas/" faz o py_vapid recusar: ele só aceita mailto: ou https://dominio).
+ASSUNTO = "https://contatogncalves-source.github.io"
 
 
 def enviar_push(dispositivo, aviso, chave_privada):
