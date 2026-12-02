@@ -48,3 +48,13 @@ export function dividirPagamento(valor, restante, fatura) {
   const seguinte = `${mesVizinho(fatura.slice(0, 7), 1)}-01`;
   return [{ fatura, valor: restante }, { fatura: seguinte, valor: valor - restante }];
 }
+
+// Modo "Por fatura" em Transações: ao escolher um cartão, qual mês de fatura mostrar primeiro.
+// É a mesma escolha da tela da fatura (a aberta; senão a última fechada ou vencida; senão a última).
+// faturasDoCartao = linhas da visão "faturas"; hoje = 'AAAA-MM-DD'; mesDeHoje = 'AAAA-MM'.
+// Cartão sem nenhuma fatura: o mês de hoje. Devolve 'AAAA-MM'.
+export function mesDaFaturaAtual(faturasDoCartao, hoje, mesDeHoje) {
+  const lista = situacoesDasFaturas(faturasDoCartao, hoje);
+  const i = faturaParaMostrar(lista); // lista vazia dá -1
+  return i === -1 ? mesDeHoje : lista[i].fatura.slice(0, 7);
+}
