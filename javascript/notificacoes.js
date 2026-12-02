@@ -51,7 +51,7 @@ export async function desenharNotificacoes(area) {
   const falhar = (texto) => { aviso.textContent = texto; aviso.hidden = false; };
 
   if (estado === 'desligado') {
-    corpo.append(elemento('p', 'ajuda-orcamento', 'Receba avisos de fatura e assinatura neste aparelho, mesmo com o app fechado.'));
+    corpo.append(elemento('p', 'ajuda-orcamento', 'Receba avisos sobre faturas, assinaturas, orçamento, metas e mais neste aparelho, mesmo com o app fechado.'));
     const ativar = elemento('button', 'botao-principal', 'Ativar neste aparelho');
     ativar.type = 'button';
     ativar.addEventListener('click', async () => {
