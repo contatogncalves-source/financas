@@ -18,7 +18,7 @@ import {
   limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
 
-const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
+export const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
 
 // (mostra o que FALTA pagar: uma fatura com pagamento parcial não mostra o total cheio)
 // Faixa logo abaixo do cartão: "Fatura aberta R$ X · vence dd/mm" e "Fatura ›". Sem fatura
