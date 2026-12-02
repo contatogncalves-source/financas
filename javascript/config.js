@@ -13,4 +13,4 @@ export const SUPABASE_CHAVE_PUBLICA = 'sb_publishable_jlA3zYLbt9Us3Rt7_LbZXQ_gjN
 
 // Chave PÚBLICA do envio de notificações (VAPID), gerada por python/gerar_vapid.py. Pode ficar no site.
 // Vazia = as notificações aparecem como "não configuradas" no Perfil. A chave PRIVADA nunca entra aqui.
-export const VAPID_CHAVE_PUBLICA = '';
+export const VAPID_CHAVE_PUBLICA = 'BDoQciF1Ln7fjb2Z3DbGwg1SIL2eCjRg0L5pP7N-qGPL2IlHnLuKOET0dmckONAT6af-OGyfHwYQifjyAxklbU0';
