@@ -6,25 +6,22 @@
 // O formulário reaproveita as peças de formulario.js, as mesmas da tela de contas.
 // Etapa 4: a lista lê da visão "lancamentos" (sql/03_faturas.sql), que abre cada compra parcelada
 // em uma parcela por mês ("Notebook 2/7"). Tocar numa parcela abre a compra toda.
-// Modo "Por fatura" (cartões): em vez do mês da DATA, o mês passa a ser o da FATURA, como o banco mostra
-// (a parcela de 27/11 de um cartão que fecha dia 11 está na fatura de dezembro). Sem SQL: a visão
-// "lancamentos" já traz a coluna "fatura"; o resumo vem da visão "faturas".
+// Assinaturas "Futuras": as cobranças que ainda vão acontecer aparecem na lista (esmaecidas, sem entrar
+// em totais), calculadas por assinaturas-regras.js, porque o banco só cria a cobrança no dia dela.
 
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { validarTransacao, CATEGORIAS_PADRAO, qualVazio } from './transacoes-regras.js';
 import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
-import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
-import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
+import { cobrancasDoMes } from './assinaturas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento, seloDaConta,
 } from './formulario.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
-// fatura: '' = lista por data (padrão); com o id de um cartão = modo "Por fatura" daquele cartão.
-const filtro = { mes: agora().mes, dia: '', conta_id: '', categoria: '', tipo: '', fatura: '' };
+const filtro = { mes: agora().mes, dia: '', conta_id: '', categoria: '', tipo: '' };
 let contas = [];        // contas e cartões cadastrados (para o filtro, o formulário e os selos)
 let categorias = [];    // padrão + as que já foram usadas
 let ultimaConta = '';   // a última conta usada no formulário, para já vir escolhida
@@ -33,7 +30,7 @@ let ultimoPedido = 0;  // número da busca mais recente (respostas atrasadas de 
 
 // Ponto de entrada: o app.js chama isto quando a tela é "transacoes".
 export async function desenharTransacoes(tela) {
-  if (!filtro.dia && !filtro.conta_id && !filtro.categoria && !filtro.tipo && !filtro.fatura) filtro.mes = agora().mes;
+  if (!filtro.dia && !filtro.conta_id && !filtro.categoria && !filtro.tipo) filtro.mes = agora().mes;
   tela.innerHTML = `
     <div class="topo-area">
       <h1 class="titulo-grande">Transações</h1>
@@ -56,8 +53,6 @@ export async function desenharTransacoes(tela) {
   if (erro) return mostrarFalhaNaLista(erro, () => desenharTransacoes(tela));
 
   contas = respContas.data;
-  // O cartão do modo "Por fatura" pode ter sido excluído (ou deixado de ser cartão): volta para "Por data".
-  if (filtro.fatura && !contas.some((c) => c.id === filtro.fatura && c.tipo === 'credito')) filtro.fatura = '';
   categorias = [];
   juntarCategorias([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria)]);
 
@@ -101,8 +96,6 @@ function desenharFiltros(area) {
     <form method="dialog" novalidate>
       <div class="alca" aria-hidden="true"></div>
       <h3 id="titulo-filtros">Filtros</h3>
-      <div class="campo campo-visao" hidden><label for="filtro-visao">Mostrar</label>
-        <select id="filtro-visao" class="filtro-visao"><option value="">Por data</option></select></div>
       <div class="campo"><label for="filtro-conta">Conta ou cartão</label>
         <select id="filtro-conta" class="filtro-conta"><option value="">Todas as contas</option></select></div>
       <div class="campo"><label for="filtro-categoria">Categoria</label>
@@ -122,11 +115,6 @@ function desenharFiltros(area) {
 
   const popup = dialogoFiltros;
   for (const c of contas) popup.querySelector('.filtro-conta').append(new Option(c.descricao, c.id));
-  // "Por data" (padrão) ou "Fatura · <cartão>": só aparece se houver cartão de crédito.
-  const visao = popup.querySelector('.filtro-visao');
-  const cartoes = contas.filter((c) => c.tipo === 'credito');
-  popup.querySelector('.campo-visao').hidden = cartoes.length === 0;
-  for (const c of cartoes) visao.append(new Option(`Fatura · ${c.descricao}`, c.id));
   for (const cat of categorias) popup.querySelector('.filtro-categoria').append(new Option(cat, cat));
 
   const campos = {
@@ -139,10 +127,7 @@ function desenharFiltros(area) {
   // Mostra os valores atuais do filtro e o número de filtros ligados no botão "Filtros".
   function atualizar() {
     for (const [nome, entrada] of Object.entries(campos)) entrada.value = filtro[nome];
-    visao.value = filtro.fatura;
-    // No modo "Por fatura" a conta já é o cartão e o dia não vale: os dois campos ficam desligados.
-    campos.dia.disabled = campos.conta_id.disabled = Boolean(filtro.fatura);
-    const escolhidos = ['fatura', 'dia', 'conta_id', 'categoria', 'tipo'].filter((n) => filtro[n]).length;
+    const escolhidos = ['dia', 'conta_id', 'categoria', 'tipo'].filter((n) => filtro[n]).length;
     botao.textContent = escolhidos ? `Filtros (${escolhidos})` : 'Filtros';
     botao.classList.toggle('leve', !escolhidos);
   }
@@ -158,20 +143,6 @@ function desenharFiltros(area) {
       carregar();
     });
   }
-  visao.addEventListener('change', async () => {
-    const escolhido = visao.value;
-    filtro.fatura = escolhido;
-    filtro.dia = '';
-    filtro.conta_id = '';
-    if (escolhido) {
-      // Abre na fatura "atual" do cartão (a aberta; senão a última fechada ou vencida).
-      const { data, error } = await banco.from('faturas').select('*').eq('cartao_id', escolhido);
-      if (filtro.fatura !== escolhido) return; // trocou de novo enquanto buscava: vale a última escolha
-      filtro.mes = error ? agora().mes : mesDaFaturaAtual(data, agora().data, agora().mes);
-    }
-    atualizar();
-    carregar();
-  });
   // Os filtros valem na hora (a lista muda por trás do popup); "Pronto", tocar fora e Esc só fecham.
   botao.addEventListener('click', () => popup.showModal());
   popup.querySelector('.pronto').addEventListener('click', () => popup.close());
@@ -182,7 +153,7 @@ function desenharFiltros(area) {
 }
 
 function limparFiltros() {
-  Object.assign(filtro, { mes: agora().mes, dia: '', conta_id: '', categoria: '', tipo: '', fatura: '' });
+  Object.assign(filtro, { mes: agora().mes, dia: '', conta_id: '', categoria: '', tipo: '' });
 }
 
 // --- Lista ---
@@ -190,7 +161,6 @@ function limparFiltros() {
 async function carregar() {
   const pedido = ++ultimoPedido;
   areaLista.textContent = 'Carregando…';
-  if (filtro.fatura) return carregarPorFatura(pedido);
   const { inicio, fim } = filtro.dia ? intervaloDoDia(filtro.dia) : intervaloDoMes(filtro.mes);
   // gte = "maior ou igual", lt = "menor que": do início (incluso) até o fim (fora).
   // "lancamentos" = uma linha por parcela (compra à vista = uma linha só)
@@ -200,13 +170,30 @@ async function carregar() {
   for (const nome of ['conta_id', 'categoria', 'tipo']) {
     if (filtro[nome]) consulta = consulta.eq(nome, filtro[nome]);
   }
-  const { data, error } = await consulta;
+  const [resp, respAss] = await Promise.all([consulta, banco.from('assinaturas').select('*').eq('ativa', true)]);
   if (pedido !== ultimoPedido) return; // chegou depois de uma busca mais nova: descarta
-  if (error) return mostrarFalhaNaLista(error, carregar);
-  await desenharLista(data, pedido);
+  const erro = resp.error || respAss.error;
+  if (erro) return mostrarFalhaNaLista(erro, carregar);
+  await desenharLista(resp.data, futurasDoFiltro(respAss.data), pedido);
 }
 
-async function desenharLista(transacoes, pedido) {
+// As cobranças futuras do mês escolhido que passam pelos filtros (conta, categoria, tipo e dia).
+function futurasDoFiltro(assinaturas) {
+  if (filtro.tipo === 'entrada') return []; // assinatura é sempre saída
+  return cobrancasDoMes(assinaturas, filtro.mes, new Date().toISOString())
+    .filter((f) => (!filtro.conta_id || f.assinatura.conta_id === filtro.conta_id)
+      && (!filtro.categoria || f.assinatura.categoria === filtro.categoria)
+      && (!filtro.dia || deDataHora(f.data_hora).data === filtro.dia))
+    .map((f) => ({ // no formato de uma linha de "lancamentos", marcada como futura
+      id: f.assinatura.id, titulo: f.assinatura.titulo, valor: f.assinatura.valor, categoria: f.assinatura.categoria,
+      conta_id: f.assinatura.conta_id, tipo: 'saida', data_hora: f.data_hora, assinatura_id: f.assinatura.id, futura: true,
+    }));
+}
+
+async function desenharLista(reais, futuras, pedido) {
+  // Reais e futuras juntas, da mais nova para a mais antiga (ISO com mesmo fuso ordena como texto só se o
+  // fuso for igual; por isso comparamos como datas).
+  const transacoes = [...reais, ...futuras].sort((x, y) => new Date(y.data_hora) - new Date(x.data_hora));
   if (transacoes.length === 0) {
     // Lista vazia: contamos TODAS as transações para saber qual aviso faz sentido.
     const { count, error } = await banco.from('transacoes').select('id', { count: 'exact', head: true });
@@ -230,7 +217,7 @@ async function desenharLista(transacoes, pedido) {
   desenharItens(transacoes);
 }
 
-// Os itens agrupados por dia ("Hoje", "Ontem", "Sex, 27 nov"). Serve aos dois modos da lista.
+// Os itens agrupados por dia ("Hoje", "Ontem", "Sex, 27 nov").
 function desenharItens(transacoes) {
   const hoje = agora().data;
   const ontem = deDataHora(new Date(Date.now() - 86400000).toISOString()).data;
@@ -242,64 +229,8 @@ function desenharItens(transacoes) {
       diaAtual = data;
       areaLista.append(elemento('p', 'dia', data === hoje ? 'Hoje' : data === ontem ? 'Ontem' : rotuloDoDia(data)));
     }
-    areaLista.append(itemDaLista(t, porId[t.conta_id], hora));
+    areaLista.append(t.futura ? itemFutura(t, porId[t.conta_id], hora) : itemDaLista(t, porId[t.conta_id], hora));
   }
-}
-
-// --- Modo "Por fatura" ---
-
-async function carregarPorFatura(pedido) {
-  const fatura = `${filtro.mes}-01`; // a fatura é identificada pelo 1º dia do mês em que fecha
-  let consulta = banco.from('lancamentos').select('*')
-    .eq('conta_id', filtro.fatura).eq('fatura', fatura)
-    .order('data_hora', { ascending: false });
-  for (const nome of ['categoria', 'tipo']) {
-    if (filtro[nome]) consulta = consulta.eq(nome, filtro[nome]);
-  }
-  // As faturas do cartão inteiro: a situação (aberta, futura...) de uma depende das outras.
-  const [itens, faturas] = await Promise.all([consulta, banco.from('faturas').select('*').eq('cartao_id', filtro.fatura)]);
-  if (pedido !== ultimoPedido) return; // chegou depois de uma busca mais nova: descarta
-  const erro = itens.error || faturas.error;
-  if (erro) return mostrarFalhaNaLista(erro, carregar);
-
-  areaLista.textContent = '';
-  const linha = situacoesDasFaturas(faturas.data, agora().data).find((f) => f.fatura === fatura);
-  if (linha) areaLista.append(resumoDaFatura(linha));
-  if (itens.data.length === 0) {
-    areaLista.append(elemento('p', 'ajuda', 'Nada nesta fatura.'));
-    return;
-  }
-  desenharItens(itens.data);
-}
-
-// '2026-12-11' → "11/12"
-const diaMes = (data) => `${data.slice(8)}/${data.slice(5, 7)}`;
-
-// O resumo no topo: total, fecha/vence, pago/falta e o botão que abre a tela da fatura (de onde se paga).
-function resumoDaFatura(f) {
-  const hoje = agora().data;
-  const caixa = elemento('div', 'resumo');
-  const titulo = elemento('div', 'linha');
-  const nome = elemento('strong', '', `Fatura de ${nomeDoMes(filtro.mes)}`);
-  nome.append(elemento('span', 'etiqueta', NOMES_SITUACAO[f.situacao]));
-  titulo.append(nome);
-  caixa.append(titulo, elemento('div', 'total', formatarReais(f.total)));
-  const datas = elemento('div', 'linha');
-  datas.append(elemento('span', '',
-    `${f.fechamento < hoje ? 'Fechou' : 'Fecha'} ${diaMes(f.fechamento)} · ${f.vencimento < hoje ? 'Venceu' : 'Vence'} ${diaMes(f.vencimento)}`));
-  const pago = elemento('div', 'linha');
-  pago.append(elemento('span', '', `Pago ${formatarReais(f.pago)}`));
-  if (f.restante > 0) pago.append(elemento('span', 'falta', `Falta ${formatarReais(f.restante)}`));
-  else if (f.restante < 0) pago.append(elemento('span', 'falta', `Crédito ${formatarReais(-f.restante)}`));
-  const abrir = elemento('button', 'botao-secundario', 'Abrir fatura ›');
-  abrir.type = 'button';
-  abrir.addEventListener('click', () => {
-    const cartao = contas.find((c) => c.id === filtro.fatura);
-    // Abre na fatura que está na tela (o mês de Transações), e não na atual do cartão.
-    abrirFatura(cartao, contas.filter((c) => c.tipo === 'corrente'), carregar, `${filtro.mes}-01`);
-  });
-  caixa.append(datas, pago, abrir);
-  return caixa;
 }
 
 const formatoDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: FUSO_FIXO });
@@ -344,6 +275,15 @@ export function itemDaTransacao(t, conta, hora) {
 function itemDaLista(t, conta, hora) {
   const item = itemDaTransacao(t, conta, hora);
   item.addEventListener('click', () => abrirCompra(t));
+  return item;
+}
+
+// Cobrança futura de assinatura: esmaecida; tocar abre a janela das assinaturas (onde se muda ou desativa).
+function itemFutura(t, conta, hora) {
+  const item = itemDaTransacao(t, conta, hora);
+  item.classList.add('futura');
+  item.querySelector('.nome').append(elemento('span', 'etiqueta', 'Futura'));
+  item.addEventListener('click', () => abrirAssinaturas(contas, carregar));
   return item;
 }
 
