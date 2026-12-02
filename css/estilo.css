@@ -291,6 +291,7 @@ select {
 /* rótulo de um grupo de botões (o <label> só serve para um campo só) */
 .rotulo-campo { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
 .item.apagada { opacity: 0.5; cursor: default; }
+.item.futura { opacity: 0.6; } /* cobrança de assinatura que ainda vai acontecer */
 /* Faixa da fatura colada embaixo do cartão, em Contas e cartões */
 .item.com-faixa { border-radius: 10px 10px 0 0; margin-bottom: 0; }
 .faixa-fatura {

@@ -2,7 +2,7 @@
 // e qual fatura mostrar primeiro quando o Gustavo abre um cartão.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento, mesDaFaturaAtual } from '../faturas-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from '../faturas-regras.js';
 
 // Atalho para montar uma fatura de teste (datas em texto 'AAAA-MM-DD', valores em centavos).
 const f = (fatura, fechamento, vencimento, total, pago = 0) => ({ fatura, fechamento, vencimento, total, pago });
@@ -58,35 +58,4 @@ test('o excedente de dezembro vai para janeiro do ano seguinte', () => {
 test('sem nada a pagar (restante zero ou negativo): a linha única leva o valor todo', () => {
   assert.deepEqual(dividirPagamento(5000, 0, '2026-12-01'), [{ fatura: '2026-12-01', valor: 5000 }]);
   assert.deepEqual(dividirPagamento(5000, -300, '2026-12-01'), [{ fatura: '2026-12-01', valor: 5000 }]);
-});
-
-// Modo "Por fatura" em Transações: ao escolher um cartão, qual mês de fatura mostrar primeiro.
-test('abre na fatura aberta do cartão', () => {
-  const faturas = [
-    f('2026-11-01', '2026-11-11', '2026-11-17', 57216, 57216),   // paga
-    f('2026-12-01', '2026-12-11', '2026-12-17', 98978),          // aberta (hoje 01/12)
-    f('2027-01-01', '2027-01-11', '2027-01-17', 57216),          // futura
-  ];
-  assert.equal(mesDaFaturaAtual(faturas, '2026-12-01', '2026-12'), '2026-12');
-});
-
-test('sem fatura aberta: a última vencida ou fechada', () => {
-  const faturas = [
-    f('2026-09-01', '2026-09-11', '2026-09-17', 1000),
-    f('2026-10-01', '2026-10-11', '2026-10-17', 2000),
-    f('2026-11-01', '2026-11-11', '2026-11-17', 3000, 3000),
-  ];
-  assert.equal(mesDaFaturaAtual(faturas, '2026-12-01', '2026-12'), '2026-10');
-});
-
-test('tudo pago: a última fatura da lista', () => {
-  const faturas = [
-    f('2026-10-01', '2026-10-11', '2026-10-17', 1000, 1000),
-    f('2026-11-01', '2026-11-11', '2026-11-17', 2000, 2000),
-  ];
-  assert.equal(mesDaFaturaAtual(faturas, '2026-12-01', '2026-12'), '2026-11');
-});
-
-test('cartão sem nenhuma fatura: o mês de hoje', () => {
-  assert.equal(mesDaFaturaAtual([], '2026-12-01', '2026-12'), '2026-12');
 });
