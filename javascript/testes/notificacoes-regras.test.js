@@ -19,6 +19,7 @@ test('estado: cada situação tem sua tela', () => {
   assert.equal(estadoDasNotificacoes({ ...base, permissao: 'granted', inscrito: true }), 'ligado');
 });
 
-test('os tipos de aviso desta etapa são os 3 do robô', () => {
-  assert.deepEqual(TIPOS_DE_AVISO.map((t) => t.tipo), ['fatura_vence', 'fatura_fechou', 'assinatura_amanha']);
+test('os tipos de aviso são os 9 do robô (iguais ao check do SQL 12)', () => {
+  assert.deepEqual(TIPOS_DE_AVISO.map((t) => t.tipo), ['fatura_vence', 'fatura_fechou', 'assinatura_amanha',
+    'orcamento', 'saldo_negativo', 'meta', 'ultima_parcela', 'resumo_mes', 'cotacao_parada']);
 });
