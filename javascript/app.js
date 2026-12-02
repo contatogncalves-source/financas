@@ -15,6 +15,7 @@ import { desenharTransacoes } from './transacoes.js';
 import { desenharInicio } from './inicio.js';
 import { desenharMetas } from './metas.js';
 import { desenharInvestimentos } from './investimentos.js';
+import { desenharNotificacoes } from './notificacoes.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -57,7 +58,9 @@ function mostrarTela(nome) {
       <h1 class="titulo-grande">Perfil</h1>
       <div class="ficha"><small>Nome</small><span>${NOME_EXIBIDO}</span></div>
       <div class="ficha"><small>E-mail</small><span id="perfil-email"></span></div>
+      <section class="bloco" id="perfil-notificacoes" aria-label="Notificações"></section>
       <button id="botao-sair" class="botao-secundario" type="button">Sair da conta</button>`;
+    desenharNotificacoes(document.getElementById('perfil-notificacoes'));
     // textContent (e não innerHTML) para o texto nunca ser interpretado como HTML.
     document.getElementById('perfil-email').textContent = usuario ? usuario.email : '';
     document.getElementById('botao-sair').addEventListener('click', sair);
