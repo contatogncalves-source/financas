@@ -425,3 +425,6 @@ select {
 .mov > span:first-child { min-width: 0; }
 .mov > span:last-child { flex: none; white-space: nowrap; font-weight: 600; }
 .mov .det { display: block; color: var(--apagado); font-size: 12px; font-weight: 400; }
+
+/* 15) Transações "Por fatura": o botão "Abrir fatura" dentro do resumo */
+.resumo .botao-secundario { margin-top: 10px; min-height: 40px; padding: 8px 16px; }
