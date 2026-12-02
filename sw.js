@@ -11,7 +11,7 @@
 // As bibliotecas da CDN (Supabase e Chart.js) também são guardadas: sem elas, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v11';
+const VERSAO = 'v12';
 const CACHE = `financas-${VERSAO}`;
 // Mesmos endereços dos <script> no index.html (versões fixas, nunca mudam de conteúdo).
 const BIBLIOTECAS = [
@@ -44,6 +44,8 @@ const CASCA = [
   'javascript/login.js',
   'javascript/mensagens.js',
   'javascript/metas.js',
+  'javascript/notificacoes-regras.js',
+  'javascript/notificacoes.js',
   'javascript/orcamento-regras.js',
   'javascript/orcamento.js',
   'javascript/metas-regras.js',
@@ -106,4 +108,28 @@ self.addEventListener('fetch', (evento) => {
       // Sem rede: usa a cópia. "ignoreSearch" ignora o que vem depois do "?" na URL.
       .catch(() => caches.match(pedido, { ignoreSearch: true })),
   );
+});
+
+// "push": chegou um aviso do robô. O conteúdo vem cifrado e o navegador já o abre aqui como JSON
+// ({ titulo, texto, url }). Mostrar a notificação é obrigatório (userVisibleOnly): sem isso o Android
+// mostraria um aviso genérico "o app foi atualizado em segundo plano".
+self.addEventListener('push', (evento) => {
+  let aviso = {};
+  try { aviso = evento.data ? evento.data.json() : {}; } catch { aviso = {}; }
+  evento.waitUntil(self.registration.showNotification(aviso.titulo || 'Finanças', {
+    body: aviso.texto || '',
+    icon: 'icones/icone-192.png',
+    badge: 'icones/icone-192.png',
+    data: { url: aviso.url || '' },
+  }));
+});
+
+// "notificationclick": tocou no aviso → abre o app (ou traz a aba já aberta) na tela do aviso.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const alvo = new URL(evento.notification.data?.url || './', self.registration.scope).href;
+  evento.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
+    const aberta = janelas.find((j) => j.url.startsWith(self.registration.scope));
+    return aberta ? aberta.focus().then((j) => j.navigate(alvo)) : self.clients.openWindow(alvo);
+  }));
 });

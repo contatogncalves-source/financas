@@ -1,0 +1,49 @@
+# avisos.yml — agenda o robô de avisos (python/avisos/): as notificações de fatura e assinatura.
+#
+# O GitHub liga um computador temporário, baixa este repositório, roda os testes e depois o robô,
+# que olha o Supabase e manda os avisos do dia. As chaves vêm dos "Secrets" do repositório
+# (Settings → Secrets and variables → Actions): SUPABASE_URL, SUPABASE_SECRET_KEY e VAPID_PRIVATE_KEY.
+#
+# Horário (cron, sempre em UTC = Brasília + 3h): '0 11 * * *' = todo dia 11h UTC = 8h em Brasília.
+# O GitHub pode atrasar alguns minutos em horário de muito uso; isso é normal.
+# "workflow_dispatch" cria o botão "Run workflow" para rodar à mão, escolhendo "teste" para mandar uma
+# notificação de teste agora.
+# Atenção: o GitHub desliga workflows agendados de um repositório sem nenhuma atividade por 60 dias.
+
+name: Avisos
+
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      rotina:
+        description: 'Qual rotina rodar'
+        type: choice
+        options: [diaria, teste]
+        default: diaria
+
+permissions:
+  contents: read
+
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Testes do robô
+        working-directory: python
+        run: |
+          pip install pytest pywebpush==2.0.3
+          python -m pytest -q
+      - name: Rodar o robô
+        working-directory: python
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: python -m avisos.robo ${{ inputs.rotina || 'diaria' }}
