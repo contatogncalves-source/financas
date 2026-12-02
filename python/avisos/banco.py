@@ -29,7 +29,10 @@ class BancoAvisos(Banco):
         return {linha["chave"] for linha in linhas}
 
     def anotar_enviado(self, user_id, chave):
-        self._upsert("avisos_enviados", [{"user_id": user_id, "chave": chave}])
+        # ignore-duplicates = INSERT que ignora chave repetida; só precisa de permissão de INSERT (o grant do
+        # robô nesta tabela é select + insert), ao contrário do upsert, que também exigiria UPDATE.
+        self._pedir("POST", "avisos_enviados", [{"user_id": user_id, "chave": chave}],
+                    {"Prefer": "resolution=ignore-duplicates,return=minimal"})
 
     def apagar_dispositivo(self, id_):
         self._pedir("DELETE", f"dispositivos_push?id=eq.{id_}", extra={"Prefer": "return=minimal"})

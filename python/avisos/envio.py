@@ -25,6 +25,7 @@ def enviar_push(dispositivo, aviso, chave_privada):
             data=corpo,
             vapid_private_key=chave_privada,
             vapid_claims={"sub": ASSUNTO},
+            timeout=20,  # um serviço de push travado não pode segurar o robô
             ttl=12 * 3600,  # se o celular estiver desligado, o aviso vale por 12 horas
         )
         return "ok"

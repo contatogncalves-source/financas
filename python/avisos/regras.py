@@ -29,8 +29,9 @@ def avisos_de_faturas(faturas, cartoes, hoje):
     """Avisos 'vence em 3 dias / amanhã' e 'fechou'.
 
     faturas: linhas da visão "faturas" (cartao_id, fatura, total, pago, fechamento, vencimento);
-    cartoes: {id: nome}. 'vence' só quando ainda falta pagar; 'fechou' vale hoje ou ontem (tolera um
-    dia de atraso do robô). Fora disso, nada: aviso velho não ajuda.
+    cartoes: {id: nome}. 'vence' só quando ainda falta pagar; 'fechou' vale a partir do dia SEGUINTE ao
+    fechamento (compra feita até o dia do fechamento ainda entra na fatura, então só depois o valor é final) e
+    tolera um dia de atraso do robô. Fora disso, nada: aviso velho não ajuda.
     """
     avisos = []
     for f in faturas:
@@ -48,7 +49,7 @@ def avisos_de_faturas(faturas, cartoes, hoje):
                 "url": "#contas",
             })
         atraso = (hoje - date.fromisoformat(f["fechamento"])).days
-        if f["total"] > 0 and atraso in (0, 1):
+        if f["total"] > 0 and atraso in (1, 2):
             avisos.append({
                 "tipo": "fatura_fechou", "chave": f"fechou:{f['cartao_id']}:{f['fatura']}",
                 "titulo": f"Fatura {nome} fechou",

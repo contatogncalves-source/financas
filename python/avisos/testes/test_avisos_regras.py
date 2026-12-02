@@ -42,15 +42,24 @@ def test_vence_nao_avisa_fora_dos_dias_nem_fatura_paga():
     assert avisos_de_faturas([fatura(total=0)], CARTOES, date(2026, 12, 14)) == []
 
 
-def test_fechou_hoje_ou_ontem_com_valor_final():
-    hoje = avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 11))
-    assert hoje[0]["tipo"] == "fatura_fechou"
-    assert hoje[0]["titulo"] == "Fatura Itaú Platinum fechou"
-    assert hoje[0]["texto"] == "Valor final R$ 686,32. Vence dia 17."
-    assert hoje[0]["chave"] == "fechou:c1:2026-12-01"
-    assert len(avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 12))) == 1   # robô atrasou um dia
-    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 13)) == []        # velho demais
+def test_fechou_so_a_partir_do_dia_seguinte_quando_o_valor_ja_e_final():
+    # compra feita ATÉ o dia do fechamento ainda entra na fatura: no próprio dia o total pode mudar
+    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 11)) == []
+    ontem = avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 12))
+    assert ontem[0]["tipo"] == "fatura_fechou"
+    assert ontem[0]["titulo"] == "Fatura Itaú Platinum fechou"
+    assert ontem[0]["texto"] == "Valor final R$ 686,32. Vence dia 17."
+    assert ontem[0]["chave"] == "fechou:c1:2026-12-01"
+    assert len(avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 13))) == 1   # robô atrasou um dia
+    assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 14)) == []        # velho demais
     assert avisos_de_faturas([fatura()], CARTOES, date(2026, 12, 10)) == []        # ainda não fechou
+
+
+def test_virada_de_ano_vence_e_assinatura():
+    f = fatura(mes="2027-01-01", fechamento="2026-12-26", vencimento="2027-01-02")
+    assert avisos_de_faturas([f], CARTOES, date(2026, 12, 30))[0]["chave"] == "vence3:c1:2027-01-01"
+    a = assinatura(inicio="2026-12-31T15:00:00+00:00", ultimo_ciclo=0)  # 31/12; ciclo 1 = 31/01
+    assert len(avisos_de_assinaturas([a], CONTAS, date(2027, 1, 30))) == 1
 
 
 def test_cartao_desconhecido_e_ignorado():

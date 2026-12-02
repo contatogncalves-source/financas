@@ -22,7 +22,7 @@ Anti-objetivo: aviso repetido ou velho; vazar valores em log do GitHub (log do r
 3. **Banco** (`sql/11_notificacoes.sql`): `dispositivos_push`, `avisos_preferencias (tipo, ativo; sem linha = ligado)`, `avisos_enviados (chave única por aviso)`. RLS: o app lê/grava só o que é dele; o robô (`service_role`) ganha só os grants que usa, como no `07c`.
 4. **Robô (`python/avisos/`, workflow `avisos.yml`, 11:00 UTC = 8h Brasília)**: lê faturas, assinaturas, aparelhos e preferências; as regras são funções puras (hoje em Brasília, fuso fixo −03:00) que devolvem os avisos do dia; o que já está em `avisos_enviados` é descartado; envia com `pywebpush`; grava em `avisos_enviados` só o que foi aceito pelo serviço de push; aparelho que responde 404/410 (desinstalado) é removido.
    - Fatura vence: dias até o vencimento = 3 ou 1 **e** falta pagar > 0. Chave `vence3|vence1:cartão:fatura`.
-   - Fatura fechou: fechamento é hoje ou ontem (tolera um dia de atraso do robô) e total > 0. Chave `fechou:cartão:fatura`.
+   - Fatura fechou: fechamento foi há 1 ou 2 dias (no próprio dia o total ainda pode mudar; tolera um dia de atraso do robô) e total > 0. Chave `fechou:cartão:fatura`.
    - Assinatura amanhã: ativa, ciclo seguinte ao último cobrado cai amanhã (dia do `inicio`, ajustado ao último dia do mês). Chave `assinatura:id:ciclo`.
 5. **Chaves**: um par VAPID gerado por script (`python/gerar_vapid.py`); a pública vai para `config.js`, a privada para o Secret `VAPID_PRIVATE_KEY`. O contato exigido pelo protocolo é o endereço do site (não o e-mail dele).
 

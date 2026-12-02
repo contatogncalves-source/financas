@@ -80,3 +80,42 @@ def test_erro_inesperado_no_envio_nao_derruba_o_robo():
 
     rodar(banco, explode, date(2026, 12, 14))
     assert banco.anotados == []
+
+
+def test_erro_de_banco_com_um_usuario_nao_impede_o_outro():
+    class DoisUsuarios(BancoFalso):
+        def dispositivos(self):
+            return [{"id": "d1", "user_id": "u1", "endpoint": "https://p/1", "p256dh": "x", "auth": "y"},
+                    {"id": "d2", "user_id": "u2", "endpoint": "https://p/2", "p256dh": "x", "auth": "y"}]
+
+        def contas(self):
+            return [{"id": "c1", "user_id": "u1", "descricao": "Itaú", "tipo": "credito"},
+                    {"id": "c2", "user_id": "u2", "descricao": "Nubank", "tipo": "credito"}]
+
+        def faturas(self):
+            f = super().faturas()[0]
+            return [f, {**f, "cartao_id": "c2"}]
+
+        def enviados(self, user_id):
+            if user_id == "u1":
+                raise RuntimeError("Supabase caiu")
+            return set()
+
+    banco = DoisUsuarios()
+    rodar(banco, lambda d, a: "ok", date(2026, 12, 14))
+    assert banco.anotados == [("u2", "vence3:c2:2026-12-01")]
+
+
+def test_falha_ao_anotar_nao_derruba_o_robo():
+    class NaoAnota(BancoFalso):
+        def anotar_enviado(self, user_id, chave):
+            raise RuntimeError("Supabase caiu")
+
+    rodar(NaoAnota(), lambda d, a: "ok", date(2026, 12, 14))  # não pode levantar exceção
+
+
+def test_um_aparelho_ok_e_outro_falhou_anota_e_nao_apaga():
+    banco = BancoFalso()
+    respostas = {"d1": "ok", "d2": "falhou"}
+    rodar(banco, lambda d, a: respostas[d["id"]], date(2026, 12, 14))
+    assert banco.anotados == [("u1", "vence3:c1:2026-12-01")] and banco.apagados == []

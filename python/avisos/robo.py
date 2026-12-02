@@ -33,29 +33,39 @@ def rodar(banco, enviar, hoje):
     assinaturas = banco.assinaturas()
     enviados_agora = 0
     for user_id in sorted({d["user_id"] for d in dispositivos}):
-        meus = [d for d in dispositivos if d["user_id"] == user_id]
-        minhas_contas = {c["id"]: c["descricao"] for c in contas if c["user_id"] == user_id}
-        cartoes = {c["id"]: c["descricao"] for c in contas if c["user_id"] == user_id and c["tipo"] == "credito"}
-        avisos = (regras.avisos_de_faturas([f for f in faturas if f["cartao_id"] in cartoes], cartoes, hoje)
-                  + regras.avisos_de_assinaturas([a for a in assinaturas if a["user_id"] == user_id], minhas_contas, hoje))
-        avisos = regras.filtrar(avisos, banco.enviados(user_id), banco.desligados(user_id))
-        for aviso in avisos:
-            aceito = False
-            for d in list(meus):
-                try:
-                    resultado = enviar(d, aviso)
-                except Exception as erro:  # um aparelho com problema não pode parar os outros avisos
-                    print(f"falha ao enviar para um aparelho: {type(erro).__name__}")
-                    continue
-                if resultado == "ok":
-                    aceito = True
-                elif resultado == "morto":
-                    banco.apagar_dispositivo(d["id"])
-                    meus.remove(d)
-            if aceito:
-                banco.anotar_enviado(user_id, aviso["chave"])
-                enviados_agora += 1
+        try:
+            enviados_agora += _avisos_da_pessoa(banco, enviar, hoje, user_id, dispositivos, contas, faturas, assinaturas)
+        except Exception as erro:  # um problema com uma pessoa não pode impedir os avisos das outras
+            print(f"falha ao processar uma pessoa: {type(erro).__name__}")
     print(f"avisos enviados: {enviados_agora}")
+
+
+def _avisos_da_pessoa(banco, enviar, hoje, user_id, dispositivos, contas, faturas, assinaturas):
+    """Monta e envia os avisos de uma pessoa. Devolve quantos foram aceitos por algum aparelho."""
+    enviados_agora = 0
+    meus = [d for d in dispositivos if d["user_id"] == user_id]
+    minhas_contas = {c["id"]: c["descricao"] for c in contas if c["user_id"] == user_id}
+    cartoes = {c["id"]: c["descricao"] for c in contas if c["user_id"] == user_id and c["tipo"] == "credito"}
+    avisos = (regras.avisos_de_faturas([f for f in faturas if f["cartao_id"] in cartoes], cartoes, hoje)
+              + regras.avisos_de_assinaturas([a for a in assinaturas if a["user_id"] == user_id], minhas_contas, hoje))
+    avisos = regras.filtrar(avisos, banco.enviados(user_id), banco.desligados(user_id))
+    for aviso in avisos:
+        aceito = False
+        for d in list(meus):
+            try:
+                resultado = enviar(d, aviso)
+            except Exception as erro:  # um aparelho com problema não pode parar os outros avisos
+                print(f"falha ao enviar para um aparelho: {type(erro).__name__}")
+                continue
+            if resultado == "ok":
+                aceito = True
+            elif resultado == "morto":
+                banco.apagar_dispositivo(d["id"])
+                meus.remove(d)
+        if aceito:
+            banco.anotar_enviado(user_id, aviso["chave"])
+            enviados_agora += 1
+    return enviados_agora
 
 
 def principal(argv):

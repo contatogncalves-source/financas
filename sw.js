@@ -127,9 +127,13 @@ self.addEventListener('push', (evento) => {
 // "notificationclick": tocou no aviso → abre o app (ou traz a aba já aberta) na tela do aviso.
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
-  const alvo = new URL(evento.notification.data?.url || './', self.registration.scope).href;
+  // só aceita destino interno ("#contas"): o conteúdo vem do nosso robô, mas nunca abre endereço de fora
+  const destino = evento.notification.data?.url;
+  const alvo = new URL(typeof destino === 'string' && destino.startsWith('#') ? destino : './', self.registration.scope).href;
   evento.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
     const aberta = janelas.find((j) => j.url.startsWith(self.registration.scope));
-    return aberta ? aberta.focus().then((j) => j.navigate(alvo)) : self.clients.openWindow(alvo);
+    return aberta
+      ? aberta.focus().then((j) => j.navigate(alvo)).catch(() => self.clients.openWindow(alvo))
+      : self.clients.openWindow(alvo);
   }));
 });

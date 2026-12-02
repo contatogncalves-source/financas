@@ -111,9 +111,14 @@ export async function desenharNotificacoes(area) {
   desativar.addEventListener('click', async () => {
     desativar.disabled = true;
     const { endpoint } = assinatura;
-    await assinatura.unsubscribe();
-    await banco.from('dispositivos_push').delete().eq('endpoint', endpoint);
-    desenharNotificacoes(area);
+    try {
+      await assinatura.unsubscribe();
+      await banco.from('dispositivos_push').delete().eq('endpoint', endpoint); // se falhar, o robô limpa sozinho (404/410)
+      desenharNotificacoes(area);
+    } catch (erro) {
+      desativar.disabled = false;
+      falhar(mensagemErro(erro, 'Não foi possível desativar. Tente de novo.'));
+    }
   });
   corpo.append(aviso, desativar);
 }
