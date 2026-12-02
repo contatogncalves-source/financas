@@ -1,28 +1,36 @@
 /*
   estilo.css — toda a aparência do app.
 
-  Por quê: as cores, fontes e formas vêm do DESIGN.md (fundo creme, tinta escura,
-  laranja só no botão principal). Ficam guardadas em "variáveis CSS" (--nome) no :root,
-  para que trocar uma cor seja mudar uma linha só.
+  Por quê: o visual segue o estilo do Polar (polar.sh), lido do CSS real do site: fundo quase preto,
+  cartões cinza-escuros com contorno fino, texto branco, botões em pílula, sem cor de destaque.
+  Cores, fontes e formas ficam em "variáveis CSS" (--nome) no :root: trocar uma cor é mudar uma linha.
+  Os nomes das variáveis vêm do tema antigo (creme e laranja); só os VALORES mudaram:
+    --canvas = fundo da página · --cartao = cartões · --osso = superfície um degrau acima
+    --tinta = títulos e destaque (branco) · --laranja = botão principal (agora branco, texto preto)
 
   Organização: 1) variáveis  2) base  3) casca e cabeçalho  4) navegação no celular
   5) navegação no computador  6) peças de conteúdo
 */
 
-/* 1) Variáveis (tokens do DESIGN.md) */
+/* 1) Variáveis (tokens do estilo Polar) */
 :root {
-  --canvas: #f9f7f3;        /* fundo creme */
-  --osso: #f3f0e8;          /* superfície levemente mais escura */
-  --cartao: #ffffff;        /* papéis brancos */
-  --tinta: #202020;         /* títulos e destaques */
-  --texto: #3a3a3a;         /* texto normal */
-  --apagado: #646464;       /* texto secundário */
-  --linha: rgba(32, 32, 32, 0.12);
-  --laranja: #ea2804;       /* SÓ no botão principal de cada tela */
-  --laranja-forte: #c01f00; /* laranja pressionado */
-  --verde: #2b9a66;         /* entradas de dinheiro */
-  --foco: rgba(59, 130, 246, 0.5);
-  --fonte-titulo: 'Bricolage Grotesque', system-ui, sans-serif;
+  color-scheme: dark;       /* campos de data, listas e barras de rolagem nativos também ficam escuros */
+  --canvas: #090909;        /* fundo da página */
+  --osso: #181818;          /* superfície um degrau acima dos cartões (campos, etiquetas, blocos) */
+  --cartao: #111111;        /* cartões */
+  --tinta: #ffffff;         /* títulos e destaques */
+  --texto: #d9d9d9;         /* texto normal */
+  --apagado: #858585;       /* texto secundário (contraste 5:1 sobre os cartões) */
+  --linha: #212121;         /* contorno fino de cartões e campos */
+  --linha-forte: #3a3a3a;   /* contorno ao passar o mouse e em campos com erro */
+  --laranja: #ffffff;       /* botão principal: pílula branca (o nome vem do tema antigo) */
+  --laranja-forte: #d9d9d9; /* botão principal pressionado */
+  --sobre-principal: #000000; /* texto sobre o botão principal */
+  --verde: #3ecf8e;         /* entradas de dinheiro */
+  --ambar: #e0a030;         /* atenção */
+  --vermelho: #f0605a;      /* erro e orçamento estourado */
+  --foco: rgba(255, 255, 255, 0.7);
+  --fonte-titulo: 'Inter', system-ui, sans-serif;
   --fonte-texto: 'Inter', system-ui, sans-serif;
   --altura-barra: 64px;
 }
@@ -34,7 +42,8 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--texto);
-  font: 400 15px/1.5 var(--fonte-texto);
+  font: 450 15px/1.5 var(--fonte-texto);
+  letter-spacing: 0.015em;
   -webkit-tap-highlight-color: transparent; /* tira o "flash" azul ao tocar no Android */
 }
 svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -43,10 +52,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 
 .titulo-grande {
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--tinta);
-  line-height: 1.0;
-  letter-spacing: -0.03em; /* letras mais juntas, como pede o DESIGN.md */
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-size: 32px;
   margin: 0 0 16px;
 }
@@ -77,7 +86,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 }
 #navegacao a {
   color: var(--apagado); text-decoration: none;
-  font: 600 11px var(--fonte-texto);
+  font: 550 11px var(--fonte-texto);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   min-width: 64px; min-height: 44px; justify-content: center;
 }
@@ -104,7 +113,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   max-width: 360px; margin: 0 auto;
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px;
   background: var(--cartao); border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--linha); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   /* escondido: transparente, um pouco abaixo e sem receber toques */
   opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden;
   transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
@@ -113,13 +122,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 #popup-areas a {
   flex-direction: row; justify-content: flex-start; gap: 8px;
   min-width: 0; min-height: 44px; padding: 8px 10px;
-  background: var(--osso); border-radius: 10px;
+  background: var(--osso); border-radius: 12px;
   color: var(--tinta); font-size: 13px; line-height: 1.2;
 }
 #popup-areas a svg { width: 20px; height: 20px; padding: 0; flex: none; background: none; }
 #popup-areas a[aria-current="page"] { outline: 1.5px solid var(--tinta); }
 
-.veu { position: fixed; inset: 0; z-index: 15; background: rgba(32, 32, 32, 0.28); }
+.veu { position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.6); }
 
 /* Quem prefere menos movimento (configuração do celular) não vê a animação */
 @media (prefers-reduced-motion: reduce) {
@@ -133,7 +142,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
   .marca {
     display: flex; align-items: center; gap: 10px;
     position: fixed; top: 28px; left: 24px; z-index: 25; /* acima da coluna lateral */
-    font: 700 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.03em;
+    font: 450 26px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.03em;
   }
   .marca i { width: 22px; height: 22px; border-radius: 9999px; background: var(--laranja); }
   #tela { padding: 24px 32px 48px; }
@@ -169,17 +178,17 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .login-marca { width: 44px; height: 44px; border-radius: 9999px; background: var(--laranja); margin-bottom: 32px; }
 .login-titulo { font-size: 40px; margin: 0; }
 .login-sub { color: var(--apagado); margin: 12px 0 40px; }
-.login-erro { color: var(--tinta); font-size: 14px; background: var(--osso); border-radius: 10px; padding: 12px 16px; margin: 0 0 20px; }
-label { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
+.login-erro { color: var(--tinta); font-size: 14px; background: var(--osso); border-radius: 12px; padding: 12px 16px; margin: 0 0 20px; }
+label { display: block; font: 550 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
 input {
   width: 100%; min-height: 44px; margin-bottom: 16px; padding: 10px 18px;
-  font: 400 16px var(--fonte-texto); /* 16px: abaixo disso o celular dá zoom ao tocar no campo */
+  font: 450 16px var(--fonte-texto); /* 16px: abaixo disso o celular dá zoom ao tocar no campo */
   color: var(--tinta); background: var(--cartao);
   border: 1px solid var(--linha); border-radius: 9999px;
 }
 .botao-principal {
   width: 100%; min-height: 46px; margin-top: 8px; padding: 12px;
-  font: 600 15px var(--fonte-texto); color: #fff;
+  font: 550 15px var(--fonte-texto); color: var(--sobre-principal);
   background: var(--laranja); border: 0; border-radius: 9999px; cursor: pointer;
 }
 .botao-principal:active { background: var(--laranja-forte); }
@@ -188,50 +197,50 @@ input {
 /* 7) Peças de conteúdo */
 .botao-secundario {
   min-height: 44px; padding: 10px 20px; cursor: pointer;
-  font: 600 14px var(--fonte-texto); color: var(--tinta);
+  font: 550 14px var(--fonte-texto); color: var(--tinta);
   background: transparent; border: 1px solid var(--linha); border-radius: 9999px;
 }
-.ficha { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+.ficha { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
 .ficha small { display: block; color: var(--apagado); font-size: 14px; }
 .ficha span { color: var(--tinta); overflow-wrap: anywhere; /* e-mail longo quebra em vez de vazar */ }
-.em-breve { background: var(--osso); border-radius: 10px; padding: 20px; }
-.em-breve strong { display: block; font: 700 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 4px; }
+.em-breve { background: var(--osso); border-radius: 12px; padding: 20px; }
+.em-breve strong { display: block; font: 450 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 4px; }
 
 /* 8) Contas e cartões (mockup da etapa 2) */
 .topo-area { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
 .topo-area .titulo-grande { margin: 0; font-size: 28px; }
 .botao-novo { width: auto; flex: none; white-space: nowrap; min-height: 40px; margin: 0; padding: 8px 16px; font-size: 14px; }
-h2.secao { font: 700 16px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.01em; margin: 24px 0 10px; }
+h2.secao { font: 450 16px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.01em; margin: 24px 0 10px; }
 h2.secao:first-child { margin-top: 0; }
 .item {
   display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
-  background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px;
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px;
   padding: 11px 14px; margin-bottom: 6px; cursor: pointer; font: inherit; color: inherit;
 }
-.item:hover { border-color: rgba(32, 32, 32, 0.3); }
-.item .sigla { flex: none; width: 32px; height: 32px; border-radius: 9999px; background: var(--osso); color: var(--tinta); font: 700 14px var(--fonte-titulo); display: grid; place-items: center; }
+.item:hover { border-color: var(--linha-forte); }
+.item .sigla { flex: none; width: 32px; height: 32px; border-radius: 9999px; background: var(--osso); color: var(--tinta); font: 450 14px var(--fonte-titulo); display: grid; place-items: center; }
 .item .info { flex: 1; min-width: 0; display: block; }
 .item .topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.item .nome { min-width: 0; color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
-.item .valor { flex: none; color: var(--tinta); font-weight: 600; white-space: nowrap; }
+.item .nome { min-width: 0; color: var(--tinta); font-weight: 550; overflow-wrap: anywhere; }
+.item .valor { flex: none; color: var(--tinta); font-weight: 550; white-space: nowrap; }
 .item .valor small { margin-left: 4px; color: var(--apagado); font-weight: 400; font-size: 12px; }
 .item .det { display: block; color: var(--apagado); font-size: 12px; line-height: 1.4; }
-.vazio { text-align: center; background: var(--osso); border-radius: 10px; padding: 32px 20px; }
-.vazio strong { display: block; font: 700 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 6px; }
+.vazio { text-align: center; background: var(--osso); border-radius: 12px; padding: 32px 20px; }
+.vazio strong { display: block; font: 450 18px var(--fonte-titulo); color: var(--tinta); margin-bottom: 6px; }
 .vazio p { margin: 0 0 16px; }
 
 /* Formulário em <dialog>: painel no centro (computador) ou folha que sobe de baixo (celular) */
 dialog.folha {
   width: min(480px, calc(100% - 32px)); max-height: 90dvh; overflow: auto;
-  border: 0; border-radius: 14px; padding: 0; background: var(--canvas); color: var(--texto);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--linha); border-radius: 16px; padding: 0; background: var(--cartao); color: var(--texto);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 }
 /* O espaço interno fica no <form>, não no <dialog>: assim um toque na borda do painel
    cai no formulário, e só um toque no fundo escuro fecha (veja contas.js). */
 .folha form { padding: 24px; }
-dialog.folha::backdrop { background: rgba(32, 32, 32, 0.28); } /* o fundo escuro atrás */
+dialog.folha::backdrop { background: rgba(0, 0, 0, 0.6); } /* o fundo escuro atrás */
 .folha .alca { display: none; }
-.folha h3 { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
+.folha h3 { font: 450 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0 0 16px; }
 @media (max-width: 899px) {
   dialog.folha {
     width: 100%; max-width: 100%; margin: auto 0 0; /* encosta embaixo */
@@ -241,22 +250,22 @@ dialog.folha::backdrop { background: rgba(32, 32, 32, 0.28); } /* o fundo escuro
   .folha .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
 }
 .segmento { display: flex; background: var(--osso); border-radius: 9999px; padding: 4px; margin-bottom: 20px; }
-.segmento button { flex: 1; min-height: 40px; border: 0; border-radius: 9999px; background: none; cursor: pointer; font: 600 14px var(--fonte-texto); color: var(--apagado); }
-.segmento button[aria-pressed="true"] { background: var(--cartao); color: var(--tinta); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.segmento button { flex: 1; min-height: 40px; border: 0; border-radius: 9999px; background: none; cursor: pointer; font: 550 14px var(--fonte-texto); color: var(--apagado); }
+.segmento button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
 .linha2 { display: flex; gap: 10px; }
 .linha2 > div { flex: 1; min-width: 0; }
-.folha input, .folha select { margin-bottom: 12px; }
+.folha input, .folha select { margin-bottom: 12px; background: var(--osso); }
 select {
-  width: 100%; min-height: 44px; padding: 10px 18px; font: 400 16px var(--fonte-texto); color: var(--tinta);
+  width: 100%; min-height: 44px; padding: 10px 18px; font: 450 16px var(--fonte-texto); color: var(--tinta);
   background: var(--cartao); border: 1px solid var(--linha); border-radius: 9999px;
 }
-[aria-invalid="true"] { border-color: var(--tinta); border-width: 1.5px; }
-.msg-erro { font-size: 13px; font-weight: 600; color: var(--tinta); margin: -8px 0 14px 20px; }
+[aria-invalid="true"] { border-color: var(--vermelho); border-width: 1.5px; }
+.msg-erro { font-size: 13px; font-weight: 550; color: var(--vermelho); margin: -8px 0 14px 20px; }
 .msg-erro::before { content: "⚠ "; }
 .acoes { display: flex; gap: 10px; margin-top: 8px; }
 .acoes .botao-principal { margin: 0; }
 .acoes .botao-secundario { flex: none; }
-.excluir { display: block; margin: 20px auto 0; min-height: 44px; background: none; border: 0; cursor: pointer; color: var(--tinta); text-decoration: underline; font: 600 14px var(--fonte-texto); }
+.excluir { display: block; margin: 20px auto 0; min-height: 44px; background: none; border: 0; cursor: pointer; color: var(--tinta); text-decoration: underline; font: 550 14px var(--fonte-texto); }
 
 /* 9) Transações (mockup da etapa 3) */
 .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -265,10 +274,10 @@ select {
   border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); color: var(--tinta);
 }
 .filtros .botao-secundario { min-height: 40px; padding: 8px 16px; }
-.chip { min-height: 40px; padding: 8px 16px; border-radius: 9999px; cursor: pointer; border: 1px solid var(--tinta); background: var(--tinta); color: var(--canvas); font: 600 14px var(--fonte-texto); }
+.chip { min-height: 40px; padding: 8px 16px; border-radius: 9999px; cursor: pointer; border: 1px solid var(--tinta); background: var(--tinta); color: var(--canvas); font: 550 14px var(--fonte-texto); }
 .chip.leve { background: var(--cartao); color: var(--tinta); border-color: var(--linha); }
 /* Os filtros (modo, conta, categoria, tipo, dia) ficam num popup (<dialog class="folha">) aberto pelo botão "Filtros" */
-.dia { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; }
+.dia { font: 550 13px var(--fonte-texto); color: var(--apagado); margin: 18px 0 8px; }
 .dia:first-child { margin-top: 0; }
 .item .valor.entrada { color: var(--verde); }
 /* Selo do banco no canto da sigla: o círculo recorta a logo (que já tem fundo colorido) */
@@ -276,7 +285,7 @@ select {
 .selo {
   position: absolute; right: -8px; bottom: -6px; width: 18px; height: 18px; overflow: hidden;
   border-radius: 9999px; background: var(--tinta); color: var(--canvas); box-shadow: 0 0 0 2px var(--cartao);
-  font: 700 7.5px/18px var(--fonte-texto); text-align: center;
+  font: 450 7.5px/18px var(--fonte-texto); text-align: center;
 }
 .selo img { display: block; width: 100%; height: 100%; transform: scale(1.04); }
 
@@ -284,64 +293,65 @@ select {
 /* Etiqueta pequena ao lado do título ("2/7", "Assinatura", "Aberta"): tinta sobre osso, nunca laranja */
 .etiqueta {
   display: inline-block; margin-left: 6px; padding: 2px 8px; vertical-align: 2px;
-  font: 600 11px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 9999px;
+  font: 550 11px var(--fonte-texto); color: var(--tinta); background: var(--osso); border-radius: 9999px;
 }
-.aviso { font-size: 13px; color: var(--tinta); background: var(--osso); border-radius: 10px; padding: 10px 12px; margin: 0 0 16px; }
+.aviso { font-size: 13px; color: var(--tinta); background: var(--osso); border-radius: 12px; padding: 10px 12px; margin: 0 0 16px; }
 .ajuda { font-size: 13px; color: var(--apagado); margin: -8px 0 16px 4px; }
 /* rótulo de um grupo de botões (o <label> só serve para um campo só) */
-.rotulo-campo { display: block; font: 600 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
+.rotulo-campo { display: block; font: 550 14px var(--fonte-texto); color: var(--tinta); margin: 0 0 8px 4px; }
 .item.apagada { opacity: 0.5; cursor: default; }
-.item.futura { opacity: 0.6; } /* cobrança de assinatura que ainda vai acontecer */
+.item.futura { border-style: dashed; } /* cobrança de assinatura que ainda vai acontecer: contorno tracejado (sem opacidade, para o texto manter o contraste) */
+.item.futura .nome { color: var(--texto); }
 /* Faixa da fatura colada embaixo do cartão, em Contas e cartões */
-.item.com-faixa { border-radius: 10px 10px 0 0; margin-bottom: 0; }
+.item.com-faixa { border-radius: 12px 12px 0 0; margin-bottom: 0; }
 .faixa-fatura {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
-  margin: 0 0 10px; padding: 10px 14px; border: 0; border-radius: 0 0 10px 10px; cursor: pointer;
+  margin: 0 0 10px; padding: 10px 14px; border: 0; border-radius: 0 0 12px 12px; cursor: pointer;
   background: var(--osso); color: var(--tinta); font: 400 13px var(--fonte-texto); text-align: left;
 }
-.faixa-fatura strong { font-weight: 600; }
+.faixa-fatura strong { font-weight: 550; }
 /* Fatura: "‹ dez 2026 ›" e o resumo com total, datas, pago e falta */
 .navega { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .navega button {
   width: 40px; height: 40px; flex: none; border-radius: 9999px; border: 1px solid var(--linha); cursor: pointer;
-  background: var(--cartao); color: var(--tinta); font: 600 18px var(--fonte-texto);
+  background: var(--cartao); color: var(--tinta); font: 550 18px var(--fonte-texto);
 }
 .navega button:disabled { opacity: 0.35; cursor: default; }
-.navega .mes { font: 700 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; text-align: center; }
-.resumo { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
-.resumo .total { font: 700 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
+.navega .mes { font: 450 22px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; text-align: center; }
+.resumo { background: var(--cartao); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.resumo .total { font: 450 30px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; }
 .resumo .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--apagado); margin-top: 4px; }
-.resumo .falta { color: var(--tinta); font-weight: 600; }
+.resumo .falta { color: var(--tinta); font-weight: 550; }
 
 /* 11) Início (mockup da etapa 5) */
-.bloco { background: var(--cartao); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-.bloco h2 { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; }
-.saldo { font: 700 36px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
+.bloco { background: var(--cartao); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.bloco h2 { font: 550 13px var(--fonte-texto); color: var(--apagado); margin: 0 0 8px; }
+.saldo { font: 450 36px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
 .saldo-em { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; border-top: 1px solid var(--linha); margin-top: 12px; padding-top: 12px; }
-.saldo-em label { flex-basis: 100%; color: var(--apagado); font: 600 13px var(--fonte-texto); margin: 0; }
+.saldo-em label { flex-basis: 100%; color: var(--apagado); font: 550 13px var(--fonte-texto); margin: 0; }
 .saldo-em input { width: auto; min-height: 40px; padding: 4px 12px; }
-.saldo-em strong { color: var(--tinta); font: 700 18px var(--fonte-titulo); white-space: nowrap; }
+.saldo-em strong { color: var(--tinta); font: 450 18px var(--fonte-titulo); white-space: nowrap; }
 .previsao { font-size: 12px; color: var(--apagado); margin: 6px 0 0; }
 /* Carrossel: rola de lado e "encaixa" um cartão por vez (scroll-snap). */
 .carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-bottom: 8px; }
 .carrossel::-webkit-scrollbar { display: none; }
-.cartao-cc { flex: 0 0 100%; scroll-snap-align: center; background: var(--tinta); color: var(--canvas); border-radius: 14px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.cartao-cc { flex: 0 0 100%; scroll-snap-align: center; background: var(--osso); color: var(--tinta); border: 1px solid var(--linha); border-radius: 16px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .cartao-cc .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
 .cartao-cc .linha span { min-width: 0; overflow-wrap: anywhere; }
 .cartao-cc img { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
-.cartao-cc small { color: #d3d1c7; font-size: 12px; }
-.cartao-cc .numero { font-weight: 600; font-size: 18px; letter-spacing: 3px; }
+.cartao-cc small { color: var(--apagado); font-size: 12px; }
+.cartao-cc .numero { font-weight: 550; font-size: 18px; letter-spacing: 3px; }
 .bolinhas { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
-.bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(32, 32, 32, 0.25); }
+.bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); }
 .bolinhas span[aria-current] { background: var(--tinta); }
-#inicio-cartoes .faixa-fatura { border-radius: 10px; margin: 0 0 14px; text-decoration: none; }
+#inicio-cartoes .faixa-fatura { border-radius: 12px; margin: 0 0 14px; text-decoration: none; }
 #inicio-cartoes .faixa-fatura span:last-child { white-space: nowrap; }
-.ver-todas { display: block; text-align: right; font: 600 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
+.ver-todas { display: block; text-align: right; font: 550 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
 .vazio-mini { color: var(--apagado); font-size: 14px; margin: 8px 0; }
 .numeros { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-.numeros div { background: var(--osso); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.numeros div { background: var(--osso); border-radius: 12px; padding: 10px 12px; min-width: 0; }
 .numeros small { display: block; color: var(--apagado); font-size: 12px; }
-.numeros strong { display: block; color: var(--tinta); font: 700 17px var(--fonte-titulo); overflow-wrap: anywhere; }
+.numeros strong { display: block; color: var(--tinta); font: 450 17px var(--fonte-titulo); overflow-wrap: anywhere; }
 .numeros strong.entrada { color: var(--verde); }
 #inicio-mes .navega .mes { margin: 0; }
 .grafico { position: relative; } /* a altura vem do inicio.js, conforme o número de barras */
@@ -355,10 +365,10 @@ select {
 }
 
 /* 12) Metas (mockup da etapa 6) */
-.meta { display: block; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; font: inherit; color: var(--texto); cursor: pointer; }
-.meta:hover { border-color: rgba(32, 32, 32, 0.3); }
+.meta { display: block; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; font: inherit; color: var(--texto); cursor: pointer; }
+.meta:hover { border-color: var(--linha-forte); }
 .meta .topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.meta .nome { min-width: 0; color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
+.meta .nome { min-width: 0; color: var(--tinta); font-weight: 550; overflow-wrap: anywhere; }
 .meta .tipo { flex: none; color: var(--apagado); font-size: 12px; }
 .meta .valores { display: block; font-size: 13px; color: var(--tinta); }
 .meta .nota { display: block; font-size: 12px; color: var(--apagado); margin-top: 2px; }
@@ -367,7 +377,7 @@ select {
 .barra span { display: block; height: 100%; border-radius: 9999px; background: var(--tinta); }
 .folha .sub { color: var(--apagado); font-size: 14px; margin: -12px 0 14px; overflow-wrap: anywhere; }
 .folha .numeros { margin-bottom: 14px; }
-.folha .numeros div { background: var(--cartao); }
+.folha .numeros div { background: var(--osso); }
 .botoes-meta { display: flex; gap: 8px; margin-bottom: 16px; }
 .botoes-meta .botao-secundario { flex: 1; min-width: 0; min-height: 44px; padding: 8px; }
 .botoes-meta [hidden] { display: none; }
@@ -380,23 +390,23 @@ select {
 }
 
 /* 13) Investimentos (mockup da etapa 7) */
-.alerta { font-size: 13px; color: var(--tinta); background: #fff4d6; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
-.indicadores { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--osso); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--tinta); margin-bottom: 12px; }
+.alerta { font-size: 13px; color: var(--tinta); background: rgba(224, 160, 48, 0.14); border: 1px solid rgba(224, 160, 48, 0.35); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+.indicadores { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--osso); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--tinta); margin-bottom: 12px; }
 .indicadores small { color: var(--apagado); }
-.grupo-ativos .grupo { font: 600 13px var(--fonte-texto); color: var(--apagado); margin: 14px 0 6px; }
-.ativo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font: inherit; color: var(--texto); cursor: pointer; }
-.ativo:hover { border-color: rgba(32, 32, 32, 0.3); }
+.grupo-ativos .grupo { font: 550 13px var(--fonte-texto); color: var(--apagado); margin: 14px 0 6px; }
+.ativo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; margin-bottom: 6px; font: inherit; color: var(--texto); cursor: pointer; }
+.ativo:hover { border-color: var(--linha-forte); }
 .ativo .esq { min-width: 0; }
-.ativo .codigo { display: block; color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
+.ativo .codigo { display: block; color: var(--tinta); font-weight: 550; overflow-wrap: anywhere; }
 .ativo .nome { display: block; color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
 .ativo .dir { flex: none; text-align: right; max-width: 55%; }
-.ativo .preco { color: var(--tinta); font-weight: 600; white-space: nowrap; }
+.ativo .preco { color: var(--tinta); font-weight: 550; white-space: nowrap; }
 .ativo .quando { display: block; color: var(--apagado); font-size: 11px; }
-.ativo .quando.velho { color: #a35b00; font-weight: 600; }
-.ativo .erro { display: block; color: #b3261e; font-size: 12px; }
-.ativo .selo { display: inline-block; position: static; width: auto; height: auto; box-shadow: none; font: 600 10px var(--fonte-texto); letter-spacing: 0.04em; color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+.ativo .quando.velho { color: var(--ambar); font-weight: 550; }
+.ativo .erro { display: block; color: var(--vermelho); font-size: 12px; }
+.ativo .selo { display: inline-block; position: static; width: auto; height: auto; box-shadow: none; font: 550 10px var(--fonte-texto); letter-spacing: 0.04em; color: var(--tinta); background: var(--osso); border-radius: 9999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
 .tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
-.tipos button { min-height: 40px; padding: 4px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 600 13px var(--fonte-texto); color: var(--tinta); cursor: pointer; }
+.tipos button { min-height: 40px; padding: 4px; border-radius: 9999px; border: 1px solid var(--linha); background: var(--cartao); font: 550 13px var(--fonte-texto); color: var(--tinta); cursor: pointer; }
 .tipos button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
 .tipos button:disabled { cursor: default; opacity: 0.6; }
 .tipos button[aria-pressed="true"]:disabled { opacity: 1; }
@@ -409,15 +419,15 @@ select {
 }
 
 /* 14) Carteira (mockup da etapa 8) */
-.resumo-carteira { background: var(--cartao); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.resumo-carteira { background: var(--cartao); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
 .resumo-carteira small { display: block; color: var(--apagado); font-size: 12px; }
-.resumo-carteira .total { font: 700 28px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.resumo-carteira .total { font: 450 28px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .resumo-carteira .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 4px; }
-.pos { color: var(--verde) !important; font-weight: 600; }
+.pos { color: var(--verde) !important; font-weight: 550; }
 .ativo .num { display: block; font-size: 12px; color: var(--apagado); }
-.mov { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; }
+.mov { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; margin-bottom: 6px; font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; }
 .mov > span:first-child { min-width: 0; }
-.mov > span:last-child { flex: none; white-space: nowrap; font-weight: 600; }
+.mov > span:last-child { flex: none; white-space: nowrap; font-weight: 550; }
 .mov .det { display: block; color: var(--apagado); font-size: 12px; font-weight: 400; }
 
 /* 15) Transações "Por fatura": o botão "Abrir fatura" dentro do resumo */
@@ -427,13 +437,13 @@ select {
 .ajuda-orcamento { font-size: 13px; color: var(--apagado); margin: 0 0 8px; }
 .orc-linha { margin: 12px 0; font-size: 14px; }
 .orc-topo { display: flex; justify-content: space-between; gap: 8px; }
-.orc-barra { height: 8px; background: var(--osso); border-radius: 4px; margin-top: 5px; overflow: hidden; }
+.orc-barra { height: 8px; background: var(--linha); border-radius: 4px; margin-top: 5px; overflow: hidden; }
 .orc-barra i { display: block; height: 100%; }
-.orc-ok { background: var(--verde); }
-.orc-atencao { background: #a35b00; }
-.orc-estourou { background: #b3261e; }
+.orc-ok { background: var(--tinta); }
+.orc-atencao { background: var(--ambar); }
+.orc-estourou { background: var(--vermelho); }
 .orc-sub { font-size: 12px; color: var(--apagado); margin: 3px 0 0; }
-.orc-passou { color: #b3261e; }
+.orc-passou { color: var(--vermelho); }
 #inicio-orcamento .botao-secundario, .folha .trocar-modo { margin-top: 10px; min-height: 40px; padding: 8px 16px; }
 
 /* 17) Notificações no Perfil (etapa 15) */
