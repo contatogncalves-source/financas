@@ -19,6 +19,8 @@ import { validarTransacao, CATEGORIAS_PADRAO, qualVazio } from './transacoes-reg
 import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
 import { cobrancasDoMes } from './assinaturas-regras.js';
+import { gastoPorDia, totalDoDia } from './graficos-regras.js';
+import { barrasPorDia } from './graficos.js';
 import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
 import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
 import {
@@ -245,6 +247,8 @@ async function desenharLista(reais, futuras, pedido) {
   }
 
   areaLista.textContent = '';
+  // Barras de gasto por dia do mês (some quando a lista é de um dia só: não faria sentido).
+  if (!filtro.dia) areaLista.append(barrasPorDia(gastoPorDia(transacoes, filtro.mes), `Gasto por dia · ${nomeDoMes(filtro.mes)}`));
   desenharItens(transacoes);
 }
 
@@ -253,12 +257,19 @@ function desenharItens(transacoes) {
   const hoje = agora().data;
   const ontem = deDataHora(new Date(Date.now() - 86400000).toISOString()).data;
   const porId = Object.fromEntries(contas.map((c) => [c.id, c]));
+  // O resultado de cada dia (entradas menos saídas) aparece ao lado do nome do dia.
+  const doDia = {};
+  for (const t of transacoes) (doDia[deDataHora(t.data_hora).data] ??= []).push(t);
   let diaAtual = '';
   for (const t of transacoes) {
     const { data, hora } = deDataHora(t.data_hora);
     if (data !== diaAtual) {
       diaAtual = data;
-      areaLista.append(elemento('p', 'dia', data === hoje ? 'Hoje' : data === ontem ? 'Ontem' : rotuloDoDia(data)));
+      const cabeca = elemento('p', 'dia', '');
+      cabeca.append(elemento('span', '', data === hoje ? 'Hoje' : data === ontem ? 'Ontem' : rotuloDoDia(data)));
+      const total = totalDoDia(doDia[data]);
+      if (total !== 0) cabeca.append(elemento('span', total > 0 ? 'dia-total entrada' : 'dia-total', `${total > 0 ? '+' : '−'} ${formatarReais(Math.abs(total))}`));
+      areaLista.append(cabeca);
     }
     areaLista.append(t.futura ? itemFutura(t, porId[t.conta_id], hora) : itemDaLista(t, porId[t.conta_id], hora));
   }

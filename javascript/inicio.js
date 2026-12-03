@@ -15,9 +15,9 @@ import { agora, deDataHora, intervaloDoDia, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import { faixaDaFatura } from './faturas.js';
 import { itemDaTransacao } from './transacoes.js';
-import { logoDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
 import { desenharOrcamento } from './orcamento.js';
+import { linhaDoSaldo } from './graficos.js';
 import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
 
 const AVISO_PREVISAO = 'Inclui faturas e assinaturas previstas.';
@@ -77,6 +77,7 @@ function desenharSaldo() {
   area.innerHTML = `
     <h2>Saldo hoje</h2>
     <p class="saldo" id="saldo-hoje">…</p>
+    <div id="saldo-grafico"></div>
     <div class="saldo-em">
       <label for="saldo-data">Saldo em</label>
       <input id="saldo-data" type="date">
@@ -92,10 +93,16 @@ function desenharSaldo() {
 async function carregarSaldoHoje() {
   const alvo = tela.querySelector('#saldo-hoje');
   // Sem limite: o banco usa o próprio relógio (um celular adiantado não vira "futuro").
-  const { data, error } = await banco.rpc('saldo_ate');
+  const [saldo, serie] = await Promise.all([
+    banco.rpc('saldo_ate'),
+    // A linha do saldo no mês (sql/13_saldo_por_dia.sql). Se a função ainda não existir, só não desenha a linha.
+    banco.rpc('saldo_por_dia', { mes: `${agora().mes}-01` }),
+  ]);
   if (!alvo.isConnected) return;
-  alvo.textContent = error ? '—' : saldoTexto(data);
-  if (error) mostrarAvisoSaldo(error);
+  alvo.textContent = saldo.error ? '—' : saldoTexto(saldo.data);
+  if (saldo.error) mostrarAvisoSaldo(saldo.error);
+  const grafico = tela.querySelector('#saldo-grafico');
+  grafico.replaceChildren(serie.error ? '' : linhaDoSaldo(serie.data, agora().data));
 }
 
 async function carregarSaldoEm() {
@@ -162,47 +169,14 @@ function desenharCartoes(area, contas, faturas) {
     return;
   }
 
-  const carrossel = elemento('div', 'carrossel');
-  for (const c of cartoes) carrossel.append(desenhoDoCartao(c));
-  const bolinhas = elemento('div', 'bolinhas');
-  bolinhas.hidden = cartoes.length < 2; // um cartão só: nada para passar
-  for (let i = 0; i < cartoes.length; i++) bolinhas.append(elemento('span'));
-  const lugarDaFaixa = elemento('div');
-  area.append(carrossel, bolinhas, lugarDaFaixa);
-
-  // Mostra a faixa da fatura do cartão número i e marca a bolinha dele.
-  let atual = -1;
-  function mostrarCartao(i) {
-    if (i === atual) return;
-    atual = i;
-    [...bolinhas.children].forEach((b, n) => b.toggleAttribute('aria-current', n === i));
-    const c = cartoes[i];
-    lugarDaFaixa.replaceChildren(faixaDaFatura(c, faturas.filter((f) => f.cartao_id === c.id), correntes, recarregar));
+  area.append(elemento('h2', 'secao-leve', 'Cartões'));
+  for (const c of cartoes) {
+    const linha = elemento('div', 'cartao-linha');
+    const nome = elemento('div', 'cartao-nome');
+    nome.append(elemento('strong', '', c.descricao), elemento('span', 'det', `fecha dia ${c.dia_fechamento} · vence dia ${c.dia_vencimento}`));
+    linha.append(nome, faixaDaFatura(c, faturas.filter((f) => f.cartao_id === c.id), correntes, recarregar));
+    area.append(linha);
   }
-  // Ao rolar, o cartão à vista é o que ocupa a posição (cada um tem a largura do carrossel).
-  carrossel.addEventListener('scroll', () => {
-    mostrarCartao(Math.round(carrossel.scrollLeft / carrossel.clientWidth));
-  });
-  mostrarCartao(0);
-}
-
-function desenhoDoCartao(c) {
-  const cartao = elemento('div', 'cartao-cc');
-  const topo = elemento('div', 'linha');
-  topo.append(elemento('span', '', c.descricao));
-  const logo = logoDoBanco(c.banco);
-  if (logo) {
-    const img = elemento('img');
-    img.src = logo;
-    img.alt = c.banco;
-    topo.append(img);
-  } else {
-    topo.append(elemento('small', '', c.banco));
-  }
-  const baixo = elemento('div', 'linha');
-  baixo.append(elemento('small', '', c.titular), elemento('small', '', `${c.bandeira} · ${c.validade}`));
-  cartao.append(topo, elemento('div', 'numero', `•••• ${c.ultimos_digitos}`), baixo);
-  return cartao;
 }
 
 function desenharUltimas(area, ultimas, contas) {
