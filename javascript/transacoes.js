@@ -19,6 +19,7 @@ import { validarTransacao, CATEGORIAS_PADRAO, qualVazio } from './transacoes-reg
 import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
 import { cobrancasDoMes } from './assinaturas-regras.js';
+import { ligarSegurar } from './segurar.js';
 import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
 import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
 import {
@@ -412,6 +413,13 @@ function abrirFormulario(transacao, parcela = 1) {
   limparErros(dialogo);
   dialogo.querySelector('h3').textContent = transacao ? 'Editar' : 'Nova';
   dialogo.querySelector('.excluir').hidden = !transacao;
+  const dica = dialogo.querySelector('.dica-segurar');
+  dica.hidden = !transacao;
+  if (transacao) {
+    dica.textContent = transacao.parcelas > 1
+      ? `Segure por 1 segundo. Exclui a compra inteira (${transacao.parcelas} parcelas). Isso não pode ser desfeito.`
+      : 'Segure por 1 segundo. Isso não pode ser desfeito.';
+  }
 
   // Aviso no topo: editar uma parcelada muda a compra toda; uma cobrança de assinatura, só ela.
   const aviso = dialogo.querySelector('.aviso');
@@ -535,6 +543,7 @@ function criarDialogo() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
       <button type="button" class="excluir">Excluir</button>
+      <p class="dica-segurar" hidden></p>
     </form>
     <datalist id="categorias-sugeridas"></datalist>`;
   document.body.append(dialogo);
@@ -551,7 +560,8 @@ function criarDialogo() {
   form.data.addEventListener('change', () => escolherRepetir(form.repetir.value));
   ligarFechamento(dialogo);
   dialogo.querySelector('form').addEventListener('submit', salvar);
-  dialogo.querySelector('.excluir').addEventListener('click', excluir);
+  // Excluir é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogo.querySelector('.excluir'), excluir, { rotulo: 'Segure para excluir', mensagem: perguntaDeExcluir });
 }
 
 function lerFormulario() {
@@ -604,11 +614,12 @@ async function salvar(evento) {
   await carregar();
 }
 
+// A pergunta de confirmação (só aparece para quem usa leitor de tela, que não "segura" o botão).
+const perguntaDeExcluir = () => (emEdicao.parcelas > 1
+  ? `Excluir a compra inteira (${emEdicao.parcelas} parcelas)? Isso não pode ser desfeito.`
+  : `Excluir "${emEdicao.titulo}"? Isso não pode ser desfeito.`);
+
 async function excluir() {
-  const pergunta = emEdicao.parcelas > 1
-    ? `Excluir a compra inteira (${emEdicao.parcelas} parcelas)? Isso não pode ser desfeito.`
-    : `Excluir "${emEdicao.titulo}"? Isso não pode ser desfeito.`;
-  if (!confirm(pergunta)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('transacoes').delete().eq('id', emEdicao.id));
   if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogo.close();

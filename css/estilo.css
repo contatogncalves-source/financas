@@ -465,3 +465,18 @@ select {
 .notif-linha input:checked::after { transform: translateX(16px); background: var(--canvas); }
 @media (prefers-reduced-motion: reduce) { .notif-linha input, .notif-linha input::after { transition: none; } }
 .notif-corpo .botao-secundario { margin-top: 10px; }
+
+/* 18) Segurar para confirmar e confete (etapa 20) */
+.segurar {
+  position: relative; overflow: hidden; display: block; width: 100%; max-width: none; margin: 20px 0 0; min-height: 46px;
+  border: 1px solid var(--vermelho); border-radius: 9999px; background: transparent; color: var(--vermelho);
+  text-decoration: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font: 550 14px var(--fonte-texto); cursor: pointer;
+}
+.segurar:disabled { opacity: 0.5; cursor: default; }
+.segurar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--vermelho); }
+.segurar-texto { position: relative; z-index: 1; }
+.segurar-cheio .segurar-texto { color: var(--canvas); }
+.dica-segurar { font-size: 12px; color: var(--apagado); text-align: center; margin: 8px 0 0; }
+.confete { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.so-leitor-de-tela { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -9,6 +9,7 @@ import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
 import { deDataHora } from './datas.js';
+import { ligarSegurar } from './segurar.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento, seloDaConta,
@@ -130,13 +131,15 @@ function criarDialogos() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
       <button type="button" class="excluir">Desativar</button>
+      <p class="dica-segurar">Segure por 1 segundo. As próximas cobranças não serão lançadas. Isso não pode ser desfeito.</p>
     </form>`;
   document.body.append(dialogoLista, dialogoEdicao);
 
   ligarFechamento(dialogoLista);
   ligarFechamento(dialogoEdicao);
   dialogoEdicao.querySelector('form').addEventListener('submit', salvar);
-  dialogoEdicao.querySelector('.excluir').addEventListener('click', desativar);
+  // Desativar é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogoEdicao.querySelector('.excluir'), desativar, { rotulo: 'Segure para desativar', mensagem: perguntaDeDesativar });
 }
 
 async function salvar(evento) {
@@ -164,8 +167,10 @@ async function salvar(evento) {
   avisarMudanca();
 }
 
+// A pergunta de confirmação (só aparece para quem usa leitor de tela, que não "segura" o botão).
+const perguntaDeDesativar = () => `Desativar "${emEdicao.titulo}"? As próximas cobranças não serão lançadas. Isso não pode ser desfeito.`;
+
 async function desativar() {
-  if (!confirm(`Desativar "${emEdicao.titulo}"? As próximas cobranças não serão lançadas. Isso não pode ser desfeito.`)) return;
   const { error } = await enquantoEspera(dialogoEdicao, async () => {
     await cobrarAssinaturas(); // antes de parar, lança o que já venceu
     return banco.from('assinaturas').update({ ativa: false }).eq('id', emEdicao.id);
