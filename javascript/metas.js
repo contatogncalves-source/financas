@@ -12,6 +12,7 @@ import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { agora, deDataHora } from './datas.js';
 import { itemDaTransacao } from './transacoes.js';
+import { soltarConfete } from './confete.js';
 import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, TIPOS_DE_META } from './metas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
@@ -346,9 +347,14 @@ async function salvarMovimento(evento) {
     parcelas: 1,
   };
   botao.textContent = 'Salvando…';
+  const eraConcluida = m.situacao === 'concluida';
   const { error } = await enquantoEspera(dialogoMov, () => banco.from('transacoes').insert(registro));
   botao.textContent = 'Salvar';
   if (error) return mostrarErroGeral(dialogoMov, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   dialogoMov.close();
   await carregar(); // redesenha a lista e a meta aberta
+  // Guardou o que faltava: o banco marcou a meta como concluída agora. Confete, uma vez por conclusão.
+  if (guardar && !eraConcluida && metas.find((x) => x.id === m.id)?.situacao === 'concluida') {
+    soltarConfete(`Meta ${m.nome} atingida`);
+  }
 }
