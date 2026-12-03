@@ -17,6 +17,7 @@ import { faixaDaFatura } from './faturas.js';
 import { itemDaTransacao } from './transacoes.js';
 import { logoDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 import { desenharOrcamento } from './orcamento.js';
 import { animarNumero } from './contagem.js';
 import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
@@ -129,7 +130,8 @@ function mostrarAvisoSaldo(error) {
 async function carregarCartoesEUltimas() {
   const areaCartoes = tela.querySelector('#inicio-cartoes');
   const areaUltimas = tela.querySelector('#inicio-ultimas');
-  areaUltimas.innerHTML = '<h2>Últimas transações</h2><p class="vazio-mini">Carregando…</p>';
+  areaUltimas.innerHTML = '<h2>Últimas transações</h2>';
+  areaUltimas.append(esqueleto(3));
   // Promise.all = faz os 3 pedidos ao mesmo tempo e espera todos.
   const [contas, faturas, ultimas] = await Promise.all([
     banco.from('contas').select('*').order('criado_em'),

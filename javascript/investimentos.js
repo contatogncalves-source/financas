@@ -22,6 +22,7 @@ import {
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 import { ligarSegurar } from './segurar.js';
 
 const FALHA = 'Não foi possível carregar. Tente de novo.';
@@ -54,7 +55,7 @@ const ultimoDo = (nome) => banco.from('indicadores').select('valor,data').eq('no
   .order('data', { ascending: false }).limit(1);
 
 async function carregar() {
-  areaLista.textContent = 'Carregando…';
+  areaLista.replaceChildren(esqueleto(4));
   const [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas] = await Promise.all([
     banco.from('ativos_com_preco').select('*'),
     ultimoDo('CDI'),

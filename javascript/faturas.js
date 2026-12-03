@@ -18,6 +18,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 
 export const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
 
@@ -84,7 +85,7 @@ const diaCurto = (iso) => formatoDia.format(new Date(iso)).replace('.', '').repl
 async function carregar() {
   const pedido = ++pedidoAtual;
   const area = dialogoFatura.querySelector('.conteudo-fatura');
-  area.textContent = 'Carregando…';
+  area.replaceChildren(esqueleto(3));
   const { data, error } = await banco.from('faturas').select('*').eq('cartao_id', cartao.id);
   if (pedido !== pedidoAtual) return;
   if (error) return mostrarFalha(area, error);
