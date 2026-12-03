@@ -11,6 +11,7 @@
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { agora, deDataHora } from './datas.js';
+import { ligarSegurar } from './segurar.js';
 import { formatarPreco } from './investimentos-regras.js';
 import { validarMovimento, valorSugerido, formatarPercentual } from './carteira-regras.js';
 import {
@@ -155,12 +156,14 @@ function criarDialogos() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
       <button type="button" class="excluir">Excluir</button>
+      <p class="dica-segurar">Segure por 1 segundo. Isso não pode ser desfeito.</p>
     </form>`;
   document.body.append(dialogoMov);
   ligarFechamento(dialogoMov);
   const form = dialogoMov.querySelector('form');
   form.addEventListener('submit', salvarMovimento);
-  dialogoMov.querySelector('.excluir').addEventListener('click', excluirMovimento);
+  // Excluir é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogoMov.querySelector('.excluir'), excluirMovimento, { rotulo: 'Segure para excluir', mensagem: () => 'Excluir este movimento?' });
   // Mudou quantidade ou preço: recalcula o valor (até ele mexer no valor à mão).
   for (const nome of ['quantidade', 'preco']) form[nome].addEventListener('input', sugerirValor);
   form.valor.addEventListener('input', () => { valorEditado = true; });
@@ -265,7 +268,6 @@ async function salvarMovimento(evento) {
 }
 
 async function excluirMovimento() {
-  if (!confirm('Excluir este movimento?')) return;
   const { error } = await enquantoEspera(dialogoMov, () => banco.from('movimentos').delete().eq('id', emEdicao.id));
   if (error) return mostrarErroGeral(dialogoMov, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogoMov.close();

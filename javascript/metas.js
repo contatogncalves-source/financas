@@ -13,6 +13,7 @@ import { formatarReais } from './dinheiro.js';
 import { agora, deDataHora } from './datas.js';
 import { itemDaTransacao } from './transacoes.js';
 import { soltarConfete } from './confete.js';
+import { ligarSegurar } from './segurar.js';
 import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, TIPOS_DE_META } from './metas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
@@ -173,6 +174,7 @@ function criarDialogoMeta() {
       <div class="historico"></div>
       <div class="acoes"><button type="button" class="botao-secundario cancelar">Fechar</button></div>
       <button type="button" class="excluir">Excluir meta</button>
+      <p class="dica-segurar">Segure por 1 segundo. Os aportes e as retiradas continuam em Transações. Só dá para excluir uma meta sem dinheiro guardado.</p>
     </form>`;
   document.body.append(dialogoMeta);
   ligarFechamento(dialogoMeta);
@@ -180,7 +182,10 @@ function criarDialogoMeta() {
   dialogoMeta.querySelector('.guardar').addEventListener('click', () => abrirMovimento('aporte'));
   dialogoMeta.querySelector('.tirar').addEventListener('click', () => abrirMovimento('retirada'));
   dialogoMeta.querySelector('.editar').addEventListener('click', () => abrirFormulario(aberta));
-  dialogoMeta.querySelector('.excluir').addEventListener('click', excluirMeta);
+  // Excluir é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogoMeta.querySelector('.excluir'), excluirMeta, {
+    rotulo: 'Segure para excluir', mensagem: () => `Excluir a meta "${aberta.nome}"? Os aportes e as retiradas continuam em Transações.`,
+  });
 }
 
 async function excluirMeta() {
@@ -190,7 +195,6 @@ async function excluirMeta() {
   if (m.guardado > 0) {
     return mostrarErroGeral(dialogoMeta, `Esta meta ainda tem ${formatarReais(m.guardado)} guardados. Tire o dinheiro antes.`);
   }
-  if (!confirm(`Excluir a meta "${m.nome}"? Os aportes e as retiradas continuam em Transações.`)) return;
   const { error } = await enquantoEspera(dialogoMeta, () => banco.from('metas').delete().eq('id', m.id));
   if (error) return mostrarErroGeral(dialogoMeta, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
   dialogoMeta.close();
