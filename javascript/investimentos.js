@@ -17,7 +17,7 @@ import { formatarReais } from './dinheiro.js';
 import { abrirDetalhe } from './carteira.js';
 import { resumoDaCarteira, formatarPercentual } from './carteira-regras.js';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco,
 } from './investimentos-regras.js';
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
@@ -160,6 +160,26 @@ function texto(rotulo, valor) {
   return span;
 }
 
+// --- Piscar quando o preço muda ---
+// O último preço visto de cada ativo fica guardado neste aparelho (localStorage). Ao abrir a tela, se o robô
+// atualizou o preço desde a última visita, o valor pisca em verde (subiu) ou vermelho (caiu) por ~2 segundos.
+// Se a tela for redesenhada logo em seguida, o piscar continua (por 4 segundos) em vez de se perder.
+const precoVisto = (id) => { try { return localStorage.getItem(`precoVisto:${id}`); } catch { return null; } };
+const guardarPrecoVisto = (id, v) => { try { localStorage.setItem(`precoVisto:${id}`, String(v)); } catch { /* sem armazenamento: só não pisca */ } };
+const piscas = new Map(); // id do ativo → { direcao, ate (milissegundos) }
+
+function piscarSePrecoMudou(el, ativo) {
+  const agoraMs = Date.now();
+  let pisca = piscas.get(ativo.id);
+  if (!pisca || pisca.ate < agoraMs) {
+    const direcao = direcaoDoPreco(precoVisto(ativo.id), ativo.preco_brl);
+    guardarPrecoVisto(ativo.id, ativo.preco_brl);
+    pisca = { direcao, ate: agoraMs + 4000 };
+    piscas.set(ativo.id, pisca);
+  }
+  if (pisca.direcao) el.classList.add(pisca.direcao === 'subiu' ? 'pisca-sobe' : 'pisca-cai');
+}
+
 function itemDoAtivo(a, agora) {
   const item = elemento('button', 'ativo');
   item.type = 'button';
@@ -218,6 +238,8 @@ function itemDoAtivo(a, agora) {
         elemento('span', `num${rend > 0 ? ' pos' : ''}`, textoPct));
     }
   }
+  const precoNaTela = dir.querySelector('.preco');
+  if (precoNaTela && a.tipo !== 'cdb' && !a.erro && a.preco_brl !== null && a.preco_brl !== undefined) piscarSePrecoMudou(precoNaTela, a);
   item.append(esq, dir);
   item.addEventListener('click', () => abrirDetalhe(a.id, dadosDoAtivo, carregar, abrirFormulario));
   return item;

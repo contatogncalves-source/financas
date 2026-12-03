@@ -113,3 +113,13 @@ export function problemaDoRobo(execucoes) {
   const falhas = execucoes.filter((e) => !e.ok).sort((a, b) => b.fim.localeCompare(a.fim));
   return falhas.length ? (falhas[0].detalhe || 'erro sem detalhe') : null;
 }
+
+// O preço de um ativo subiu ou caiu desde a última vez que o vimos? Devolve 'subiu', 'caiu' ou null
+// (null = primeira vez, igual, ou sem preço: não há o que destacar). O banco pode mandar o número como texto.
+export function direcaoDoPreco(anterior, atual) {
+  if (anterior === null || anterior === undefined || atual === null || atual === undefined) return null;
+  const antes = Number(anterior);
+  const agora = Number(atual);
+  if (!Number.isFinite(antes) || !Number.isFinite(agora) || Math.abs(agora - antes) < 1e-9) return null;
+  return agora > antes ? 'subiu' : 'caiu';
+}
