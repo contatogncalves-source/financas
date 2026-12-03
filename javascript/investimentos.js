@@ -22,6 +22,7 @@ import {
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { ligarSegurar } from './segurar.js';
 
 const FALHA = 'Não foi possível carregar. Tente de novo.';
 // Fontes com hora (várias vezes por dia) e fontes diárias (só a data importa).
@@ -294,6 +295,7 @@ function criarDialogo() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
       <button type="button" class="excluir">Excluir</button>
+      <p class="dica-segurar">Segure por 1 segundo para parar de acompanhar este ativo. Só dá para excluir um ativo sem compras ou vendas.</p>
     </form>`;
   document.body.append(dialogo);
   for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
@@ -301,7 +303,10 @@ function criarDialogo() {
   }
   ligarFechamento(dialogo);
   dialogo.querySelector('form').addEventListener('submit', salvar);
-  dialogo.querySelector('.excluir').addEventListener('click', excluir);
+  // Excluir é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogo.querySelector('.excluir'), excluir, {
+    rotulo: 'Segure para excluir', mensagem: () => `Parar de acompanhar "${emEdicao.codigo}"?`,
+  });
 }
 
 async function salvar(evento) {
@@ -337,7 +342,6 @@ async function salvar(evento) {
 }
 
 async function excluir() {
-  if (!confirm(`Parar de acompanhar "${emEdicao.codigo}"?`)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('ativos').delete().eq('id', emEdicao.id));
   // 23503 = o banco recusou porque há compras ou vendas apontando para o ativo
   if (error?.code === '23503') return mostrarErroGeral(dialogo, 'Este ativo tem compras ou vendas. Exclua-as antes.');

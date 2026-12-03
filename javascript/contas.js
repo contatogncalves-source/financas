@@ -16,6 +16,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { ligarSegurar } from './segurar.js';
 
 const BANCOS_SUGERIDOS = ['Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Caixa', 'Santander',
   'Inter', 'C6 Bank', 'BTG Pactual', 'Mercado Pago', 'PicPay', 'XP'];
@@ -207,6 +208,7 @@ function criarDialogo() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
       <button type="button" class="excluir">Excluir</button>
+      <p class="dica-segurar">Segure por 1 segundo. Só dá para excluir uma conta sem transações. Isso não pode ser desfeito.</p>
     </form>
     <datalist id="bancos-sugeridos">${BANCOS_SUGERIDOS.map((b) => `<option value="${b}">`).join('')}</datalist>`;
   document.body.append(dialogo);
@@ -224,7 +226,10 @@ function criarDialogo() {
     const digitos = form.validade.value.replace(/\D/g, '').slice(0, 4); // \D = tudo que não é dígito
     form.validade.value = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
   });
-  dialogo.querySelector('.excluir').addEventListener('click', excluir);
+  // Excluir é sem volta: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  ligarSegurar(dialogo.querySelector('.excluir'), excluir, {
+    rotulo: 'Segure para excluir', mensagem: () => `Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`,
+  });
 }
 
 
@@ -275,8 +280,6 @@ async function excluir() {
     return mostrarErroGeral(dialogo, `Esta conta tem ${quantas}. Exclua ou mova as transações antes.`);
   }
 
-  // confirm() = caixa "OK / Cancelar" do próprio navegador; devolve true se a pessoa confirmar.
-  if (!confirm(`Excluir "${emEdicao.descricao}"? Isso não pode ser desfeito.`)) return;
   const { error } = await enquantoEspera(dialogo, () => banco.from('contas').delete().eq('id', emEdicao.id));
   // 23503 = o banco recusou porque algo ainda aponta para a conta: uma transação lançada entre a
   // contagem e o "OK", uma assinatura, um pagamento de fatura ou uma meta (a conta padrão dela).

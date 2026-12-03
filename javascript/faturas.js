@@ -13,6 +13,7 @@ import { validarTransacao } from './transacoes-regras.js';
 import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from './faturas-regras.js';
 import { deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
+import { ligarSegurar } from './segurar.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento,
@@ -41,7 +42,8 @@ export function faixaDaFatura(cartao, faturasDoCartao, correntes, aoMudar) {
   return faixa;
 }
 
-let dialogoFatura, dialogoPagamento;
+let dialogoFatura, dialogoPagamento, dialogoExcluirPagamento;
+let pagamentoAExcluir = null; // o pagamento que a janela de exclusão está mostrando
 let cartao, correntes, avisarMudanca;
 let lista = [];   // faturas do cartão, com situação (saída de situacoesDasFaturas)
 let indice = -1;  // qual fatura da lista está na tela
@@ -188,7 +190,7 @@ function itemDoPagamento(p) {
   topo.append(elemento('span', 'nome', 'Pagamento'), elemento('span', 'valor', formatarReais(p.valor)));
   info.append(topo, elemento('span', 'det', `${conta ? conta.descricao : p.conta_id ? '?' : 'Já paga antes do app'} · ${diaCurto(p.data_hora)} · ${deDataHora(p.data_hora).hora}`));
   item.append(info);
-  item.addEventListener('click', () => excluirPagamento(p));
+  item.addEventListener('click', () => abrirExclusaoDePagamento(p));
   return item;
 }
 
@@ -242,7 +244,26 @@ function criarDialogos() {
         <button type="submit" class="botao-principal salvar">Salvar</button>
       </div>
     </form>`;
-  document.body.append(dialogoFatura, dialogoPagamento);
+  // Janela de excluir um pagamento: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
+  dialogoExcluirPagamento = document.createElement('dialog');
+  dialogoExcluirPagamento.className = 'folha';
+  dialogoExcluirPagamento.setAttribute('aria-labelledby', 'titulo-excluir-pagamento');
+  dialogoExcluirPagamento.innerHTML = `
+    <form method="dialog">
+      <div class="alca" aria-hidden="true"></div>
+      <h3 id="titulo-excluir-pagamento">Excluir pagamento</h3>
+      <p class="aviso resumo-pagamento"></p>
+      <p class="login-erro erro-geral" role="alert" hidden></p>
+      <button type="button" class="excluir">Excluir</button>
+      <p class="dica-segurar">Segure por 1 segundo. Isso não pode ser desfeito.</p>
+      <div class="acoes"><button type="button" class="botao-secundario cancelar">Cancelar</button></div>
+    </form>`;
+  document.body.append(dialogoFatura, dialogoPagamento, dialogoExcluirPagamento);
+  ligarFechamento(dialogoExcluirPagamento);
+  ligarSegurar(dialogoExcluirPagamento.querySelector('.excluir'), excluirPagamento, {
+    rotulo: 'Segure para excluir',
+    mensagem: () => `Excluir este pagamento de ${formatarReais(pagamentoAExcluir.valor)}? Isso não pode ser desfeito.`,
+  });
 
   ligarFechamento(dialogoFatura);
   ligarFechamento(dialogoPagamento);
@@ -316,11 +337,21 @@ async function salvarPagamento(evento) {
   avisarMudanca();
 }
 
-async function excluirPagamento(p) {
-  if (!confirm(`Excluir este pagamento de ${formatarReais(p.valor)}? Isso não pode ser desfeito.`)) return;
-  limparErros(dialogoFatura);
-  const { error } = await banco.from('pagamentos_fatura').delete().eq('id', p.id);
-  if (error) return mostrarErroGeral(dialogoFatura, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+// Tocar num pagamento da fatura abre esta janela, onde o botão precisa ser segurado para excluir.
+function abrirExclusaoDePagamento(p) {
+  pagamentoAExcluir = p;
+  limparErros(dialogoExcluirPagamento);
+  dialogoExcluirPagamento.querySelector('.resumo-pagamento').textContent =
+    `Pagamento de ${formatarReais(p.valor)} em ${diaCurto(p.data_hora)}.`;
+  dialogoExcluirPagamento.showModal();
+}
+
+async function excluirPagamento() {
+  const p = pagamentoAExcluir;
+  limparErros(dialogoExcluirPagamento);
+  const { error } = await enquantoEspera(dialogoExcluirPagamento, () => banco.from('pagamentos_fatura').delete().eq('id', p.id));
+  if (error) return mostrarErroGeral(dialogoExcluirPagamento, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  dialogoExcluirPagamento.close();
   await carregar();
   avisarMudanca();
 }
