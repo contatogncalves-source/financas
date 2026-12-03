@@ -340,7 +340,7 @@ function desenharGrafico(lista) {
     type: 'bar',
     data: {
       labels: lista.map((x) => x.categoria),
-      datasets: [{ data: lista.map((x) => x.total), backgroundColor: '#202020', borderRadius: 4, barThickness: 14 }],
+      datasets: [{ data: lista.map((x) => x.total), backgroundColor: '#d9d9d9', borderRadius: 4, barThickness: 14 }],
     },
     options: {
       indexAxis: 'y', // barras deitadas: o nome da categoria cabe à esquerda
@@ -349,8 +349,8 @@ function desenharGrafico(lista) {
       animation: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatarReais(c.raw) } } },
       scales: {
-        x: { beginAtZero: true, grid: { color: 'rgba(32, 32, 32, 0.08)' }, ticks: { color: '#646464', callback: reaisCurtos, maxRotation: 0, maxTicksLimit: 4 } },
-        y: { grid: { display: false }, ticks: { color: '#202020', font: { family: 'Inter' } } },
+        x: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.08)' }, ticks: { color: '#858585', callback: reaisCurtos, maxRotation: 0, maxTicksLimit: 4 } },
+        y: { grid: { display: false }, ticks: { color: '#d9d9d9', font: { family: 'Inter' } } },
       },
     },
   });
