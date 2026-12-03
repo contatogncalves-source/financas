@@ -19,6 +19,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 
 const FALHA = 'Não foi possível carregar. Tente de novo.';
 const ROTULO_SITUACAO = { atrasada: 'Atrasada', concluida: 'Concluída' };
@@ -46,7 +47,7 @@ export async function desenharMetas(tela) {
 // --- Lista ---
 
 async function carregar() {
-  areaLista.textContent = 'Carregando…';
+  areaLista.replaceChildren(esqueleto(3));
   const [respMetas, respContas] = await Promise.all([
     banco.from('metas_resumo').select('*'),
     banco.from('contas').select('*').order('criado_em'),

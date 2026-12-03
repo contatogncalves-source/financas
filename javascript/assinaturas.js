@@ -14,6 +14,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento, seloDaConta,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 
 let emAndamento = null; // a chamada em curso, para duas telas não pedirem ao mesmo tempo
 let dialogoLista, dialogoEdicao, emEdicao, contasPorId, avisarMudanca;
@@ -42,7 +43,7 @@ const diaDaCobranca = (inicio) => `todo dia ${Number(deDataHora(inicio).data.sli
 
 async function carregarLista() {
   const area = dialogoLista.querySelector('.lista-assinaturas');
-  area.textContent = 'Carregando…';
+  area.replaceChildren(esqueleto(3));
   // order duas vezes = primeiro as ativas (true antes de false), depois as mais antigas
   const { data, error } = await banco.from('assinaturas').select('*')
     .order('ativa', { ascending: false }).order('criado_em');

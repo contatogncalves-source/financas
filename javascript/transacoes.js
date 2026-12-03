@@ -26,6 +26,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento, seloDaConta,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
 // fatura: '' = lista por data (padrão); com o id de um cartão = modo "Por fatura" daquele cartão.
@@ -45,8 +46,9 @@ export async function desenharTransacoes(tela) {
       <button type="button" class="botao-principal botao-novo">+ Nova</button>
     </div>
     <div class="filtros"></div>
-    <div class="lista-transacoes" aria-live="polite">Carregando…</div>`;
+    <div class="lista-transacoes" aria-live="polite"></div>`;
   areaLista = tela.querySelector('.lista-transacoes');
+  areaLista.replaceChildren(esqueleto(5));
   const botaoNova = tela.querySelector('.botao-novo');
   botaoNova.addEventListener('click', () => abrirFormulario(null));
 
@@ -192,7 +194,7 @@ function limparFiltros() {
 
 async function carregar() {
   const pedido = ++ultimoPedido;
-  areaLista.textContent = 'Carregando…';
+  areaLista.replaceChildren(esqueleto(5));
   if (filtro.fatura) return carregarPorFatura(pedido);
   const { inicio, fim } = filtro.dia ? intervaloDoDia(filtro.dia) : intervaloDoMes(filtro.mes);
   // gte = "maior ou igual", lt = "menor que": do início (incluso) até o fim (fora).

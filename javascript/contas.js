@@ -16,6 +16,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { esqueleto } from './esqueleto.js';
 import { ligarSegurar } from './segurar.js';
 
 const BANCOS_SUGERIDOS = ['Nubank', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Caixa', 'Santander',
@@ -41,7 +42,7 @@ export async function desenharContas(tela) {
 // --- Lista ---
 
 async function carregar() {
-  areaLista.textContent = 'Carregando…';
+  areaLista.replaceChildren(esqueleto(4));
   // select('*') = todas as colunas; order = mais antigas primeiro. O RLS garante que só vêm as suas.
   // Junto com as contas, as faturas de todos os cartões (para a faixa "Fatura aberta").
   const [respContas, respFaturas] = await Promise.all([
