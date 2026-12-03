@@ -332,6 +332,18 @@ select {
 .saldo-em input { width: auto; min-height: 40px; padding: 4px 12px; }
 .saldo-em strong { color: var(--tinta); font: 450 18px var(--fonte-titulo); white-space: nowrap; }
 .previsao { font-size: 12px; color: var(--apagado); margin: 6px 0 0; }
+/* Carrossel: rola de lado e "encaixa" um cartão por vez (scroll-snap). */
+.carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-bottom: 8px; }
+.carrossel::-webkit-scrollbar { display: none; }
+.cartao-cc { flex: 0 0 100%; scroll-snap-align: center; background: var(--osso); color: var(--tinta); border: 1px solid var(--linha); border-radius: 16px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.cartao-cc .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.cartao-cc .linha span { min-width: 0; overflow-wrap: anywhere; }
+.cartao-cc img { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
+.cartao-cc small { color: var(--apagado); font-size: 12px; }
+.cartao-cc .numero { font-weight: 550; font-size: 18px; letter-spacing: 3px; }
+.bolinhas { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); }
+.bolinhas span[aria-current] { background: var(--tinta); }
 #inicio-cartoes .faixa-fatura { border-radius: 12px; margin: 0 0 14px; text-decoration: none; }
 #inicio-cartoes .faixa-fatura span:last-child { white-space: nowrap; }
 .ver-todas { display: block; text-align: right; font: 550 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
@@ -439,58 +451,3 @@ select {
 .notif-linha input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
 .notif-linha small { display: block; color: var(--apagado); font-size: 12px; }
 .notif-corpo .botao-secundario { margin-top: 10px; }
-
-/* 18) Layout tipográfico (etapa 18, mockup 1): sem cartões, só linhas finas e números grandes.
-   Vem por último de propósito: sobrescreve o visual de "cartão" das seções anteriores. As janelas
-   (<dialog class="folha">) continuam com campos e botões como antes. */
-.titulo-grande { font-size: 28px; }
-.bloco { background: none; border-radius: 0; padding: 0; margin-bottom: 26px; }
-.bloco h2, .secao-leve { font: 550 12px var(--fonte-texto); color: var(--apagado); margin: 0 0 6px; }
-.saldo { font-size: 38px; font-weight: 400; margin: 0 0 4px; }
-.saldo-em { border-top: 0; margin-top: 10px; padding-top: 0; }
-/* Linhas no lugar dos cartões */
-.item, .meta, .ativo, .mov {
-  background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; padding: 12px 2px; margin: 0;
-}
-.item:hover, .meta:hover, .ativo:hover, .mov:hover { background: rgba(255, 255, 255, 0.03); border-color: var(--linha); }
-.item.futura { border-bottom-style: dashed; }
-.item.com-faixa { border-bottom: 0; }
-.faixa-fatura {
-  background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0;
-  padding: 2px 2px 12px; margin: 0; color: var(--apagado);
-}
-#inicio-cartoes { margin-bottom: 26px; }
-.cartao-linha { padding-top: 10px; }
-.cartao-nome { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
-.cartao-nome strong { color: var(--tinta); font-weight: 550; }
-.cartao-nome .det { color: var(--apagado); font-size: 12px; }
-#inicio-cartoes .faixa-fatura { border-radius: 0; margin: 0; width: 100%; }
-.ficha {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-  background: none; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; padding: 12px 2px; margin: 0;
-}
-.ficha small { display: inline; font-size: 13px; }
-.resumo { background: none; border-radius: 0; padding: 0 0 12px; border-bottom: 1px solid var(--linha); }
-.numeros div { background: none; border-radius: 0; border-bottom: 1px solid var(--linha); padding: 8px 2px; }
-.indicadores { background: none; border-radius: 0; border-bottom: 1px solid var(--linha); padding: 6px 2px 10px; }
-.resumo-carteira { background: none; border-radius: 0; padding: 0 2px 12px; border-bottom: 1px solid var(--linha); }
-.vazio, .em-breve { background: none; border: 1px dashed var(--linha); }
-.selo { box-shadow: 0 0 0 2px var(--canvas); }
-.barra { height: 2px; border-radius: 0; background: var(--linha); }
-.barra span { border-radius: 0; }
-.orc-barra { height: 2px; border-radius: 0; }
-/* O nome do dia na lista, com o resultado do dia ao lado */
-.dia { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin: 22px 0 2px; }
-.dia-total { color: var(--apagado); font-weight: 450; }
-.dia-total.entrada { color: var(--verde); }
-/* Gráficos em SVG (graficos.js): saldo no mês (Início) e gasto por dia (Transações) */
-.grafico-saldo { margin: 4px 0 6px; }
-.grafico-barras { margin: 4px 0 8px; }
-.grafico-saldo svg, .grafico-barras svg { display: block; width: 100%; height: auto; overflow: visible; }
-.linha-real { stroke: var(--tinta); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.linha-prevista { stroke: var(--apagado); stroke-width: 1.5; stroke-dasharray: 3 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.ponto-hoje { fill: var(--tinta); }
-.barra-dia { fill: #333; }
-.barra-maior { fill: var(--tinta); }
-.barra-zero { fill: var(--linha); }
-.grafico-legenda { font-size: 11px; color: var(--apagado); margin: 6px 0 0; }
