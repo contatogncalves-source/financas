@@ -510,3 +510,11 @@ select {
 .esqueleto:nth-of-type(even) .esq-barra:last-child { width: 30%; }
 @keyframes esq-brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .esq-circulo, .esq-barra, .esq-valor { animation: none; } }
+
+/* 18) Piscar quando o preço de um ativo muda (etapa 24): verde = subiu, vermelho = caiu */
+.pisca-sobe, .pisca-cai { border-radius: 6px; padding: 0 4px; margin: 0 -4px; }
+.pisca-sobe { animation: pisca-sobe 2s ease-out; }
+.pisca-cai { animation: pisca-cai 2s ease-out; }
+@keyframes pisca-sobe { 0% { color: var(--verde); background: rgba(62, 207, 142, 0.22); } 100% { background: rgba(62, 207, 142, 0); } }
+@keyframes pisca-cai { 0% { color: var(--vermelho); background: rgba(240, 96, 90, 0.22); } 100% { background: rgba(240, 96, 90, 0); } }
+@media (prefers-reduced-motion: reduce) { .pisca-sobe, .pisca-cai { animation: none; } }

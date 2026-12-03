@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco,
 } from '../investimentos-regras.js';
 
 test('tipos na ordem dos grupos', () => {
@@ -103,4 +103,15 @@ test('problema na última execução do robô aparece para o Gustavo', () => {
     { rotina: 'frequente', ok: true, detalhe: null, fim: '2026-11-29T14:00:00Z' },
     { rotina: 'diaria', ok: false, detalhe: 'CDI não respondeu: tempo esgotado', fim: '2026-11-29T01:00:00Z' },
   ]), 'CDI não respondeu: tempo esgotado');
+});
+
+test('direção do preço: subiu, caiu, ou nada (primeira vez, igual ou sem preço)', () => {
+  assert.equal(direcaoDoPreco(10, 10.5), 'subiu');
+  assert.equal(direcaoDoPreco('10.00', '9.99'), 'caiu');       // o banco pode mandar números como texto
+  assert.equal(direcaoDoPreco(10, 10), null);
+  assert.equal(direcaoDoPreco(10, '10.000'), null);
+  assert.equal(direcaoDoPreco(null, 10), null);                // nunca vimos este preço: não há o que comparar
+  assert.equal(direcaoDoPreco(undefined, 10), null);
+  assert.equal(direcaoDoPreco(10, null), null);                // ativo sem preço
+  assert.equal(direcaoDoPreco('abc', 10), null);
 });
