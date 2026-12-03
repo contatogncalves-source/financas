@@ -249,9 +249,19 @@ dialog.folha::backdrop { background: rgba(0, 0, 0, 0.6); } /* o fundo escuro atr
   .folha form { padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); }
   .folha .alca { display: block; width: 40px; height: 4px; border-radius: 9999px; background: var(--linha); margin: 0 auto 14px; }
 }
-.segmento { display: flex; background: var(--osso); border-radius: 9999px; padding: 4px; margin-bottom: 20px; }
-.segmento button { flex: 1; min-height: 40px; border: 0; border-radius: 9999px; background: none; cursor: pointer; font: 550 14px var(--fonte-texto); color: var(--apagado); }
-.segmento button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
+.segmento { position: relative; display: flex; background: var(--osso); border-radius: 9999px; padding: 4px; margin-bottom: 20px; }
+.segmento button { position: relative; z-index: 1; flex: 1; min-height: 40px; border: 0; border-radius: 9999px; background: none; cursor: pointer; font: 550 14px var(--fonte-texto); color: var(--apagado); transition: color 0.2s; }
+/* Sem o JavaScript (deslizante.js), a opção marcada fica branca na hora, como antes. */
+.segmento:not(.desliza) button[aria-pressed="true"] { background: var(--tinta); color: var(--canvas); }
+/* Com ele, uma pílula branca única desliza até a opção marcada (--i = posição, --n = quantas opções). */
+.segmento.desliza::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--n, 2)); border-radius: 9999px; background: var(--tinta);
+  transform: translateX(calc(var(--i, 0) * 100%)); opacity: var(--visivel, 1);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.segmento.desliza button[aria-pressed="true"] { color: var(--canvas); }
+@media (prefers-reduced-motion: reduce) { .segmento.desliza::before, .segmento button { transition: none; } }
 .linha2 { display: flex; gap: 10px; }
 .linha2 > div { flex: 1; min-width: 0; }
 .folha input, .folha select { margin-bottom: 12px; background: var(--osso); }

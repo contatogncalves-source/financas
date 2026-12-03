@@ -16,6 +16,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
+import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
 import { ligarSegurar } from './segurar.js';
 
@@ -215,6 +216,7 @@ function criarDialogo() {
   document.body.append(dialogo);
 
   const form = dialogo.querySelector('form');
+  dialogo.querySelectorAll('.segmento').forEach(ligarDeslizante); // a pílula desliza entre Conta e Cartão
   for (const botao of dialogo.querySelectorAll('.segmento button')) {
     botao.addEventListener('click', () => escolherTipo(botao.dataset.tipo));
   }

@@ -26,6 +26,7 @@ import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
   mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento, seloDaConta,
 } from './formulario.js';
+import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
@@ -550,6 +551,7 @@ function criarDialogo() {
     <datalist id="categorias-sugeridas"></datalist>`;
   document.body.append(dialogo);
 
+  dialogo.querySelectorAll('.segmento').forEach(ligarDeslizante); // a pílula desliza entre as opções
   for (const botao of dialogo.querySelectorAll('[data-tipo]')) {
     botao.addEventListener('click', () => escolherTipo(botao.dataset.tipo));
   }
