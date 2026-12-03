@@ -447,7 +447,21 @@ select {
 #inicio-orcamento .botao-secundario, .folha .trocar-modo { margin-top: 10px; min-height: 40px; padding: 8px 16px; }
 
 /* 17) Notificações no Perfil (etapa 15) */
-.notif-linha { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0; font-size: 14px; cursor: pointer; }
-.notif-linha input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+/* Cada opção é uma linha com o texto à esquerda e um interruptor à direita. O <input type="checkbox"> real
+   continua ali (teclado e leitor de tela funcionam): só o desenho muda, com appearance: none. */
+.notif-linha { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 14px;
+  margin: 0; padding: 12px 0; border-bottom: 1px solid var(--linha); font-size: 14px; cursor: pointer; }
 .notif-linha small { display: block; color: var(--apagado); font-size: 12px; }
+.notif-linha input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0;
+  width: 40px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 9999px;
+  background: #262626; cursor: pointer; transition: background 0.2s;
+}
+.notif-linha input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--apagado); transition: transform 0.2s, background 0.2s;
+}
+.notif-linha input:checked { background: var(--tinta); }
+.notif-linha input:checked::after { transform: translateX(16px); background: var(--canvas); }
+@media (prefers-reduced-motion: reduce) { .notif-linha input, .notif-linha input::after { transition: none; } }
 .notif-corpo .botao-secundario { margin-top: 10px; }

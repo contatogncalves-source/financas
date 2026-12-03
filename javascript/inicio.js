@@ -18,6 +18,7 @@ import { itemDaTransacao } from './transacoes.js';
 import { logoDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
 import { desenharOrcamento } from './orcamento.js';
+import { animarNumero } from './contagem.js';
 import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
 
 const AVISO_PREVISAO = 'Inclui faturas e assinaturas previstas.';
@@ -94,7 +95,8 @@ async function carregarSaldoHoje() {
   // Sem limite: o banco usa o próprio relógio (um celular adiantado não vira "futuro").
   const { data, error } = await banco.rpc('saldo_ate');
   if (!alvo.isConnected) return;
-  alvo.textContent = error ? '—' : saldoTexto(data);
+  if (error) alvo.textContent = '—';
+  else animarNumero(alvo, data, saldoTexto); // o número sobe até o valor (contagem.js)
   if (error) mostrarAvisoSaldo(error);
 }
 
@@ -111,7 +113,7 @@ async function carregarSaldoEm() {
   if (pedido !== pedidoSaldoEm || !valor.isConnected) return;
   if (error) { valor.textContent = '—'; aviso.hidden = true; return mostrarAvisoSaldo(error); }
   area.querySelector('.login-erro')?.remove();
-  valor.textContent = saldoTexto(data);
+  animarNumero(valor, data, saldoTexto);
   aviso.hidden = !temPrevisao(dia, agora().data);
 }
 
@@ -289,10 +291,10 @@ async function carregarMes() {
   }
   // A função devolve uma tabela de uma linha só: [ { entrou, saiu, saldo_fim } ].
   const { entrou, saiu, saldo_fim: saldoFim } = resumo.data[0];
-  area.querySelector('#mes-entrou').textContent = comSinal(entrou);
-  area.querySelector('#mes-saiu').textContent = comSinal(-saiu);
-  area.querySelector('#mes-resultado').textContent = comSinal(entrou - saiu);
-  area.querySelector('#mes-saldo').textContent = saldoTexto(saldoFim);
+  animarNumero(area.querySelector('#mes-entrou'), entrou, comSinal);
+  animarNumero(area.querySelector('#mes-saiu'), -saiu, comSinal);
+  animarNumero(area.querySelector('#mes-resultado'), entrou - saiu, comSinal);
+  animarNumero(area.querySelector('#mes-saldo'), saldoFim, saldoTexto);
   area.querySelector('#mes-previsao').hidden = !temPrevisao(ultimoDiaDoMes(mesResumo), agora().data);
   // O orçamento tem erro próprio: se falhar, o resto do Início segue normal.
   const areaOrcamento = tela.querySelector('#inicio-orcamento');
