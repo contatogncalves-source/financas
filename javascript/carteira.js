@@ -30,7 +30,7 @@ const ehCaixinha = () => atual.ativo.tipo === 'cdb';
 const dataBr = (iso) => { const { data } = deDataHora(iso); return `${data.slice(8)}/${data.slice(5, 7)}/${data.slice(0, 4)}`; };
 // "+12,34%" em verde, "−5,10%" em tinta
 function percentual(x) {
-  return elemento('strong', x > 0 ? 'pos' : '', formatarPercentual(x));
+  return elemento('strong', x > 0 ? 'pos' : x < 0 ? 'neg' : '', formatarPercentual(x));
 }
 
 // obter(id) → dados frescos do ativo; mudou() → recarrega a lista; editar(ativo) → formulário do ativo.

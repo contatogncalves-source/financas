@@ -109,7 +109,7 @@ function desenharLista(ativos, dolar, execucoes, linhasCarteira) {
     resumo.append(elemento('small', '', 'Carteira hoje'), elemento('div', 'total', formatarReais(r.valorAtual)));
     const linha = elemento('div', 'linha');
     linha.append(elemento('span', '', `Investido ${formatarReais(r.investido)}`),
-      elemento('span', r.rendimento > 0 ? 'pos' : '', formatarPercentual(r.rendimento)));
+      elemento('span', r.rendimento > 0 ? 'pos' : r.rendimento < 0 ? 'neg' : '', formatarPercentual(r.rendimento)));
     resumo.append(linha);
     if (r.semPreco) {
       resumo.append(elemento('small', '', `${r.semPreco} ativo${r.semPreco > 1 ? 's' : ''} sem preço fora do total`));
@@ -261,7 +261,7 @@ function itemDoAtivo(a, agora) {
         ? `${formatarPercentual(valz)} · rende ${formatarPercentual(rend)}` : formatarPercentual(rend);
       dir.append(elemento('span', 'preco', formatarReais(linha.valor_atual)),
         elemento('span', 'selo', a.tipo === 'cdb' ? 'ESTIMADO' : 'COTAÇÃO'),
-        elemento('span', `num${rend > 0 ? ' pos' : ''}`, textoPct));
+        elemento('span', `num${rend > 0 ? ' pos' : rend < 0 ? ' neg' : ''}`, textoPct));
     }
   }
   const precoNaTela = dir.querySelector('.preco');
