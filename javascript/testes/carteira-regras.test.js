@@ -2,7 +2,7 @@
 // percentuais e somar o resumo da carteira.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validarMovimento, valorSugerido, formatarPercentual, resumoDaCarteira } from '../carteira-regras.js';
+import { validarMovimento, valorSugerido, formatarPercentual, resumoDaCarteira, ajustarQuantidade } from '../carteira-regras.js';
 
 const base = { tipo: 'compra', data: '2026-11-30', hora: '14:40', quantidade: '100', preco: '37,82', valor: '3.782,00', conta_id: 'c1' };
 
@@ -73,4 +73,16 @@ test('ponto decimal ou de milhar, sem multiplicar por engano', () => {
   assert.equal(q('1.2.3').erros.quantidade, 'Número inválido.');
   assert.equal(q('12.34,5').erros.quantidade, 'Número inválido.');
   assert.equal(validarMovimento({ ...base, preco: '31.25' }, { tipoAtivo: 'acao' }).registro.preco, '31.25');
+});
+
+test('botões + e −: 1 cota por toque (0,01 em cripto), nunca abaixo de zero', () => {
+  assert.equal(ajustarQuantidade('10', 1, 'fii'), '11');
+  assert.equal(ajustarQuantidade('10', -1, 'acao'), '9');
+  assert.equal(ajustarQuantidade('', 1, 'acao'), '1');             // campo vazio conta como 0
+  assert.equal(ajustarQuantidade('abc', 1, 'acao'), '1');
+  assert.equal(ajustarQuantidade('0', -1, 'acao'), '0');           // não fica negativo
+  assert.equal(ajustarQuantidade('1.000', 1, 'acao'), '1001');     // ponto de milhar
+  assert.equal(ajustarQuantidade('0,5', 1, 'cripto'), '0,51');
+  assert.equal(ajustarQuantidade('0,1', 1, 'cripto'), '0,11');     // sem 0,10999…
+  assert.equal(ajustarQuantidade('0,005', -1, 'cripto'), '0');
 });

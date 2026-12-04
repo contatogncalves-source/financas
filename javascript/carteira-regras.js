@@ -107,3 +107,13 @@ export function resumoDaCarteira(linhas) {
     semPreco: linhas.length - comPreco.length,
   };
 }
+
+// Botões + e − do campo Quantidade: soma ou tira 1 cota (0,01 em cripto, que aceita fração; as outras
+// só aceitam inteiro). Devolve o texto para o campo, no jeito brasileiro ("0,51"). Nunca abaixo de zero;
+// campo vazio ou inválido conta como 0. Arredonda para evitar o erro de float (0,1 + 0,01 → 0,11).
+export function ajustarQuantidade(texto, direcao, tipoAtivo) {
+  const n = Number(decimal(texto) ?? 0);
+  const passos = tipoAtivo === 'cripto' ? 100 : 1;   // quantos passos cabem em 1 unidade
+  const novo = Math.max(0, Math.round(n * passos) + direcao) / passos;
+  return String(novo).replace('.', ',');
+}
