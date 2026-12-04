@@ -678,3 +678,10 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 /* "Reduzir movimento": o pavio continua sendo o relógio (5 s), só fica invisível */
 @media (prefers-reduced-motion: reduce) { .aviso-desfazer { animation: none; } .desfazer .fio { stroke: transparent; } }
 @media (min-width: 900px) { .aviso-desfazer { bottom: 24px; left: 232px; right: 0; } }
+
+/* 30) Ondulação no toque (etapa 37) — ondulacao.js. A onda é um <span class="onda"> criado no ponto tocado. */
+.botao-principal, .botao-secundario { position: relative; overflow: hidden; }
+.onda { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); background: rgba(0, 0, 0, 0.2); animation: onda .6s ease-out forwards; }
+.botao-secundario .onda { background: rgba(255, 255, 255, 0.16); }
+@keyframes onda { to { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .onda { display: none; } }
