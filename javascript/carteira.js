@@ -143,7 +143,7 @@ function criarDialogos() {
         <div class="campo"><label for="campo-mov-hora">Hora</label><input id="campo-mov-hora" name="hora" type="time"></div>
       </div>
       <div class="linha2 so-cotas">
-        <div class="campo campo-qtd"><label for="campo-mov-qtd">Quantidade</label>
+        <div class="campo campo-qtd"><label for="campo-mov-qtd">Qtd</label>
           <button type="button" class="qtd-passo" data-passo="-1" aria-label="Diminuir quantidade">−</button>
           <input id="campo-mov-qtd" name="quantidade" inputmode="decimal" placeholder=" ">
           <button type="button" class="qtd-passo" data-passo="1" aria-label="Aumentar quantidade">+</button></div>
