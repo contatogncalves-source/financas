@@ -12,6 +12,7 @@ import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { agora, deDataHora } from './datas.js';
 import { ligarSegurar } from './segurar.js';
+import { rolarTexto } from './rolo.js';
 import { formatarPreco } from './investimentos-regras.js';
 import { validarMovimento, valorSugerido, formatarPercentual, ajustarQuantidade } from './carteira-regras.js';
 import {
@@ -19,7 +20,7 @@ import {
   enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 
-let dialogoDetalhe, dialogoMov;
+let dialogoDetalhe, dialogoMov, sincronizarQtd;
 let obterDados, aoMudar, editarAtivo;
 let atual = null;      // { ativo, linha, movimentos, correntes, dolar } do ativo aberto
 let emEdicao = null;   // o movimento sendo editado, ou null
@@ -145,7 +146,8 @@ function criarDialogos() {
       <div class="linha2 so-cotas">
         <div class="campo campo-qtd"><label for="campo-mov-qtd">Qtd</label>
           <button type="button" class="qtd-passo" data-passo="-1" aria-label="Diminuir quantidade">−</button>
-          <input id="campo-mov-qtd" name="quantidade" inputmode="decimal" placeholder=" ">
+          <input id="campo-mov-qtd" name="quantidade" inputmode="decimal" placeholder=" " class="com-rolo">
+          <span class="qtd-rolo" aria-hidden="true"></span>
           <button type="button" class="qtd-passo" data-passo="1" aria-label="Aumentar quantidade">+</button></div>
         <div class="campo"><label for="campo-mov-preco">Preço</label><input id="campo-mov-preco" name="preco" inputmode="decimal" placeholder=" "></div>
       </div>
@@ -177,6 +179,17 @@ function criarDialogos() {
     });
   }
   form.valor.addEventListener('input', () => { valorEditado = true; });
+  // O número da Qtd é desenhado por cima do campo (os dígitos que mudam rolam, rolo.js). O texto do campo fica invisível.
+  const roloQtd = form.querySelector('.qtd-rolo');
+  let textoQtd = '';
+  sincronizarQtd = (animar) => {
+    const agoraTexto = form.quantidade.value;
+    const subiu = Number(agoraTexto.replace(',', '.')) >= Number(textoQtd.replace(',', '.'));
+    if (animar) rolarTexto(roloQtd, textoQtd, agoraTexto, subiu ? 'sobe' : 'desce'); else roloQtd.textContent = agoraTexto;
+    textoQtd = agoraTexto;
+  };
+  form.quantidade.addEventListener('input', () => sincronizarQtd(true));
+  form.addEventListener('reset', () => setTimeout(() => sincronizarQtd(false)));
 }
 
 function sugerirValor() {
@@ -235,6 +248,7 @@ function abrirMovimento(tipo, movimento) {
       dialogoMov.querySelector('.ajuda-preco').textContent = caixinha ? '' : 'Sem preço do robô: digite o preço que você pagou.';
     }
   }
+  sincronizarQtd(false); // mostra no rolo o valor que acabou de ser preenchido (sem animar)
   dialogoMov.showModal();
 }
 

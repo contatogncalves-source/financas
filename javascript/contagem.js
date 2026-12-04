@@ -8,6 +8,8 @@
 // Valores em centavos. A conta de "quanto já subiu" (valorDaContagem) é pura e testada no Node;
 // animarNumero é a parte que mexe na página.
 
+import { rolarTexto } from './rolo.js';
+
 const DURACAO = 900; // milissegundos
 
 // O valor mostrado t milissegundos depois do início, indo de "de" até "para".
@@ -22,12 +24,19 @@ export function valorDaContagem(de, para, t, duracao) {
 // primeira vez). "formatar" transforma centavos no texto ("R$ 1.234,56").
 export function animarNumero(el, alvo, formatar) {
   cancelAnimationFrame(el._contagem);                    // uma contagem nova cancela a anterior
+  const jaMostrou = el.dataset.valor !== undefined;      // este elemento já mostrou um valor antes?
   const de = Number(el.dataset.valor ?? 0);              // o último valor mostrado neste elemento
+  const textoAntes = el.dataset.texto;
+  const texto = formatar(alvo);
   el.dataset.valor = alvo;
+  el.dataset.texto = texto;
   if (de === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.textContent = formatar(alvo);
+    el.textContent = texto;
     return;
   }
+  // Já tinha um número e agora é outro (ex.: mudou a data do "Saldo em"): só os dígitos que mudam rolam,
+  // em vez de contar tudo de novo. A contagem do zero fica para a primeira vez que o número aparece.
+  if (jaMostrou) { rolarTexto(el, textoAntes, texto, alvo > de ? 'sobe' : 'desce'); return; }
   const inicio = performance.now();
   const passo = (agora) => {
     const t = agora - inicio;

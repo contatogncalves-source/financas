@@ -609,3 +609,21 @@ select {
 @keyframes gira-salvar { to { transform: rotate(360deg); } }
 @keyframes pop-salvo { from { opacity: 0; transform: translate(-50%, -50%) scale(.5); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { .salvar.salvando::after, .salvar.salvo::after { animation: none; } }
+
+/* 26) Números que rolam (etapa 33) — rolo.js monta as colunas */
+.rolo { display: inline-flex; white-space: pre; } /* pre: o espaço depois de "R$" não pode sumir */
+.rc { position: relative; display: inline-block; overflow: hidden; vertical-align: top; }
+.rc .velho { position: absolute; left: 0; top: 0; font-style: normal; }
+.rc .novo { font-style: normal; }
+.rc.muda.sobe .novo { animation: rolo-entra-baixo .35s cubic-bezier(.2, .8, .2, 1); }
+.rc.muda.sobe .velho { animation: rolo-sai-cima .35s cubic-bezier(.2, .8, .2, 1) forwards; }
+.rc.muda.desce .novo { animation: rolo-entra-cima .35s cubic-bezier(.2, .8, .2, 1); }
+.rc.muda.desce .velho { animation: rolo-sai-baixo .35s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes rolo-entra-baixo { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rolo-sai-cima { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes rolo-entra-cima { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rolo-sai-baixo { to { transform: translateY(100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rc .novo, .rc .velho { animation: none; } .rc .velho { display: none; } }
+/* Qtd (Investimentos): o texto digitado fica invisível e o "rolo" por cima mostra o número */
+.campo-qtd > input.com-rolo { color: transparent; caret-color: var(--tinta); }
+.qtd-rolo { position: absolute; left: 46px; right: 46px; top: 20px; height: 28px; display: flex; align-items: center; justify-content: center; font: 450 16px var(--fonte-texto); color: var(--tinta); pointer-events: none; }
