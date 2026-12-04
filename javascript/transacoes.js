@@ -20,7 +20,6 @@ import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './
 import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
 import { cobrancasDoMes } from './assinaturas-regras.js';
 import { ligarSegurar } from './segurar.js';
-import { comDeslize } from './deslizar.js';
 import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
 import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
 import {
@@ -364,22 +363,10 @@ export function itemDaTransacao(t, conta, hora) {
 }
 
 // Na tela de Transações, tocar no item abre a compra para editar.
-// Arrastar a linha para a esquerda mostra Editar e Excluir (segurar), um atalho para o formulário.
 function itemDaLista(t, conta, hora) {
   const item = itemDaTransacao(t, conta, hora);
   item.addEventListener('click', () => abrirCompra(t));
-  return comDeslize(item, [
-    { rotulo: 'Editar', aoClicar: () => abrirCompra(t) },
-    { rotulo: 'Excluir', segurar: true, aoConfirmar: () => excluirDaLista(t),
-      mensagem: () => (t.parcelas > 1 ? `Excluir a compra inteira (${t.parcelas} parcelas)? Isso não pode ser desfeito.` : `Excluir "${t.titulo}"? Isso não pode ser desfeito.`) },
-  ]);
-}
-
-// Exclusão feita direto da lista (sem abrir o formulário): apaga a compra inteira, como o botão do formulário.
-async function excluirDaLista(t) {
-  const { error } = await banco.from('transacoes').delete().eq('id', t.id);
-  if (error) return mostrarFalhaNaLista(error, carregar);
-  await carregar();
+  return item;
 }
 
 // Cobrança futura de assinatura: esmaecida; tocar abre a janela das assinaturas (onde se muda ou desativa).
