@@ -533,3 +533,15 @@ select {
   top: 15px; font: 450 16px var(--fonte-texto); color: var(--apagado);
 }
 @media (prefers-reduced-motion: reduce) { .campo:has(> input) > label { transition: none; } }
+
+/* 20) Quantidade com − e + (etapa 26): botões redondos dentro das pontas do campo, número e rótulo no meio */
+.campo-qtd > input { text-align: center; padding-left: 46px; padding-right: 46px; }
+.campo:has(> input).campo-qtd > label { left: 0; right: 0; text-align: center; }
+.qtd-passo {
+  position: absolute; top: 8px; width: 36px; height: 36px; padding: 0; cursor: pointer; z-index: 2;
+  font: 450 22px/1 var(--fonte-texto); color: var(--tinta); background: var(--cartao);
+  border: 1px solid var(--linha-forte); border-radius: 9999px;
+}
+.qtd-passo[data-passo="-1"] { left: 8px; }
+.qtd-passo[data-passo="1"] { right: 8px; }
+.qtd-passo:active { background: var(--linha); }

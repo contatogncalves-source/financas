@@ -13,7 +13,7 @@ import { formatarReais } from './dinheiro.js';
 import { agora, deDataHora } from './datas.js';
 import { ligarSegurar } from './segurar.js';
 import { formatarPreco } from './investimentos-regras.js';
-import { validarMovimento, valorSugerido, formatarPercentual } from './carteira-regras.js';
+import { validarMovimento, valorSugerido, formatarPercentual, ajustarQuantidade } from './carteira-regras.js';
 import {
   elemento, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros,
   enquantoEspera, ligarFechamento,
@@ -143,7 +143,10 @@ function criarDialogos() {
         <div class="campo"><label for="campo-mov-hora">Hora</label><input id="campo-mov-hora" name="hora" type="time"></div>
       </div>
       <div class="linha2 so-cotas">
-        <div class="campo"><label for="campo-mov-qtd">Quantidade</label><input id="campo-mov-qtd" name="quantidade" inputmode="decimal" placeholder=" "></div>
+        <div class="campo campo-qtd"><label for="campo-mov-qtd">Quantidade</label>
+          <button type="button" class="qtd-passo" data-passo="-1" aria-label="Diminuir quantidade">−</button>
+          <input id="campo-mov-qtd" name="quantidade" inputmode="decimal" placeholder=" ">
+          <button type="button" class="qtd-passo" data-passo="1" aria-label="Aumentar quantidade">+</button></div>
         <div class="campo"><label for="campo-mov-preco">Preço</label><input id="campo-mov-preco" name="preco" inputmode="decimal" placeholder=" "></div>
       </div>
       <p class="ajuda ajuda-preco so-cotas"></p>
@@ -166,6 +169,13 @@ function criarDialogos() {
   ligarSegurar(dialogoMov.querySelector('.excluir'), excluirMovimento, { rotulo: 'Segure para excluir', mensagem: () => 'Excluir este movimento?' });
   // Mudou quantidade ou preço: recalcula o valor (até ele mexer no valor à mão).
   for (const nome of ['quantidade', 'preco']) form[nome].addEventListener('input', sugerirValor);
+  // Botões − e +: mudam a quantidade e avisam o campo (evento "input") para o valor em R$ ser recalculado.
+  for (const botao of form.querySelectorAll('.qtd-passo')) {
+    botao.addEventListener('click', () => {
+      form.quantidade.value = ajustarQuantidade(form.quantidade.value, Number(botao.dataset.passo), atual.ativo.tipo);
+      form.quantidade.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
   form.valor.addEventListener('input', () => { valorEditado = true; });
 }
 
