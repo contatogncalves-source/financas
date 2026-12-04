@@ -14,6 +14,7 @@ import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from './fatu
 import { deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import { ligarSegurar } from './segurar.js';
+import { ligarTrilho } from './trilho.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento,
@@ -43,7 +44,7 @@ export function faixaDaFatura(cartao, faturasDoCartao, correntes, aoMudar) {
   return faixa;
 }
 
-let dialogoFatura, dialogoPagamento, dialogoExcluirPagamento;
+let dialogoFatura, dialogoPagamento, dialogoExcluirPagamento, trilhoPagar;
 let pagamentoAExcluir = null; // o pagamento que a janela de exclusão está mostrando
 let cartao, correntes, avisarMudanca;
 let lista = [];   // faturas do cartão, com situação (saída de situacoesDasFaturas)
@@ -242,7 +243,8 @@ function criarDialogos() {
       </div>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
-        <button type="submit" class="botao-principal salvar">Salvar</button>
+        <div class="trilho"></div>
+        <button type="submit" class="salvar so-leitor-de-tela" tabindex="-1" aria-hidden="true">Salvar</button>
       </div>
     </form>`;
   // Janela de excluir um pagamento: só acontece se o botão for SEGURADO por ~1 segundo (segurar.js).
@@ -271,6 +273,10 @@ function criarDialogos() {
   dialogoFatura.querySelector('.pagar').addEventListener('click', abrirPagamento);
   dialogoPagamento.querySelector('form').addEventListener('submit', salvarPagamento);
   dialogoPagamento.querySelector('[name="valor"]').addEventListener('input', avisarExcedente);
+  // Em vez do botão "Salvar", a pessoa desliza até o fim do trilho (trilho.js). O botão Salvar de verdade
+  // continua no formulário, escondido: é ele que o Enter dentro dos campos usa, e o trilho "aperta" o mesmo envio.
+  const formPagamento = dialogoPagamento.querySelector('form');
+  trilhoPagar = ligarTrilho(dialogoPagamento.querySelector('.trilho'), () => formPagamento.requestSubmit(), 'Deslize para pagar');
 }
 
 // Pagou mais do que falta? Avisa quanto vai abater a fatura seguinte (a tela grava as duas linhas).
@@ -302,6 +308,7 @@ function abrirPagamento() {
   const { data, hora } = agora();
   form.data.value = data;
   form.hora.value = hora;
+  trilhoPagar.reiniciar();
   dialogoPagamento.showModal();
 }
 
@@ -320,7 +327,7 @@ async function salvarPagamento(evento) {
     valor: form.valor.value, data: form.data.value, hora: form.hora.value,
     conta_id: semConta ? 'sem-conta' : form.conta_id.value,
   });
-  if (!registro) return mostrarErrosDosCampos(dialogoPagamento, erros);
+  if (!registro) { trilhoPagar.reiniciar(); return mostrarErrosDosCampos(dialogoPagamento, erros); }
 
   const f = lista[indice];
   botao.textContent = 'Salvando…';
@@ -332,7 +339,7 @@ async function salvarPagamento(evento) {
   }));
   const { error } = await enquantoEspera(dialogoPagamento, () => banco.from('pagamentos_fatura').insert(linhas));
   botao.textContent = 'Salvar';
-  if (error) return mostrarErroGeral(dialogoPagamento, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
+  if (error) { trilhoPagar.reiniciar(); return mostrarErroGeral(dialogoPagamento, mensagemErro(error, 'Não foi possível salvar. Tente de novo.')); }
   dialogoPagamento.close();
   await carregar();
   avisarMudanca();
