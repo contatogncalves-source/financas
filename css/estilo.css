@@ -657,3 +657,24 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
     #popup-areas, #popup-areas a { transition: none; filter: none; transform: none; }
   }
 }
+
+/* 29) Aviso "Desfazer" com pavio (etapa 36) — desfazer.js. O pavio é o relógio: ao acabar (5 s), a exclusão é concluída. */
+.aviso-desfazer {
+  position: fixed; left: 16px; right: 16px; z-index: 40; max-width: 420px; margin: 0 auto;
+  bottom: calc(var(--altura-barra) + env(safe-area-inset-bottom) + 14px);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 10px 10px 16px;
+  background: var(--osso); border: 1px solid var(--linha-forte); border-radius: 14px; color: var(--tinta); font-size: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); animation: aviso-sobe .25s ease-out;
+}
+@keyframes aviso-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.desfazer { position: relative; flex: none; width: 104px; height: 38px; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--tinta); font: 550 13px var(--fonte-texto); }
+.desfazer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.desfazer rect { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.desfazer .base { stroke: var(--linha-forte); }
+.desfazer .fio { stroke: var(--ambar); stroke-dasharray: 1; stroke-dashoffset: 0; animation: pavio 5s linear forwards; }
+.desfazer:hover .fio, .desfazer:active .fio, .desfazer:focus-visible .fio { animation-play-state: paused; }
+.desfazer span { position: relative; }
+@keyframes pavio { to { stroke-dashoffset: 1; } }
+/* "Reduzir movimento": o pavio continua sendo o relógio (5 s), só fica invisível */
+@media (prefers-reduced-motion: reduce) { .aviso-desfazer { animation: none; } .desfazer .fio { stroke: transparent; } }
+@media (min-width: 900px) { .aviso-desfazer { bottom: 24px; left: 232px; right: 0; } }

@@ -20,6 +20,7 @@ import { intervaloDoMes, intervaloDoDia, deDataHora, agora, FUSO_FIXO } from './
 import { cobrarAssinaturas, abrirAssinaturas } from './assinaturas.js';
 import { cobrancasDoMes } from './assinaturas-regras.js';
 import { ligarSegurar } from './segurar.js';
+import { avisarExclusao } from './desfazer.js';
 import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
 import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
 import {
@@ -36,6 +37,7 @@ let contas = [];        // contas e cartões cadastrados (para o filtro, o formu
 let categorias = [];    // padrão + as que já foram usadas
 let ultimaConta = '';   // a última conta usada no formulário, para já vir escolhida
 let areaLista, dialogo, emEdicao;
+let excluindoId = null; // compra com exclusão adiada (aviso "Desfazer" na tela): some da lista até concluir ou desfazer
 let ultimoPedido = 0;  // número da busca mais recente (respostas atrasadas de buscas antigas são ignoradas)
 
 // Ponto de entrada: o app.js chama isto quando a tela é "transacoes".
@@ -210,7 +212,7 @@ async function carregar() {
   if (pedido !== ultimoPedido) return; // chegou depois de uma busca mais nova: descarta
   const erro = resp.error || respAss.error;
   if (erro) return mostrarFalhaNaLista(erro, carregar);
-  await desenharLista(resp.data, futurasDoFiltro(respAss.data), pedido);
+  await desenharLista(resp.data.filter((t) => t.id !== excluindoId), futurasDoFiltro(respAss.data), pedido);
 }
 
 // As cobranças futuras do mês escolhido que passam pelos filtros (conta, categoria, tipo e dia).
@@ -291,7 +293,7 @@ async function carregarPorFatura(pedido) {
     areaLista.append(elemento('p', 'ajuda', 'Nada nesta fatura.'));
     return;
   }
-  desenharItens(itens.data);
+  desenharItens(itens.data.filter((t) => t.id !== excluindoId));
 }
 
 // '2026-12-11' → "11/12"
@@ -620,12 +622,25 @@ async function salvar(evento) {
 
 // A pergunta de confirmação (só aparece para quem usa leitor de tela, que não "segura" o botão).
 const perguntaDeExcluir = () => (emEdicao.parcelas > 1
-  ? `Excluir a compra inteira (${emEdicao.parcelas} parcelas)? Isso não pode ser desfeito.`
-  : `Excluir "${emEdicao.titulo}"? Isso não pode ser desfeito.`);
+  ? `Excluir a compra inteira (${emEdicao.parcelas} parcelas)? Você terá alguns segundos para desfazer.`
+  : `Excluir "${emEdicao.titulo}"? Você terá alguns segundos para desfazer.`);
 
+// Excluir NÃO apaga na hora: a compra some da lista e um aviso com "Desfazer" fica na tela por ~5 s (desfazer.js).
+// Só quando o pavio acaba (ou ao trocar de tela) a exclusão vai para o banco.
 async function excluir() {
-  const { error } = await enquantoEspera(dialogo, () => banco.from('transacoes').delete().eq('id', emEdicao.id));
-  if (error) return mostrarErroGeral(dialogo, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  const t = emEdicao;
   dialogo.close();
-  await carregar();
+  excluindoId = t.id;
+  carregar();
+  avisarExclusao({
+    texto: t.parcelas > 1 ? 'Compra parcelada excluída' : 'Compra excluída',
+    aoDesfazer: () => { excluindoId = null; if (areaLista?.isConnected) carregar(); },
+    aoExcluir: async () => {
+      const { error } = await banco.from('transacoes').delete().eq('id', t.id);
+      excluindoId = null;
+      if (!areaLista?.isConnected) return;
+      if (error) return mostrarFalhaNaLista(error, carregar);
+      carregar();
+    },
+  });
 }
