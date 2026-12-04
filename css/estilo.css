@@ -599,3 +599,13 @@ select {
   #navegacao > a[aria-current="page"] span { max-width: 80px; opacity: 1; margin-left: 8px; }
   @media (prefers-reduced-motion: reduce) { #navegacao > a, #navegacao > a span { transition: none; } }
 }
+
+/* 25) Salvar com carregando e ✓ (etapa 32) — formulario.js (enquantoSalva) põe as classes */
+.salvar.salvando, .salvar.salvo { position: relative; color: transparent; opacity: 1; } /* o texto fica (leitor de tela), mas invisível */
+.salvar.salvando::after, .salvar.salvo::after { content: ''; position: absolute; left: 50%; top: 50%; }
+.salvar.salvando::after { width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2.5px solid rgba(0, 0, 0, 0.2); border-top-color: var(--sobre-principal); border-radius: 50%; animation: gira-salvar .7s linear infinite; }
+.salvar.salvo { background: var(--verde); }
+.salvar.salvo::after { content: '✓'; transform: translate(-50%, -50%); font: 700 22px/1 var(--fonte-texto); color: var(--sobre-principal); animation: pop-salvo .3s ease-out; }
+@keyframes gira-salvar { to { transform: rotate(360deg); } }
+@keyframes pop-salvo { from { opacity: 0; transform: translate(-50%, -50%) scale(.5); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .salvar.salvando::after, .salvar.salvo::after { animation: none; } }

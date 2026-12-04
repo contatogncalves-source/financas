@@ -10,7 +10,7 @@ import { formatarReais, lerReais } from './dinheiro.js';
 import { CATEGORIAS_PADRAO } from './transacoes-regras.js';
 import { limitesDoMes, linhasDoOrcamento, mudancasDoOrcamento } from './orcamento-regras.js';
 import {
-  elemento, centavosParaCampo, mensagemErro, mostrarErroGeral, limparErros, enquantoEspera, ligarFechamento,
+  elemento, centavosParaCampo, mensagemErro, mostrarErroGeral, limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 
 let dialogo, modo, mesAberto, rotuloAberto, linhasDoBanco, categoriasDaJanela, avisarMudanca;
@@ -154,7 +154,7 @@ async function salvar(evento) {
   }
   const { inserir, atualizar, apagar } = mudancasDoOrcamento(linhasDoBanco, modo, mesAberto, digitados);
   botao.textContent = 'Salvando…';
-  const erro = await enquantoEspera(dialogo, async () => {
+  const erro = await enquantoSalva(dialogo, async () => {
     if (apagar.length) {
       const { error } = await banco.from('orcamentos').delete().in('id', apagar);
       if (error) return error;

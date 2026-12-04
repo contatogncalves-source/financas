@@ -17,7 +17,7 @@ import { ligarSegurar } from './segurar.js';
 import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, TIPOS_DE_META } from './metas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
-  limparErros, enquantoEspera, ligarFechamento,
+  limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
 
@@ -263,7 +263,7 @@ async function salvarMeta(evento) {
   });
   if (!registro) return mostrarErrosDosCampos(dialogoForm, erros);
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogoForm, () => (emEdicao
+  const { error } = await enquantoSalva(dialogoForm, () => (emEdicao
     ? banco.from('metas').update(registro).eq('id', emEdicao.id)
     : banco.from('metas').insert(registro)));
   botao.textContent = 'Salvar';
@@ -353,7 +353,7 @@ async function salvarMovimento(evento) {
   };
   botao.textContent = 'Salvando…';
   const eraConcluida = m.situacao === 'concluida';
-  const { error } = await enquantoEspera(dialogoMov, () => banco.from('transacoes').insert(registro));
+  const { error } = await enquantoSalva(dialogoMov, () => banco.from('transacoes').insert(registro));
   botao.textContent = 'Salvar';
   if (error) return mostrarErroGeral(dialogoMov, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   dialogoMov.close();

@@ -16,7 +16,7 @@ import { formatarPreco } from './investimentos-regras.js';
 import { validarMovimento, valorSugerido, formatarPercentual, ajustarQuantidade } from './carteira-regras.js';
 import {
   elemento, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros,
-  enquantoEspera, ligarFechamento,
+  enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 
 let dialogoDetalhe, dialogoMov;
@@ -267,7 +267,7 @@ async function salvarMovimento(evento) {
   if (!registro) return mostrarErrosDosCampos(dialogoMov, erros);
 
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogoMov, () => (emEdicao
+  const { error } = await enquantoSalva(dialogoMov, () => (emEdicao
     ? banco.from('movimentos').update(registro).eq('id', emEdicao.id)
     : banco.from('movimentos').insert({ ...registro, ativo_id: atual.ativo.id })));
   botao.textContent = 'Salvar';
