@@ -434,6 +434,7 @@ select {
 .resumo-carteira .total { font: 450 28px var(--fonte-titulo); color: var(--tinta); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .resumo-carteira .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-top: 4px; }
 .pos { color: var(--verde) !important; font-weight: 550; }
+.neg { color: var(--vermelho) !important; font-weight: 550; } /* rendimento negativo */
 .ativo .num { display: block; font-size: 12px; color: var(--apagado); }
 .mov { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; margin-bottom: 6px; font: inherit; font-size: 13px; color: var(--tinta); cursor: pointer; }
 .mov > span:first-child { min-width: 0; }
