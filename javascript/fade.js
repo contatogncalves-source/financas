@@ -9,7 +9,7 @@
 const PASSO_MS = 40;
 const MAXIMO = 10;
 const PAUSA_MS = 2000;
-const ITENS = '.item, .ativo, .meta, .faixa-fatura'; // a faixa da fatura (Contas) entra junto do cartão
+const ITENS = '.item, .ativo, .meta, .faixa-fatura, .item-desliza'; // a faixa da fatura (Contas) entra junto do cartão
 
 // Atraso do item de posição i (0, 1, 2…), ou null se ele não deve animar.
 export function atrasoDoItem(i) {
@@ -27,7 +27,7 @@ export function ligarFade() {
         const achados = no.matches(ITENS) ? [no, ...no.querySelectorAll(ITENS)] : [...no.querySelectorAll(ITENS)];
         for (const item of achados) {
           const lista = item.parentElement;
-          if (!lista) continue;
+          if (!lista || lista.classList.contains('item-desliza')) continue; // o item dentro da caixa de deslizar: quem anima é a caixa
           if (!porLista.has(lista)) porLista.set(lista, []);
           porLista.get(lista).push(item);
         }

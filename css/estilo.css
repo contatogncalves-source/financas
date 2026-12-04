@@ -550,3 +550,12 @@ select {
 .entra { animation: entra .35s ease-out both; animation-delay: var(--atraso, 0ms); }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .entra { animation: none; } }
+
+/* 22) Deslizar a linha (etapa 28) — quem liga é deslizar.js */
+.item-desliza { position: relative; margin-bottom: 6px; border-radius: 12px; overflow: hidden; }
+.item-desliza > .item { margin-bottom: 0; position: relative; touch-action: pan-y; transition: transform .2s ease-out; }
+.item-desliza > .item.arrastando { transition: none; }
+.acoes-linha { position: absolute; right: 0; top: 0; bottom: 0; display: flex; gap: 1px; }
+.acao-linha { width: 78px; border: 0; padding: 0; cursor: pointer; font: 550 13px var(--fonte-texto); color: var(--tinta); background: var(--linha-forte); }
+.acao-linha.segurar { margin: 0; min-height: 0; border-radius: 0; border: 0; background: var(--osso); color: var(--vermelho); display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .item-desliza > .item { transition: none; } }

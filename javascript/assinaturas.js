@@ -10,6 +10,7 @@ import { formatarReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
 import { deDataHora } from './datas.js';
 import { ligarSegurar } from './segurar.js';
+import { comDeslize } from './deslizar.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, ligarFechamento, seloDaConta,
@@ -82,8 +83,21 @@ function itemDaAssinatura(a) {
   const nomeConta = conta ? conta.descricao : '?';
   info.append(topo, elemento('span', 'det', `${nomeConta} · ${a.ativa ? diaDaCobranca(a.inicio) : 'desativada'}`));
   item.append(sigla, info);
-  if (a.ativa) item.addEventListener('click', () => abrirEdicao(a));
-  return item;
+  if (!a.ativa) return item;
+  item.addEventListener('click', () => abrirEdicao(a));
+  // Arrastar a linha para a esquerda mostra Editar e Desativar (segurar).
+  return comDeslize(item, [
+    { rotulo: 'Editar', aoClicar: () => abrirEdicao(a) },
+    { rotulo: 'Desativar', segurar: true, aoConfirmar: () => desativarDaLista(a),
+      mensagem: () => `Desativar "${a.titulo}"? As próximas cobranças não serão lançadas. Isso não pode ser desfeito.` },
+  ]);
+}
+
+// Desativar direto da lista: igual ao botão do formulário (lança o que já venceu e para as próximas).
+async function desativarDaLista(a) {
+  await cobrarAssinaturas();
+  const { error } = await banco.from('assinaturas').update({ ativa: false }).eq('id', a.id);
+  if (!error) { carregarLista(); avisarMudanca(); }
 }
 
 function abrirEdicao(a) {
