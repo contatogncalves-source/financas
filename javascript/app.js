@@ -16,6 +16,7 @@ import { desenharInicio } from './inicio.js';
 import { desenharMetas } from './metas.js';
 import { desenharInvestimentos } from './investimentos.js';
 import { desenharNotificacoes } from './notificacoes.js';
+import { ligarFade } from './fade.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -27,6 +28,7 @@ const formLogin = document.getElementById('form-login');
 const erroLogin = document.getElementById('login-erro');
 const botaoEntrar = document.getElementById('login-botao');
 const tela = document.getElementById('tela');
+ligarFade(); // itens de lista entram com fade (fade.js)
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');
 const veu = document.getElementById('veu');

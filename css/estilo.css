@@ -545,3 +545,8 @@ select {
 .qtd-passo[data-passo="-1"] { left: 8px; }
 .qtd-passo[data-passo="1"] { right: 8px; }
 .qtd-passo:active { background: var(--linha); }
+
+/* 21) Itens de lista entrando com fade (etapa 27) — quem liga é fade.js */
+.entra { animation: entra .35s ease-out both; animation-delay: var(--atraso, 0ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .entra { animation: none; } }
