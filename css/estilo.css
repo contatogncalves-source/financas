@@ -568,3 +568,4 @@ select {
 .cotacao .cai { color: var(--vermelho); }
 @keyframes rola-cotacoes { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .faixa-cotacoes { overflow-x: auto; } .faixa-cotacoes .trilho { animation: none; } }
+.cotacao.negativa, .cotacao.negativa b { color: var(--vermelho); }

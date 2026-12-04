@@ -171,6 +171,7 @@ function preencherFaixa(faixa, itens) {
       span.append(elemento('b', '', a.codigo), formatarPreco(a.preco_brl, 'BRL', a.tipo));
       const direcao = piscas.get(a.id)?.direcao;
       if (direcao) span.append(elemento('i', direcao === 'subiu' ? 'sobe' : 'cai', direcao === 'subiu' ? '▲' : '▼'));
+      if (direcao === 'caiu') span.classList.add('negativa'); // preço que caiu fica todo em vermelho
       trilho.append(span);
     }
   }
