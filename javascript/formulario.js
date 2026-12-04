@@ -35,10 +35,13 @@ export function seloDaConta(conta) {
 }
 
 // HTML de um campo com rótulo. "sufixo" diferencia campos de mesmo nome em grupos diferentes.
+// O rótulo "flutua" (sobe quando o campo tem texto ou foco): o CSS descobre se está vazio pelo
+// :placeholder-shown, que só funciona com um placeholder. Sem um de verdade, usamos um espaço.
 export function campo(nome, rotulo, extras = '', sufixo = '') {
   const id = `campo-${nome}${sufixo ? '-' + sufixo : ''}`;
+  const vazio = /placeholder=/.test(extras) ? '' : 'placeholder=" "';
   return `<div class="campo"><label for="${id}">${rotulo}</label>
-    <input id="${id}" name="${nome}" ${extras}></div>`;
+    <input id="${id}" name="${nome}" ${vazio} ${extras}></div>`;
 }
 
 // -15025 → "-150,25" (o mesmo formato que a pessoa digitaria)

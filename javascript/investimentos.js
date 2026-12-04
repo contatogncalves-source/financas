@@ -303,7 +303,7 @@ function criarDialogo() {
         ${TIPOS.map((t) => `<button type="button" data-tipo="${t.id}">${t.curto}</button>`).join('')}
       </div>
       <div class="campo campo-codigo"><label for="campo-codigo-ativo">Código</label>
-        <input id="campo-codigo-ativo" name="codigo" maxlength="60" autocomplete="off" autocapitalize="characters">
+        <input id="campo-codigo-ativo" name="codigo" placeholder=" " maxlength="60" autocomplete="off" autocapitalize="characters">
         <p class="ajuda ajuda-codigo"></p></div>
       <div class="campo campo-titulo"><label for="campo-titulo-ativo">Título</label>
         <select id="campo-titulo-ativo" name="titulo_tesouro"></select>
@@ -312,7 +312,7 @@ function criarDialogo() {
         <input id="campo-taxa-ativo" name="taxa_cdi" inputmode="decimal" placeholder="100">
         <p class="ajuda">Quanto rende do CDI: 100 = 100% do CDI.</p></div>
       <div class="campo campo-nome"><label for="campo-nome-ativo">Nome (opcional)</label>
-        <input id="campo-nome-ativo" name="nome" maxlength="40" autocomplete="off"></div>
+        <input id="campo-nome-ativo" name="nome" placeholder=" " maxlength="40" autocomplete="off"></div>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
         <button type="submit" class="botao-principal salvar">Salvar</button>
