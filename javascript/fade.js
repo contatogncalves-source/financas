@@ -9,7 +9,7 @@
 const PASSO_MS = 40;
 const MAXIMO = 10;
 const PAUSA_MS = 2000;
-const ITENS = '.item, .ativo, .meta';
+const ITENS = '.item, .ativo, .meta, .faixa-fatura'; // a faixa da fatura (Contas) entra junto do cartão
 
 // Atraso do item de posição i (0, 1, 2…), ou null se ele não deve animar.
 export function atrasoDoItem(i) {
