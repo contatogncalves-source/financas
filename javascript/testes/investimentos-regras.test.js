@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa,
 } from '../investimentos-regras.js';
 
 test('tipos na ordem dos grupos', () => {
@@ -114,4 +114,13 @@ test('direção do preço: subiu, caiu, ou nada (primeira vez, igual ou sem pre�
   assert.equal(direcaoDoPreco(undefined, 10), null);
   assert.equal(direcaoDoPreco(10, null), null);                // ativo sem preço
   assert.equal(direcaoDoPreco('abc', 10), null);
+});
+
+test('faixa de cotações: só ativos com preço (sem CDB, erro ou sem preço), e só se forem 3 ou mais', () => {
+  const a = (codigo, extra = {}) => ({ id: codigo, codigo, tipo: 'acao', preco_brl: '10', erro: null, ...extra });
+  const tres = [a('A'), a('B'), a('C')];
+  assert.deepEqual(ativosDaFaixa(tres).map((x) => x.codigo), ['A', 'B', 'C']);
+  assert.deepEqual(ativosDaFaixa([...tres, a('D', { tipo: 'cdb' }), a('E', { erro: 'x' }), a('F', { preco_brl: null })]).map((x) => x.codigo), ['A', 'B', 'C']);
+  assert.deepEqual(ativosDaFaixa([a('A'), a('B')]), []);        // poucos: rolar não faz sentido
+  assert.deepEqual(ativosDaFaixa([]), []);
 });

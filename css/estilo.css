@@ -550,3 +550,21 @@ select {
 .entra { animation: entra .35s ease-out both; animation-delay: var(--atraso, 0ms); }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .entra { animation: none; } }
+
+/* 22) Faixa de cotações que rola (etapa 28) */
+.faixa-cotacoes {
+  overflow: hidden; margin: 0 0 16px; height: 38px; display: flex; align-items: center;
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 9999px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.faixa-cotacoes[hidden] { display: none; }
+.faixa-cotacoes .trilho { display: flex; gap: 26px; padding-left: 26px; white-space: nowrap; animation: rola-cotacoes 28s linear infinite; }
+.faixa-cotacoes:hover .trilho, .faixa-cotacoes:active .trilho { animation-play-state: paused; }
+.cotacao { font-size: 13px; color: var(--texto); }
+.cotacao b { font-weight: 550; color: var(--tinta); margin-right: 6px; }
+.cotacao i { font-style: normal; margin-left: 4px; }
+.cotacao .sobe { color: var(--verde); }
+.cotacao .cai { color: var(--vermelho); }
+@keyframes rola-cotacoes { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .faixa-cotacoes { overflow-x: auto; } .faixa-cotacoes .trilho { animation: none; } }

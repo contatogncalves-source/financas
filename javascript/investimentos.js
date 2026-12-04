@@ -17,7 +17,7 @@ import { formatarReais } from './dinheiro.js';
 import { abrirDetalhe } from './carteira.js';
 import { resumoDaCarteira, formatarPercentual } from './carteira-regras.js';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa,
 } from './investimentos-regras.js';
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
@@ -145,12 +145,37 @@ function desenharLista(ativos, dolar, execucoes, linhasCarteira) {
     areaLista.append(vazio);
     return;
   }
+  // A faixa fica no topo, mas só é preenchida depois da lista: as setas dependem do que o "piscar" já comparou.
+  const faixaCotacoes = elemento('div', 'faixa-cotacoes');
+  faixaCotacoes.setAttribute('aria-hidden', 'true'); // repete a lista logo abaixo: leitor de tela pula
+  faixaCotacoes.hidden = true;
+  areaLista.append(faixaCotacoes);
   for (const grupo of agruparPorTipo(ativos)) {
     const bloco = elemento('section', 'grupo-ativos');
     bloco.append(elemento('h2', 'grupo', grupo.nome));
     for (const a of grupo.ativos) bloco.append(itemDoAtivo(a, agora));
     areaLista.append(bloco);
   }
+  preencherFaixa(faixaCotacoes, ativosDaFaixa(ativos));
+}
+
+// Faixa que rola: código e preço de cada ativo, com ▲ ou ▼ se o preço mudou desde a última visita
+// (a mesma comparação do piscar). O conteúdo é repetido duas vezes: ao fim da primeira volta a segunda
+// ocupa o lugar dela e o CSS recomeça sem pulo.
+function preencherFaixa(faixa, itens) {
+  if (!itens.length) return;
+  const trilho = elemento('div', 'trilho');
+  for (let volta = 0; volta < 2; volta++) {
+    for (const a of itens) {
+      const span = elemento('span', 'cotacao');
+      span.append(elemento('b', '', a.codigo), formatarPreco(a.preco_brl, 'BRL', a.tipo));
+      const direcao = piscas.get(a.id)?.direcao;
+      if (direcao) span.append(elemento('i', direcao === 'subiu' ? 'sobe' : 'cai', direcao === 'subiu' ? '▲' : '▼'));
+      trilho.append(span);
+    }
+  }
+  faixa.replaceChildren(trilho);
+  faixa.hidden = false;
 }
 
 // "CDI <strong>14,65% a.a.</strong>"
