@@ -518,3 +518,18 @@ select {
 @keyframes pisca-sobe { 0% { color: var(--verde); background: rgba(62, 207, 142, 0.22); } 100% { background: rgba(62, 207, 142, 0); } }
 @keyframes pisca-cai { 0% { color: var(--vermelho); background: rgba(240, 96, 90, 0.22); } 100% { background: rgba(240, 96, 90, 0); } }
 @media (prefers-reduced-motion: reduce) { .pisca-sobe, .pisca-cai { animation: none; } }
+
+/* 19) Rótulo flutuante (etapa 25): o rótulo fica dentro do campo e sobe quando há foco ou texto.
+   Vale para .campo com <input> (selects continuam com o rótulo em cima). Sem placeholder o rótulo
+   fica sempre em cima (jeito seguro); formulario.js põe placeholder=" " para o efeito funcionar. */
+.campo:has(> input) { position: relative; }
+.campo:has(> input) > input { min-height: 52px; padding-top: 20px; padding-bottom: 4px; }
+.campo:has(> input) > label {
+  position: absolute; left: 19px; top: 8px; margin: 0; z-index: 1; pointer-events: none;
+  font: 550 11px var(--fonte-texto); color: var(--texto);
+  transition: top .18s ease-out, font-size .18s ease-out, color .18s ease-out;
+}
+.campo:has(> input:placeholder-shown:not(:focus):not([type="date"]):not([type="time"]):not([placeholder]:not([placeholder=" "]))) > label {
+  top: 15px; font: 450 16px var(--fonte-texto); color: var(--apagado);
+}
+@media (prefers-reduced-motion: reduce) { .campo:has(> input) > label { transition: none; } }
