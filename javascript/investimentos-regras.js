@@ -123,3 +123,10 @@ export function direcaoDoPreco(anterior, atual) {
   if (!Number.isFinite(antes) || !Number.isFinite(agora) || Math.abs(agora - antes) < 1e-9) return null;
   return agora > antes ? 'subiu' : 'caiu';
 }
+
+// Quais ativos aparecem na faixa de cotações que rola: só os que têm preço (sem CDB, com erro ou sem preço).
+// Com menos de 3, devolve [] (uma faixa rolando com 1 ou 2 itens não faz sentido).
+export function ativosDaFaixa(ativos) {
+  const comPreco = ativos.filter((a) => a.tipo !== 'cdb' && !a.erro && a.preco_brl !== null && a.preco_brl !== undefined);
+  return comPreco.length >= 3 ? comPreco : [];
+}
