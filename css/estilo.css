@@ -570,3 +570,17 @@ select {
 @keyframes rola-cotacoes { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .faixa-cotacoes { overflow-x: auto; } .faixa-cotacoes .trilho { animation: none; } }
 .cotacao.negativa, .cotacao.negativa b { color: var(--vermelho); }
+
+/* 23) Deslize para pagar (etapa 30) — quem liga é trilho.js */
+.acoes .trilho { flex: 1; min-width: 0; }
+.trilho { position: relative; height: 52px; overflow: hidden; border-radius: 9999px; background: var(--osso); border: 1px solid var(--linha-forte); user-select: none; -webkit-user-select: none; }
+.trilho-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--verde); }
+.trilho-texto { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 44px; font: 550 14px var(--fonte-texto); color: var(--texto); pointer-events: none; }
+.trilho-pronto .trilho-texto { color: var(--sobre-principal); }
+.trilho-botao {
+  position: absolute; left: 4px; top: 4px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px;
+  background: var(--tinta); color: var(--sobre-principal); font-size: 20px; cursor: grab; touch-action: none;
+  transition: transform .2s ease-out;
+}
+.trilho-botao.arrastando { transition: none; cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .trilho-botao { transition: none; } }
