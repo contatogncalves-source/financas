@@ -14,7 +14,7 @@ import { formatarReais } from './dinheiro.js';
 import { validarConta, BANDEIRAS } from './contas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
-  mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
+  mostrarErrosDosCampos, limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
@@ -257,7 +257,7 @@ async function salvar(evento) {
   if (!registro) return mostrarErrosDosCampos(dialogo, erros);
 
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogo, () => {
+  const { error } = await enquantoSalva(dialogo, () => {
     const tabela = banco.from('contas');
     return emEdicao
       ? tabela.update(registro).eq('id', emEdicao.id) // eq = "onde id é igual a"

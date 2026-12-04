@@ -20,7 +20,7 @@ import {
   TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa,
 } from './investimentos-regras.js';
 import {
-  elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento,
+  elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
 } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
 import { ligarSegurar } from './segurar.js';
@@ -376,7 +376,7 @@ async function salvar(evento) {
   if (!registro) return mostrarErrosDosCampos(dialogo, erros);
 
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogo, () => {
+  const { error } = await enquantoSalva(dialogo, () => {
     if (!emEdicao) return banco.from('ativos').insert(registro);
     // Na edição só vão as colunas que o app pode mudar (o banco recusa as outras).
     const mudancas = registro.tipo === 'cdb' ? { taxa_cdi: registro.taxa_cdi } : { nome: registro.nome };

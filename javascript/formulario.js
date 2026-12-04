@@ -117,3 +117,26 @@ export function ligarFechamento(dialogo) {
     if (dialogo.dataset.ocupado) evento.preventDefault();
   });
 }
+
+// O Salvar deu certo? Vale para a resposta do Supabase ({ error }) e para quem devolve o próprio erro (orçamento).
+export const salvouComSucesso = (resultado) => !(resultado && (resultado.error || typeof resultado.message === 'string'));
+
+// Igual a enquantoEspera, mas para SALVAR: o botão mostra um carregando enquanto grava e, se deu certo, um ✓
+// verde por ~0,6 s antes de a função devolver (e o formulário fechar). Se deu erro, volta ao normal na hora.
+// Quem desenha o carregando e o ✓ é o CSS (classes "salvando" e "salvo" em .salvar).
+export async function enquantoSalva(dialogo, chamada) {
+  const botao = dialogo.querySelector('.salvar');
+  botao?.classList.add('salvando');
+  try {
+    return await enquantoEspera(dialogo, async () => {
+      const resultado = await chamada();
+      if (botao && salvouComSucesso(resultado)) {
+        botao.classList.replace('salvando', 'salvo');
+        await new Promise((fim) => setTimeout(fim, 650));
+      }
+      return resultado;
+    });
+  } finally {
+    botao?.classList.remove('salvando', 'salvo');
+  }
+}

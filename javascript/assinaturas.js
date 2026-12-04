@@ -12,7 +12,7 @@ import { deDataHora } from './datas.js';
 import { ligarSegurar } from './segurar.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
-  limparErros, enquantoEspera, ligarFechamento, seloDaConta,
+  limparErros, enquantoEspera, enquantoSalva, ligarFechamento, seloDaConta,
 } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
 
@@ -158,7 +158,7 @@ async function salvar(evento) {
   if (!registro) return mostrarErrosDosCampos(dialogoEdicao, erros);
 
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogoEdicao, () => banco.from('assinaturas')
+  const { error } = await enquantoSalva(dialogoEdicao, () => banco.from('assinaturas')
     .update({ titulo: registro.titulo, valor: registro.valor, categoria: registro.categoria })
     .eq('id', emEdicao.id));
   botao.textContent = 'Salvar';

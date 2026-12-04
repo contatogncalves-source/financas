@@ -24,7 +24,7 @@ import { abrirFatura, NOMES_SITUACAO } from './faturas.js';
 import { situacoesDasFaturas, mesDaFaturaAtual } from './faturas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
-  mostrarErrosDosCampos, limparErros, enquantoEspera, ligarFechamento, seloDaConta,
+  mostrarErrosDosCampos, limparErros, enquantoEspera, enquantoSalva, ligarFechamento, seloDaConta,
 } from './formulario.js';
 import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
@@ -594,7 +594,7 @@ async function salvar(evento) {
   // "repetir" não é coluna do banco; o resto (com parcelas) vai para a tabela.
   const { repetir, ...linha } = registro;
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoEspera(dialogo, async () => {
+  const { error } = await enquantoSalva(dialogo, async () => {
     if (repetir === 'assinatura') {
       const resposta = await banco.from('assinaturas').insert({ conta_id: linha.conta_id, titulo: linha.titulo,
         valor: linha.valor, categoria: linha.categoria, inicio: linha.data_hora });
