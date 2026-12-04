@@ -627,3 +627,11 @@ select {
 /* Qtd (Investimentos): o texto digitado fica invisível e o "rolo" por cima mostra o número */
 .campo-qtd > input.com-rolo { color: transparent; caret-color: var(--tinta); }
 .qtd-rolo { position: absolute; left: 46px; right: 46px; top: 20px; height: 28px; display: flex; align-items: center; justify-content: center; font: 450 16px var(--fonte-texto); color: var(--tinta); pointer-events: none; }
+
+/* 27) Foco animado nos campos (etapa 34): borda branca + anel suave que se abre; o rótulo clareia junto.
+   A borda branca (contraste alto) faz o papel do contorno de foco, por isso o outline padrão sai só aqui. */
+input, select { transition: border-color .2s, box-shadow .25s, background-color .2s; }
+input:focus-visible, select:focus-visible { outline: none; border-color: var(--tinta); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14); }
+input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visible { border-color: var(--vermelho); box-shadow: 0 0 0 4px rgba(240, 96, 90, 0.22); }
+.campo:focus-within > label { color: var(--tinta); }
+@media (prefers-reduced-motion: reduce) { input, select { transition: none; } }
