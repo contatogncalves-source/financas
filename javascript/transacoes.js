@@ -29,7 +29,7 @@ import {
 } from './formulario.js';
 import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
-import { siglaDaCategoria } from './categorias.js';
+import { siglaDaCategoria, carregarIcones, categoriasCriadas } from './categorias.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
 // fatura: '' = lista por data (padrão); com o id de um cartão = modo "Por fatura" daquele cartão.
@@ -61,6 +61,7 @@ export async function desenharTransacoes(tela) {
   const [respContas, respCategorias] = await Promise.all([
     banco.from('contas').select('id, descricao, banco, tipo').order('criado_em'),
     banco.from('categorias_usadas').select('categoria'),
+    carregarIcones(), // traz também as categorias criadas na aba Categorias do Perfil
     cobrarAssinaturas(),
   ]);
   const erro = respContas.error || respCategorias.error;
@@ -70,7 +71,7 @@ export async function desenharTransacoes(tela) {
   // O cartão do modo "Por fatura" pode ter sido excluído (ou deixado de ser cartão): volta para "Por data".
   if (filtro.fatura && !contas.some((c) => c.id === filtro.fatura && c.tipo === 'credito')) filtro.fatura = '';
   categorias = [];
-  juntarCategorias([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria)]);
+  juntarCategorias([...CATEGORIAS_PADRAO, ...respCategorias.data.map((t) => t.categoria), ...categoriasCriadas()]);
 
   if (contas.length === 0) {
     botaoNova.hidden = true;
