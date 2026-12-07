@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ICONES, iconeDaCategoria } from '../categorias-regras.js';
 
-test('há 18 ícones e cada um tem nome legível e desenho', () => {
+test('há 36 ícones e cada um tem nome legível e desenho', () => {
   const chaves = Object.keys(ICONES);
-  assert.equal(chaves.length, 18);
+  assert.equal(chaves.length, 36);
   for (const chave of chaves) {
     assert.ok(ICONES[chave].nome.length > 0, chave);
     assert.ok(ICONES[chave].desenho.includes('<'), chave);
