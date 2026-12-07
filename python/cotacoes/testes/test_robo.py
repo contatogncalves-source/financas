@@ -246,3 +246,19 @@ def test_falha_no_historico_nao_derruba_o_cdi_do_dia():
     rodar("diaria", banco, baixar, AGORA, {})
     assert ("CDI", "2026-11-24", Decimal("0.050788")) in banco.indicadores   # o do dia chegou
     assert banco.execucoes[-1][2].startswith("Histórico do CDI não respondeu")
+
+
+def test_brapi_nao_acha_e_o_yahoo_serve_de_segunda_fonte():
+    banco = BancoFalso([{"id": "f1", "tipo": "fii", "codigo": "RBRR11"}])
+    baixar = rede_falsa({"brapi.dev": "brapi_nao_encontrado.json", "yahoo": "yahoo_parado.json"})
+    rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
+    assert banco.precos["f1"] == (Decimal("63.0"), "BRL", "Yahoo")
+    assert banco.erros["f1"] is None
+
+
+def test_se_o_yahoo_tambem_falha_fica_o_erro_da_brapi():
+    banco = BancoFalso([{"id": "f1", "tipo": "fii", "codigo": "XXXX11"}])
+    baixar = rede_falsa({"brapi.dev": "brapi_nao_encontrado.json", "yahoo": OSError("fora do ar")})
+    rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
+    assert "f1" not in banco.precos
+    assert banco.erros["f1"] == "Código não encontrado na brapi"

@@ -252,7 +252,7 @@ function itemDoAtivo(a, agora) {
     dir.textContent = '';
     if (linha.sem_preco) {
       dir.append(elemento('span', 'preco', '—'),
-        elemento('span', 'quando', a.tipo === 'cdb' ? 'Aguardando o CDI do robô' : 'sem preço · fora do total'));
+        elemento('span', 'quando', a.tipo === 'cdb' ? 'Aguardando o CDI do robô' : `sem preço · fora do total${a.erro ? ` · ${a.erro}` : ''}`)); // mostra o motivo do robô
     } else {
       const rend = linha.rendimento === null ? null : Number(linha.rendimento);
       const valz = linha.valorizacao === null ? null : Number(linha.valorizacao);

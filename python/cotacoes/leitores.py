@@ -49,6 +49,27 @@ def ler_brapi(texto):
     return Decimal(item["regularMarketPrice"]), datetime.fromisoformat(item["regularMarketTime"])
 
 
+# ---------- Yahoo Finance (segunda fonte para ações e FIIs da B3) ----------
+
+def ler_yahoo(texto):
+    """Resposta de /v8/finance/chart/<TICKER>.SA → (preço em R$, hora). Fonte não oficial, só quando a brapi falha.
+
+    Ativo parado (sem negócio, preço de agora 0): vale o último fechamento com preço, com a hora dele.
+    """
+    resultados = (_json(texto).get("chart") or {}).get("result") or []
+    if not resultados:
+        raise ValueError("Código não encontrado no Yahoo")
+    dado = resultados[0]
+    meta = dado.get("meta") or {}
+    if meta.get("regularMarketPrice") and meta["regularMarketPrice"] > 0 and meta.get("regularMarketTime"):
+        return Decimal(meta["regularMarketPrice"]), datetime.fromtimestamp(meta["regularMarketTime"], tz=timezone.utc)
+    fechamentos = ((dado.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+    for hora, preco in reversed(list(zip(dado.get("timestamp") or [], fechamentos))):
+        if preco and preco > 0:
+            return Decimal(preco), datetime.fromtimestamp(hora, tz=timezone.utc)
+    raise ValueError("Código não encontrado no Yahoo")
+
+
 # ---------- Finnhub (ações dos EUA, preço em dólar) ----------
 
 def ler_finnhub(texto):
