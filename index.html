@@ -33,8 +33,6 @@
     <symbol id="i-contas" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></symbol>
     <symbol id="i-metas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
     <symbol id="i-investimentos" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
-    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
-    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
   </svg>
 
@@ -66,28 +64,18 @@
 
     <main id="tela" tabindex="-1"></main>
 
-    <!-- Véu escuro atrás do popup: tocar nele fecha o menu -->
-    <div id="veu" class="veu" hidden></div>
-
     <!--
       Uma navegação só, que muda de forma pelo CSS:
-      - no celular: barra de baixo com Início, botão do meio (abre o popup) e Perfil;
-      - no computador: coluna lateral com todas as áreas à vista (o botão do meio some).
+      - no celular: barra de baixo com as seis áreas (só a atual mostra o nome);
+      - no computador: coluna lateral com todas as áreas à vista.
     -->
     <nav id="navegacao" aria-label="Navegação">
       <a href="#inicio" data-tela="inicio" class="item-inicio"><svg><use href="#i-inicio"/></svg><span>Início</span></a>
 
-      <button id="botao-menu" type="button" aria-expanded="false" aria-controls="popup-areas" aria-label="Abrir menu">
-        <svg class="abrir"><use href="#i-lista"/></svg>
-        <svg class="fechar"><use href="#i-fechar"/></svg>
-      </button>
-
-      <div id="popup-areas">
-        <a href="#transacoes" data-tela="transacoes"><svg><use href="#i-transacoes"/></svg><span>Transações</span></a>
-        <a href="#contas" data-tela="contas"><svg><use href="#i-contas"/></svg><span>Contas e cartões</span></a>
-        <a href="#metas" data-tela="metas"><svg><use href="#i-metas"/></svg><span>Metas</span></a>
-        <a href="#investimentos" data-tela="investimentos"><svg><use href="#i-investimentos"/></svg><span>Investimentos</span></a>
-      </div>
+      <a href="#transacoes" data-tela="transacoes"><svg><use href="#i-transacoes"/></svg><span>Transações</span></a>
+      <a href="#contas" data-tela="contas"><svg><use href="#i-contas"/></svg><span>Contas e cartões</span></a>
+      <a href="#metas" data-tela="metas"><svg><use href="#i-metas"/></svg><span>Metas</span></a>
+      <a href="#investimentos" data-tela="investimentos"><svg><use href="#i-investimentos"/></svg><span>Investimentos</span></a>
 
       <a href="#perfil" data-tela="perfil" class="item-perfil"><svg><use href="#i-perfil"/></svg><span>Perfil</span></a>
     </nav>

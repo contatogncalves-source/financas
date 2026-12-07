@@ -46,9 +46,6 @@ ligarProgressoDeRolagem(); // linha no topo que enche ao rolar (progresso-rolage
 ligarValoresOcultos(); // "ocultar saldo" borra os valores de todas as telas (valores-ocultos.js)
 ligarReflexo(); // um brilho segue o dedo/mouse nos cartões de banco (reflexo.js)
 ligarDock(); // no computador, os ícones do menu lateral crescem perto do mouse (dock.js)
-const botaoMenu = document.getElementById('botao-menu');
-const popup = document.getElementById('popup-areas');
-const veu = document.getElementById('veu');
 
 // Título de cada tela. Um "objeto" do JS funciona como um dicionário do Python.
 const TITULOS = {
@@ -119,37 +116,7 @@ function mostrarTela(nome) {
 
   revelarTitulo(tela.querySelector('.titulo-grande')); // o título entra letra por letra (titulo.js)
   document.title = `${TITULOS[nome]} · Finanças`;
-  fecharMenu();
 }
-
-// --- Menu do botão do meio (só aparece no celular) ---
-
-function abrirMenu() {
-  popup.classList.add('aberto');
-  veu.hidden = false;
-  botaoMenu.setAttribute('aria-expanded', 'true');
-  botaoMenu.setAttribute('aria-label', 'Fechar menu');
-}
-
-function fecharMenu() {
-  popup.classList.remove('aberto');
-  veu.hidden = true;
-  botaoMenu.setAttribute('aria-expanded', 'false');
-  botaoMenu.setAttribute('aria-label', 'Abrir menu');
-}
-
-botaoMenu.addEventListener('click', () => {
-  if (popup.classList.contains('aberto')) fecharMenu();
-  else abrirMenu();
-});
-veu.addEventListener('click', fecharMenu);
-// Tocar na área que já está aberta não muda o "#", então fechamos o menu aqui também.
-popup.addEventListener('click', (evento) => {
-  if (evento.target.closest('a')) fecharMenu();
-});
-document.addEventListener('keydown', (evento) => {
-  if (evento.key === 'Escape') fecharMenu();
-});
 
 // --- Login ---
 
