@@ -560,7 +560,7 @@ select {
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 .faixa-cotacoes[hidden] { display: none; }
-.faixa-cotacoes .trilho { display: flex; gap: 26px; padding-left: 26px; white-space: nowrap; animation: rola-cotacoes 28s linear infinite; }
+.faixa-cotacoes .rolagem { display: flex; gap: 26px; padding-left: 26px; white-space: nowrap; animation: rola-cotacoes 28s linear infinite; }
 .faixa-cotacoes:hover .trilho, .faixa-cotacoes:active .trilho { animation-play-state: paused; }
 .cotacao { font-size: 13px; color: var(--texto); }
 .cotacao b { font-weight: 550; color: var(--tinta); margin-right: 6px; }
@@ -568,7 +568,7 @@ select {
 .cotacao .sobe { color: var(--verde); }
 .cotacao .cai { color: var(--vermelho); }
 @keyframes rola-cotacoes { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .faixa-cotacoes { overflow-x: auto; } .faixa-cotacoes .trilho { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .faixa-cotacoes { overflow-x: auto; } .faixa-cotacoes .rolagem { animation: none; } }
 .cotacao.negativa, .cotacao.negativa b { color: var(--vermelho); }
 
 /* 23) Deslize para pagar (etapa 30) — quem liga é trilho.js */

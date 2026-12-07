@@ -164,7 +164,7 @@ function desenharLista(ativos, dolar, execucoes, linhasCarteira) {
 // ocupa o lugar dela e o CSS recomeça sem pulo.
 function preencherFaixa(faixa, itens) {
   if (!itens.length) return;
-  const trilho = elemento('div', 'trilho');
+  const trilho = elemento('div', 'rolagem'); // não 'trilho': essa classe é do deslizar-para-pagar e tem borda/altura próprias
   for (let volta = 0; volta < 2; volta++) {
     for (const a of itens) {
       const span = elemento('span', 'cotacao');
