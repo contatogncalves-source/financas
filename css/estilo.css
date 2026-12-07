@@ -821,3 +821,38 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .valores-ocultos .grafico-area { position: relative; }
 .valores-ocultos .grafico-area canvas { visibility: hidden; }
 .valores-ocultos .grafico-area::after { content: 'Valores ocultos'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--apagado); font-size: 14px; }
+
+/* 50. Efeitos da etapa 48 ------------------------------------------------------------------------ */
+/* Interruptor elástico: enquanto o dedo aperta, a bolinha estica (no ligado, cresce para a esquerda). */
+.notif-linha input::after { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1), width .2s, background .2s; }
+.notif-linha input:active::after { width: 26px; }
+.notif-linha input:checked:active::after { transform: translateX(8px); }
+
+/* Ícone escolhido incha com mola. */
+.cat-icone { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), border-color .2s; }
+.cat-icone[aria-pressed="true"] { transform: scale(1.22); position: relative; z-index: 1; }
+
+/* Reflexo que segue o dedo + granulado de filme, ambos como camadas extras do fundo do cartão de banco.
+   --gx/--gy vêm de reflexo.js; sem toque ficam longe do cartão e o brilho não aparece. */
+.cartao-cc {
+  background:
+    radial-gradient(180px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 255, 255, .32), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(145deg, var(--cor2, #111), var(--cor1, #3a3a3a) 70%, var(--cor3, #7a7a7a));
+}
+
+/* Desfoque gradual acima do menu inferior: a lista que passa por baixo vai ficando embaçada. */
+@media (max-width: 899px) {
+  #navegacao::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; pointer-events: none;
+    -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000); mask-image: linear-gradient(to bottom, transparent, #000);
+  }
+}
+
+/* Carregador em ondas (Investimentos). */
+.ondas { display: flex; align-items: center; gap: 12px; padding: 20px 2px; color: var(--apagado); font-size: 14px; }
+.ondas-grade { display: grid; grid-template-columns: repeat(4, 8px); gap: 3px; }
+.ondas-grade i { width: 8px; height: 8px; border-radius: 2px; background: var(--tinta); opacity: .15; animation: onda 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms); }
+@keyframes onda { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ondas-grade i { animation: none; opacity: .5; } }
