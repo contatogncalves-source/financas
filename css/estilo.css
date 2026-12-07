@@ -861,3 +861,11 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .seletor-cartoes button img { width: 24px; height: 24px; border-radius: 9999px; background: #fff; }
 .seletor-cartoes button[aria-current] { opacity: 1; border-color: var(--tinta); transform: scale(1.1); }
 @media (prefers-reduced-motion: reduce) { .seletor-cartoes button { transition: none; } }
+
+/* No celular o seletor volta a ser as bolinhas de antes (os botões encolhem e escondem o logo). */
+@media (max-width: 899px) {
+  .seletor-cartoes { gap: 6px; }
+  .seletor-cartoes button { width: 8px; height: 8px; min-height: 0; font-size: 0; border: 0; background: rgba(255, 255, 255, 0.25); opacity: 1; transform: none; overflow: hidden; }
+  .seletor-cartoes button img { display: none; }
+  .seletor-cartoes button[aria-current] { background: var(--tinta); transform: none; }
+}
