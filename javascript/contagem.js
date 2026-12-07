@@ -9,6 +9,7 @@
 // animarNumero é a parte que mexe na página.
 
 import { rolarTexto } from './rolo.js';
+import { ehNegativo } from './dinheiro.js';
 
 const DURACAO = 900; // milissegundos
 
@@ -30,6 +31,7 @@ export function animarNumero(el, alvo, formatar) {
   const texto = formatar(alvo);
   el.dataset.valor = alvo;
   el.dataset.texto = texto;
+  el.classList.toggle('valor-neg', ehNegativo(texto)); // negativo fica vermelho
   if (de === alvo || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     el.textContent = texto;
     return;
