@@ -11,6 +11,7 @@
 import { banco } from './supabase.js';
 import { faixaDaFatura } from './faturas.js';
 import { formatarReais } from './dinheiro.js';
+import { logoDoBanco } from './bancos.js';
 import { validarConta, BANDEIRAS } from './contas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral,
@@ -106,7 +107,19 @@ function desenharLista(contas, faturas) {
 function itemDaLista(conta, valor, rotuloValor, detalhes) {
   const item = elemento('button', 'item');
   item.type = 'button';
-  item.append(elemento('span', 'sigla', iniciais(conta.banco)));
+  // Logo do banco quando a temos; senão, as iniciais.
+  const sigla = elemento('span', 'sigla');
+  const logo = logoDoBanco(conta.banco);
+  if (logo) {
+    const img = elemento('img');
+    img.src = logo;
+    img.alt = ''; // o nome do banco já está escrito ao lado
+    sigla.classList.add('com-logo');
+    sigla.append(img);
+  } else {
+    sigla.textContent = iniciais(conta.banco);
+  }
+  item.append(sigla);
 
   const info = elemento('span', 'info');
   const topo = elemento('span', 'topo');

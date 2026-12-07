@@ -822,3 +822,7 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 
 /* 55. Excluir assinatura desativada (etapa 57): o botão de segurar fica logo abaixo da linha apagada */
 .linha-desativada .segurar { margin: 4px 0 12px; min-height: 40px; }
+
+/* 56. Logo do banco nas listas de Contas e cartões (etapa 59) */
+.item .sigla.com-logo { background: #fff; overflow: hidden; }
+.item .sigla.com-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
