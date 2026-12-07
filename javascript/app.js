@@ -24,6 +24,7 @@ import { carregarIcones, desenharCategorias } from './categorias.js';
 import { ligarDeslizante } from './deslizante.js';
 import { ligarProgressoDeRolagem } from './progresso-rolagem.js';
 import { ligarDock } from './dock.js';
+import { ligarReflexo } from './reflexo.js';
 import { revelarTitulo } from './titulo.js';
 import { ligarValoresOcultos } from './valores-ocultos.js';
 
@@ -43,6 +44,7 @@ ligarArrastarValor(); // arrastar o dedo ajusta o valor dos campos de dinheiro (
 ligarRealce(); // no computador, um realce desliza entre os cartões (realce.js)
 ligarProgressoDeRolagem(); // linha no topo que enche ao rolar (progresso-rolagem.js)
 ligarValoresOcultos(); // "ocultar saldo" borra os valores de todas as telas (valores-ocultos.js)
+ligarReflexo(); // um brilho segue o dedo/mouse nos cartões de banco (reflexo.js)
 ligarDock(); // no computador, os ícones do menu lateral crescem perto do mouse (dock.js)
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');

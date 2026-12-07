@@ -22,3 +22,14 @@ export function esqueleto(linhas = 4) {
   }
   return lote;
 }
+
+// Carregador em ondas: 8 quadradinhos que acendem em sequência, com um texto ao lado (estilo.css, "Carregador em ondas").
+export function carregadorEmOndas(texto) {
+  const caixa = elemento('div', 'ondas');
+  caixa.setAttribute('role', 'status');
+  const grade = elemento('span', 'ondas-grade');
+  grade.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 8; i++) { const q = elemento('i'); q.style.setProperty('--i', i); grade.append(q); }
+  caixa.append(grade, elemento('span', '', texto));
+  return caixa;
+}
