@@ -1,9 +1,9 @@
 // valores-ocultos.js — quando "ocultar saldo" está ligado (o olho no Início), TODOS os valores em reais do
-// app ficam borrados, em qualquer aba: listas, cartões, faturas, metas, orçamento, investimentos e o gráfico.
+// app viram bolinhas (como o saldo), em qualquer aba: listas, cartões, faturas, metas, orçamento, investimentos e o gráfico.
 //
 // Como funciona: um observador procura textos com "R$ 1.234,56" na página e envolve cada valor num
-// <span class="dinheiro">; o CSS (estilo.css, seção "Valores ocultos") borra esses spans e os números animados
-// ([data-texto]) quando o <body> tem a classe "valores-ocultos". O texto real continua lá, só borrado: ao
+// <span class="dinheiro">; o CSS (estilo.css, seção "Valores ocultos") troca os caracteres desses spans por bolinhas e os números animados
+// ([data-texto]) quando o <body> tem a classe "valores-ocultos". O texto real continua lá, só escondido: ao
 // desligar o olho, tudo volta na hora. A escolha fica guardada neste aparelho (localStorage).
 // shortcut: leitor de tela ainda lê os valores borrados; upgrade se a privacidade com leitor de tela importar.
 
