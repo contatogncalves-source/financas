@@ -10,7 +10,7 @@
 import { banco } from './supabase.js';
 import { formatarReais, lerReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
-import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento } from './faturas-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento, pagamentoUrgente } from './faturas-regras.js';
 import { deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import { ligarSegurar } from './segurar.js';
@@ -129,6 +129,7 @@ async function desenhar(pedido) {
   if (pagamentos.data.length === 0) area.append(elemento('p', 'ajuda', 'Nenhum pagamento nesta fatura.'));
   for (const p of pagamentos.data) area.append(itemDoPagamento(p));
   botaoPagar.hidden = f.restante <= 0; // fatura paga (ou com crédito) não pede pagamento
+  botaoPagar.classList.toggle('pulsando', pagamentoUrgente(f, agora().data)); // vencendo logo: o botão pulsa
 }
 
 // "‹ dez 2026 Aberta ›" — as setas andam pela lista de faturas do cartão.

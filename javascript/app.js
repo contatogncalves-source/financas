@@ -22,6 +22,8 @@ import { ligarArrastarValor } from './arrastar-valor.js';
 import { ligarRealce } from './realce.js';
 import { carregarIcones, desenharCategorias } from './categorias.js';
 import { ligarDeslizante } from './deslizante.js';
+import { ligarProgressoDeRolagem } from './progresso-rolagem.js';
+import { ligarDock } from './dock.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -37,6 +39,8 @@ ligarFade(); // itens de lista entram com fade (fade.js)
 ligarOndulacao(); // onda no ponto tocado dos botões (ondulacao.js)
 ligarArrastarValor(); // arrastar o dedo ajusta o valor dos campos de dinheiro (arrastar-valor.js)
 ligarRealce(); // no computador, um realce desliza entre os cartões (realce.js)
+ligarProgressoDeRolagem(); // linha no topo que enche ao rolar (progresso-rolagem.js)
+ligarDock(); // no computador, os ícones do menu lateral crescem perto do mouse (dock.js)
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');
 const veu = document.getElementById('veu');

@@ -47,14 +47,28 @@ export async function desenharTransacoes(tela) {
   tela.innerHTML = `
     <div class="topo-area">
       <h1 class="titulo-grande">Transações</h1>
-      <button type="button" class="botao-principal botao-novo">+ Nova</button>
+      <div class="nova-expansivel">
+        <div class="nova-opcoes" id="nova-opcoes">
+          <button type="button" class="botao-secundario" data-novo="saida">Saída</button>
+          <button type="button" class="botao-secundario" data-novo="entrada">Entrada</button>
+        </div>
+        <button type="button" class="botao-principal botao-novo" aria-expanded="false" aria-controls="nova-opcoes">+ Nova</button>
+      </div>
     </div>
     <div class="filtros"></div>
     <div class="lista-transacoes" aria-live="polite"></div>`;
   areaLista = tela.querySelector('.lista-transacoes');
   areaLista.replaceChildren(esqueleto(5));
   const botaoNova = tela.querySelector('.botao-novo');
-  botaoNova.addEventListener('click', () => abrirFormulario(null));
+  // "+ Nova" abre Saída e Entrada; tocar numa abre o formulário já nesse tipo.
+  const expansivel = tela.querySelector('.nova-expansivel');
+  const alternar = (aberto) => { expansivel.classList.toggle('aberto', aberto); botaoNova.setAttribute('aria-expanded', String(aberto)); };
+  botaoNova.addEventListener('click', () => alternar(!expansivel.classList.contains('aberto')));
+  for (const opcao of expansivel.querySelectorAll('[data-novo]')) {
+    opcao.addEventListener('click', () => { alternar(false); abrirFormulario(null, 1, opcao.dataset.novo); });
+  }
+  expansivel.addEventListener('keydown', (e) => { if (e.key === 'Escape') alternar(false); });
+  document.addEventListener('click', (e) => { if (expansivel.isConnected && !expansivel.contains(e.target)) alternar(false); });
 
   // Promise.all = faz as buscas ao mesmo tempo e espera todas. As assinaturas são cobradas
   // junto, para as cobranças de hoje já aparecerem na lista.
@@ -412,7 +426,7 @@ function mostrarFalhaNaLista(error, tentarDeNovo) {
 // --- Formulário ---
 
 // parcela: qual parcela foi tocada na lista (só para o aviso "Parcela 2 de 7").
-function abrirFormulario(transacao, parcela = 1) {
+function abrirFormulario(transacao, parcela = 1, tipoNovo = 'saida') {
   if (!dialogo) criarDialogo();
   emEdicao = transacao;
   const form = dialogo.querySelector('form');
@@ -461,7 +475,7 @@ function abrirFormulario(transacao, parcela = 1) {
     form.hora.value = hora;
     seletor.value = contas.some((c) => c.id === ultimaConta) ? ultimaConta : '';
   }
-  escolherTipo(transacao ? transacao.tipo : 'saida');
+  escolherTipo(transacao ? transacao.tipo : tipoNovo);
   escolherRepetir(transacao?.parcelas > 1 ? 'parcelada' : 'nao');
   // readOnly = dá para ler e copiar, mas não editar; disabled = o botão não responde ao toque.
   form.categoria.readOnly = daMeta;
