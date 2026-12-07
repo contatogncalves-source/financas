@@ -827,30 +827,31 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .item .sigla.com-logo { background: #fff; overflow: hidden; }
 .item .sigla.com-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-/* 57. Tema rosa — rosa claro (etapa 60). tema.js põe data-tema="rosa" no <html>; quase tudo muda só pelas variáveis.
-   Abaixo ficam as cores que estavam escritas direto no CSS para o fundo escuro. */
+/* 57. Tema rosa — preto e rosa bem claro (etapas 60 e 61). tema.js põe data-tema="rosa" no <html>; quase tudo muda só
+   pelas variáveis: fundo rosa bem clarinho, cartões brancos, texto e botão principal pretos. O rosa fica no fundo e nos
+   contornos. Abaixo ficam as cores que estavam escritas direto no CSS para o fundo escuro. */
 :root[data-tema="rosa"] {
   color-scheme: light;
-  --canvas: #fff0f6; --osso: #fde0ec; --cartao: #ffffff;
-  --tinta: #3b1a28; --texto: #5a3042; --apagado: #8a5a6f;
-  --linha: #f6cfe0; --linha-forte: #e9a9c4;
-  --laranja: #c92f78; --laranja-forte: #a8245f; --sobre-principal: #ffffff; /* botão principal rosa, texto branco */
-  --verde: #0b7a53; --ambar: #a85f00; --vermelho: #d6313a;
-  --foco: rgba(214, 59, 132, 0.7);
+  --canvas: #fff5f9; --osso: #fbe9f0; --cartao: #ffffff;
+  --tinta: #111111; --texto: #2e2429; --apagado: #76626b;
+  --linha: #f3dce6; --linha-forte: #e2bfd0;
+  --laranja: #111111; --laranja-forte: #3a3a3a; --sobre-principal: #ffffff; /* botão principal preto, texto branco */
+  --verde: #0b7a53; --ambar: #a85f00; --vermelho: #c0262d;
+  --foco: rgba(17, 17, 17, 0.7);
 }
-[data-tema="rosa"] dialog.folha { box-shadow: 0 20px 60px rgba(120, 30, 70, 0.25); }
-[data-tema="rosa"] dialog.folha::backdrop { background: rgba(59, 26, 40, 0.45); }
-[data-tema="rosa"] .notif-linha input { background: #e9c2d3; }
+[data-tema="rosa"] dialog.folha { box-shadow: 0 20px 60px rgba(60, 20, 40, 0.2); }
+[data-tema="rosa"] dialog.folha::backdrop { background: rgba(30, 10, 20, 0.4); }
+[data-tema="rosa"] .notif-linha input { background: #ead5df; }
 [data-tema="rosa"] .esq-circulo, [data-tema="rosa"] .esq-barra, [data-tema="rosa"] .esq-valor {
-  background: linear-gradient(90deg, #fde0ec 25%, #fff 50%, #fde0ec 75%); background-size: 200% 100%;
+  background: linear-gradient(90deg, #fbe9f0 25%, #fff 50%, #fbe9f0 75%); background-size: 200% 100%;
 }
-[data-tema="rosa"] input:focus-visible, [data-tema="rosa"] select:focus-visible { box-shadow: 0 0 0 4px rgba(214, 59, 132, 0.2); }
-[data-tema="rosa"] .onda { background: rgba(255, 255, 255, 0.35); }
-[data-tema="rosa"] .botao-secundario .onda { background: rgba(214, 59, 132, 0.15); }
-[data-tema="rosa"] .realce-item { background: rgba(214, 59, 132, 0.07); }
+[data-tema="rosa"] input:focus-visible, [data-tema="rosa"] select:focus-visible { box-shadow: 0 0 0 4px rgba(17, 17, 17, 0.12); }
+[data-tema="rosa"] .onda { background: rgba(255, 255, 255, 0.3); }
+[data-tema="rosa"] .botao-secundario .onda { background: rgba(0, 0, 0, 0.08); }
+[data-tema="rosa"] .realce-item { background: rgba(0, 0, 0, 0.04); }
 [data-tema="rosa"] .salvar.salvando::after { border-color: rgba(255, 255, 255, 0.4); border-top-color: var(--sobre-principal); }
-[data-tema="rosa"] .arrastando-valor { border-color: var(--laranja); }
+[data-tema="rosa"] .arrastando-valor { border-color: var(--tinta); }
 @media (max-width: 899px) {
-  [data-tema="rosa"] .seletor-cartoes button { background: rgba(201, 47, 120, 0.25); }
-  [data-tema="rosa"] .seletor-cartoes button[aria-current] { background: var(--laranja); }
+  [data-tema="rosa"] .seletor-cartoes button { background: rgba(0, 0, 0, 0.18); }
+  [data-tema="rosa"] .seletor-cartoes button[aria-current] { background: var(--tinta); }
 }
