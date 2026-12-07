@@ -17,3 +17,12 @@ test('banco sem logo devolve null', () => {
   assert.equal(logoDoBanco('Sicoob'), null);
   assert.equal(logoDoBanco(''), null);
 });
+
+test('cor do banco: paleta [principal, escura, clara] pelo nome; banco desconhecido recebe cinza', async () => {
+  const { corDoBanco } = await import('../bancos.js');
+  assert.deepEqual(corDoBanco('Nubank'), ['#820AD1', '#3A0463', '#B05CF0']);
+  assert.deepEqual(corDoBanco('Banco Itaú'), corDoBanco('itau'));
+  assert.equal(corDoBanco('Itaú')[0], '#EC7000');
+  assert.deepEqual(corDoBanco('Banco Qualquer'), ['#3A3A3A', '#111111', '#7A7A7A']);
+  assert.deepEqual(corDoBanco(undefined), corDoBanco('Banco Qualquer'));
+});

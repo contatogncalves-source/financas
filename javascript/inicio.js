@@ -15,7 +15,7 @@ import { agora, deDataHora, intervaloDoDia, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import { faixaDaFatura } from './faturas.js';
 import { itemDaTransacao } from './transacoes.js';
-import { logoDoBanco } from './bancos.js';
+import { logoDoBanco, corDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
 import { desenharOrcamento } from './orcamento.js';
@@ -192,6 +192,8 @@ function desenharCartoes(area, contas, faturas) {
 
 function desenhoDoCartao(c) {
   const cartao = elemento('div', 'cartao-cc');
+  const [principal, escura, clara] = corDoBanco(c.banco);
+  cartao.style.cssText = `--cor1:${principal};--cor2:${escura};--cor3:${clara}`; // o fundo (estilo.css) lê estas três
   const topo = elemento('div', 'linha');
   topo.append(elemento('span', '', c.descricao));
   const logo = logoDoBanco(c.banco);

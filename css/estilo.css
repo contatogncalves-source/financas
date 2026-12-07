@@ -702,3 +702,11 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .pagar:hover .troca-icone svg:first-child, .pagar:active .troca-icone svg:first-child { transform: translateX(140%); opacity: 0; }
 .pagar:hover .troca-icone svg + svg, .pagar:active .troca-icone svg + svg { transform: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .troca-icone svg { transition: none; } }
+
+/* 34) Fundo do cartão com a cor do banco: pontilhado + reflexo (etapa 39). As cores vêm de bancos.js (--cor1..3). */
+.cartao-cc { position: relative; overflow: hidden; isolation: isolate; border: 0; color: #fff; background: linear-gradient(145deg, var(--cor2, #111), var(--cor1, #3a3a3a) 70%, var(--cor3, #7a7a7a)); }
+.cartao-cc::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px); background-size: 12px 12px; -webkit-mask-image: linear-gradient(120deg, #000, transparent 70%); mask-image: linear-gradient(120deg, #000, transparent 70%); }
+.cartao-cc::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%); transform: translateX(-100%); animation: brilho-cartao 4.5s ease-in-out infinite; }
+.cartao-cc small { color: rgba(255, 255, 255, 0.8); }
+@keyframes brilho-cartao { 60%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .cartao-cc::after { animation: none; display: none; } }
