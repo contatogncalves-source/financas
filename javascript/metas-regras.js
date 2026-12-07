@@ -10,6 +10,23 @@ import { lerReais, formatarReais } from './dinheiro.js';
 import { paraDataHora, FUSO_FIXO } from './datas.js';
 import { dataExiste } from './transacoes-regras.js';
 
+// Meses do mês de "hoje" até o do prazo, contando os dois ('AAAA-MM-DD'). Igual à meses_ate() do banco.
+export function mesesAte(prazo, hoje) {
+  const meses = (d) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  return meses(prazo) - meses(hoje) + 1;
+}
+
+// Soma o valor de hoje do CDB ligado (centavos) ao guardado da meta e refaz falta, por mês e situação.
+// O banco só conhece o guardado "à mão"; o CDB muda todo dia, então esta conta é feita na tela.
+// guardadoAMao e investido ficam separados para a barra de duas cores e para o "Tirar".
+export function comInvestimento(m, investido, hoje) {
+  const guardado = m.guardado + investido;
+  const falta = Math.max(m.valor - guardado, 0);
+  const situacao = m.situacao !== 'concluida' && guardado >= m.valor ? 'concluida' : m.situacao;
+  const porMes = situacao === 'aberta' ? Math.ceil(falta / Math.max(mesesAte(m.prazo, hoje), 1)) : null;
+  return { ...m, guardadoAMao: m.guardado, investido, guardado, falta, situacao, por_mes: porMes };
+}
+
 export const TIPOS_DE_META = ['Viagem', 'Reserva', 'Compra', 'Outros'];
 
 // Lê um valor em reais do formulário: devolve centavos ou escreve o erro em "erros".
@@ -72,7 +89,7 @@ export function ordenarMetas(lista) {
   const concluida = (m) => m.situacao === 'concluida';
   return [...lista].sort((a, b) => {
     if (concluida(a) !== concluida(b)) return concluida(a) ? 1 : -1;
-    if (concluida(a)) return b.concluida_em.localeCompare(a.concluida_em);
+    if (concluida(a)) return (b.concluida_em ?? '').localeCompare(a.concluida_em ?? ''); // sem data = concluída só pelo CDB
     return a.prazo.localeCompare(b.prazo);
   });
 }

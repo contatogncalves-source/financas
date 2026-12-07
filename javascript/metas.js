@@ -14,7 +14,7 @@ import { agora, deDataHora } from './datas.js';
 import { itemDaTransacao } from './transacoes.js';
 import { soltarConfete } from './confete.js';
 import { ligarSegurar } from './segurar.js';
-import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, TIPOS_DE_META } from './metas-regras.js';
+import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, comInvestimento, TIPOS_DE_META } from './metas-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
@@ -26,6 +26,8 @@ const ROTULO_SITUACAO = { atrasada: 'Atrasada', concluida: 'Concluída' };
 
 let areaLista;
 let contas = [];
+let cdbs = [];          // os CDBs da carteira (ativos) que podem ser ligados a uma meta
+let ligacoes = {};      // id da meta → id do CDB ligado
 let metas = [];
 let aberta = null;      // a meta mostrada na folha "meta aberta" (linha de metas_resumo)
 let emEdicao = null;    // a meta no formulário Editar, ou null em "Nova meta"
@@ -48,9 +50,12 @@ export async function desenharMetas(tela) {
 
 async function carregar() {
   areaLista.replaceChildren(esqueleto(3));
-  const [respMetas, respContas] = await Promise.all([
+  const [respMetas, respContas, respLigacoes, respCdbs, respCarteira] = await Promise.all([
     banco.from('metas_resumo').select('*'),
     banco.from('contas').select('*').order('criado_em'),
+    banco.from('metas').select('id,ativo_id'),
+    banco.from('ativos').select('id,codigo').eq('tipo', 'cdb').order('codigo'),
+    banco.rpc('carteira'),
   ]);
   if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
   const error = respMetas.error || respContas.error;
@@ -63,7 +68,15 @@ async function carregar() {
     return;
   }
   contas = respContas.data;
-  metas = ordenarMetas(respMetas.data);
+  // CDB ligado: se a leitura dele falhar, a meta aparece só com o guardado à mão (não trava a tela).
+  cdbs = respCdbs.data ?? [];
+  ligacoes = Object.fromEntries((respLigacoes.data ?? []).filter((l) => l.ativo_id).map((l) => [l.id, l.ativo_id]));
+  const valorDoCdb = Object.fromEntries((respCarteira.data ?? []).map((l) => [l.ativo_id, l.valor_atual ?? 0]));
+  const hoje = agora().data;
+  metas = ordenarMetas(respMetas.data.map((m) => {
+    const cdb = cdbs.find((c) => c.id === ligacoes[m.id]);
+    return cdb ? { ...comInvestimento(m, valorDoCdb[cdb.id] ?? 0, hoje), cdb: cdb.codigo, ativo_id: cdb.id } : { ...m, guardadoAMao: m.guardado, investido: 0, ativo_id: null };
+  }));
   desenharLista();
   // A folha da meta aberta acompanha a versão nova (depois de guardar, tirar ou editar).
   if (aberta && dialogoMeta?.open) {
@@ -89,8 +102,15 @@ function barra(m) {
   const fundo = elemento('div', 'barra');
   const cheio = elemento('span');
   // concluída mostra a barra cheia, mesmo se o dinheiro já foi usado
-  cheio.style.width = `${m.situacao === 'concluida' ? 100 : progresso(m.guardado, m.valor)}%`;
+  const concluida = m.situacao === 'concluida';
+  cheio.style.width = `${concluida && !m.cdb ? 100 : progresso(m.guardadoAMao, m.valor)}%`;
   fundo.append(cheio);
+  // CDB ligado: uma faixa verde depois da escura, na largura do que está no CDB (junto, nunca passa de 100%)
+  if (m.cdb) {
+    const noCdb = elemento('span', 'no-cdb');
+    noCdb.style.width = `${Math.min(progresso(m.investido, m.valor), 100 - progresso(m.guardadoAMao, m.valor))}%`;
+    fundo.append(noCdb);
+  }
   return fundo;
 }
 
@@ -101,6 +121,8 @@ function itemDaMeta(m) {
   const nome = elemento('span', 'nome', m.nome);
   if (ROTULO_SITUACAO[m.situacao]) nome.append(elemento('span', 'etiqueta', ROTULO_SITUACAO[m.situacao]));
   topo.append(nome, elemento('span', 'tipo', m.tipo));
+  const selo = m.cdb ? elemento('span', 'selo-cdb', `CDB ${m.cdb}`) : null;
+  if (selo) item.append(selo);
   item.append(topo, barra(m),
     elemento('span', 'valores', `${formatarReais(m.guardado)} de ${formatarReais(m.valor)}`),
     elemento('span', 'nota', notaDaMeta(m)));
@@ -126,7 +148,8 @@ async function abrirMeta(m) {
   const numeros = [
     ['Guardado', formatarReais(m.guardado)],
     ['Meta', formatarReais(m.valor)],
-    concluida ? ['Concluída em', diaMesAno(deDataHora(m.concluida_em).data)] : ['Falta', formatarReais(m.falta)],
+    // concluída só pelo CDB não tem data (o banco não sabe do CDB)
+    concluida ? ['Concluída', m.concluida_em ? diaMesAno(deDataHora(m.concluida_em).data) : 'pelo CDB'] : ['Falta', formatarReais(m.falta)],
     m.situacao === 'aberta' ? ['Por mês', formatarReais(m.por_mes)] : ['Situação', ROTULO_SITUACAO[m.situacao]],
   ];
   dialogoMeta.querySelector('.numeros').replaceChildren(...numeros.map(([rotulo, valor]) => {
@@ -134,8 +157,11 @@ async function abrirMeta(m) {
     caixa.append(elemento('small', '', rotulo), elemento('strong', '', valor));
     return caixa;
   }));
-  // Tirar só com dinheiro guardado (a conta para onde volta é escolhida no formulário).
-  dialogoMeta.querySelector('.tirar').hidden = !(m.guardado > 0);
+  // Tirar só com dinheiro guardado à mão (o do CDB só se resgata em Investimentos).
+  dialogoMeta.querySelector('.tirar').hidden = !(m.guardadoAMao > 0);
+  const ligado = dialogoMeta.querySelector('.ligado');
+  ligado.hidden = !m.cdb;
+  if (m.cdb) ligado.textContent = `À mão ${formatarReais(m.guardadoAMao)} · no CDB ${m.cdb} ${formatarReais(m.investido)}`;
   if (!dialogoMeta.open) dialogoMeta.showModal();
 
   const historico = dialogoMeta.querySelector('.historico');
@@ -165,6 +191,7 @@ function criarDialogoMeta() {
       <p class="sub"></p>
       <p class="login-erro erro-geral" role="alert" hidden></p>
       <div class="barra-lugar"></div>
+      <p class="ajuda ligado" hidden></p>
       <div class="numeros"></div>
       <div class="botoes-meta">
         <button type="button" class="botao-secundario guardar">Guardar</button>
@@ -193,8 +220,8 @@ async function excluirMeta() {
   const m = aberta;
   limparErros(dialogoMeta);
   // Com dinheiro guardado, nem pergunta (o banco também recusaria).
-  if (m.guardado > 0) {
-    return mostrarErroGeral(dialogoMeta, `Esta meta ainda tem ${formatarReais(m.guardado)} guardados. Tire o dinheiro antes.`);
+  if (m.guardadoAMao > 0) {
+    return mostrarErroGeral(dialogoMeta, `Esta meta ainda tem ${formatarReais(m.guardadoAMao)} guardados. Tire o dinheiro antes.`);
   }
   const { error } = await enquantoEspera(dialogoMeta, () => banco.from('metas').delete().eq('id', m.id));
   if (error) return mostrarErroGeral(dialogoMeta, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
@@ -212,12 +239,17 @@ function abrirFormulario(meta) {
   limparErros(dialogoForm);
   dialogoForm.querySelector('h3').textContent = meta ? 'Editar meta' : 'Nova meta';
   form.conta_id.replaceChildren(new Option('Escolha', ''), ...contas.map((c) => new Option(c.descricao, c.id)));
+  // CDBs que ainda não estão em outra meta (um CDB só conta em uma meta).
+  const ocupados = new Set(Object.entries(ligacoes).filter(([metaId]) => metaId !== meta?.id).map(([, a]) => a));
+  form.ativo_id.replaceChildren(new Option('Nenhum', ''), ...cdbs.filter((c) => !ocupados.has(c.id)).map((c) => new Option(`CDB ${c.codigo}`, c.id)));
+  dialogoForm.querySelector('.campo-ativo').hidden = form.ativo_id.options.length < 2; // sem CDB livre, o campo some
   if (meta) {
     form.nome.value = meta.nome;
     form.tipo.value = meta.tipo;
     form.valor.value = centavosParaCampo(meta.valor);
     form.prazo.value = meta.prazo;
     form.conta_id.value = meta.conta_id;
+    form.ativo_id.value = meta.ativo_id ?? '';
   } else if (contas.length === 1) {
     form.conta_id.value = contas[0].id;
   }
@@ -241,6 +273,9 @@ function criarDialogoForm() {
       </div>
       <div class="campo"><label for="campo-conta-meta">De onde costuma sair</label>
         <select id="campo-conta-meta" name="conta_id"></select></div>
+      <div class="campo campo-ativo"><label for="campo-ativo-meta">Investimento ligado</label>
+        <select id="campo-ativo-meta" name="ativo_id"></select>
+        <p class="ajuda">O valor do CDB entra no guardado da meta e cresce com o rendimento.</p></div>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
         <button type="submit" class="botao-principal salvar">Salvar</button>
@@ -262,6 +297,8 @@ async function salvarMeta(evento) {
     nome: form.nome.value, tipo: form.tipo.value, valor: form.valor.value, prazo: form.prazo.value, conta_id: form.conta_id.value,
   });
   if (!registro) return mostrarErrosDosCampos(dialogoForm, erros);
+  // só manda a coluna quando há o que gravar (sem o SQL 15 rodado, salvar sem CDB continua funcionando)
+  if (form.ativo_id.value || emEdicao?.ativo_id) registro.ativo_id = form.ativo_id.value || null;
   botao.textContent = 'Salvando…';
   const { error } = await enquantoSalva(dialogoForm, () => (emEdicao
     ? banco.from('metas').update(registro).eq('id', emEdicao.id)
@@ -284,7 +321,7 @@ function abrirMovimento(tipo) {
   const guardar = tipo === 'aporte';
   dialogoMov.querySelector('h3').textContent = guardar ? 'Guardar' : 'Tirar';
   dialogoMov.querySelector('.sub').textContent =
-    `${m.nome} · ${guardar ? `falta ${formatarReais(m.falta)}` : `guardado ${formatarReais(m.guardado)}`}`;
+    `${m.nome} · ${guardar ? `falta ${formatarReais(m.falta)}` : `guardado ${formatarReais(m.guardadoAMao)}`}`;
   const { data, hora } = agora();
   form.data.value = data;
   form.hora.value = hora;
@@ -336,7 +373,7 @@ async function salvarMovimento(evento) {
   const form = dialogoMov.querySelector('form');
   const r = validarMovimento(
     { valor: form.valor.value, data: form.data.value, hora: form.hora.value, conta_id: form.conta_id.value },
-    { tipo: movimento, guardado: m.guardado },
+    { tipo: movimento, guardado: m.guardadoAMao },
   );
   if (Object.keys(r.erros).length) return mostrarErrosDosCampos(dialogoMov, r.erros);
   const guardar = movimento === 'aporte';
