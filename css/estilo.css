@@ -869,3 +869,28 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
   .seletor-cartoes button img { display: none; }
   .seletor-cartoes button[aria-current] { background: var(--tinta); transform: none; }
 }
+
+/* 52. Menu inferior com todas as áreas (etapa 52): no celular some o botão do meio e o popup; as seis áreas
+   ficam na própria barra (Início, Transações, Contas, Metas, Investimentos, Perfil). O popup vira "display: contents",
+   então os links dele se comportam como filhos diretos da barra. */
+@media (max-width: 899px) {
+  #botao-menu, .veu { display: none !important; }
+  #navegacao { padding-left: 8px; padding-right: 8px; }
+  #navegacao #popup-areas { display: contents; visibility: visible; pointer-events: auto; }
+  #navegacao #popup-areas a {
+    position: static; opacity: 1; filter: none; transform: none; transition-delay: 0ms; outline: 0;
+    flex-direction: row; gap: 0; min-width: 40px; height: 44px; padding: 0 10px; border-radius: 9999px; flex: none;
+    transition: background .25s, color .25s, padding .25s;
+  }
+  #navegacao > a { min-width: 40px; padding: 0 10px; }
+  #navegacao #popup-areas a svg { width: 22px; height: 22px; padding: 0; flex: none; background: none; }
+  #navegacao #popup-areas a span { display: block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .28s ease-out, opacity .2s, margin .28s; }
+  #navegacao #popup-areas a[aria-current="page"] { background: var(--osso); color: var(--tinta); padding: 0 14px 0 10px; outline: 0; }
+  #navegacao > a[aria-current="page"] { padding: 0 14px 0 10px; }
+  #navegacao #popup-areas a[aria-current="page"] span, #navegacao > a[aria-current="page"] span { max-width: 84px; opacity: 1; margin-left: 6px; }
+  #navegacao a span { font-size: 11px; }
+}
+/* Telas bem estreitas: só os ícones (o nome cabe no leitor de tela). */
+@media (max-width: 380px) {
+  #navegacao a[aria-current="page"] span { max-width: 0 !important; opacity: 0 !important; margin: 0 !important; }
+}
