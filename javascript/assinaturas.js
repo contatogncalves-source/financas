@@ -66,7 +66,7 @@ async function carregarLista() {
       area.append(elemento('p', 'dia', 'Desativadas'));
       jaMostrouTitulo = true;
     }
-    area.append(itemDaAssinatura(a));
+    area.append(a.ativa ? itemDaAssinatura(a) : linhaDesativada(a));
   }
 }
 
@@ -85,6 +85,26 @@ function itemDaAssinatura(a) {
   item.append(sigla, info);
   if (a.ativa) item.addEventListener('click', () => abrirEdicao(a));
   return item;
+}
+
+// Desativada: a linha apagada e, embaixo, "Segure para excluir" (some da lista; as cobranças já lançadas ficam em Transações).
+function linhaDesativada(a) {
+  const caixa = elemento('div', 'linha-desativada');
+  const botao = elemento('button');
+  botao.type = 'button';
+  caixa.append(itemDaAssinatura(a), botao);
+  ligarSegurar(botao, () => excluir(a), {
+    rotulo: 'Segure para excluir', mensagem: () => `Excluir "${a.titulo}"? As cobranças já lançadas continuam em Transações.`,
+  });
+  return caixa;
+}
+
+async function excluir(a) {
+  limparErros(dialogoLista);
+  const { error } = await banco.from('assinaturas').delete().eq('id', a.id);
+  if (error) return mostrarErroGeral(dialogoLista, mensagemErro(error, 'Não foi possível excluir. Tente de novo.'));
+  carregarLista();
+  avisarMudanca();
 }
 
 function abrirEdicao(a) {
