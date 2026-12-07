@@ -7,7 +7,9 @@
 // Datas chegam como texto 'AAAA-MM-DD'. Nesse formato, comparar textos ('2026-11-05' < '2026-12-01')
 // dá a mesma resposta que comparar datas, então não precisamos de Date aqui.
 
-import { mesVizinho } from './inicio-regras.js';
+import { mesVizinho, ultimoDiaDoMes } from './inicio-regras.js';
+import { cobrancasDoMes } from './assinaturas-regras.js';
+import { deDataHora } from './datas.js';
 
 // faturas: [{ fatura, fechamento, vencimento, total, pago }]; hoje: 'AAAA-MM-DD'.
 // Devolve uma cópia em ordem de fatura, com "restante" e "situacao" em cada uma.
@@ -73,4 +75,24 @@ export function pagamentoUrgente(f, hoje) {
   if (f.situacao !== 'fechada') return false;
   const dias = diasAte(f.vencimento, hoje);
   return dias >= 0 && dias <= 3;
+}
+
+// Em qual fatura (1º dia do mês em que fecha) cai uma cobrança. Mesma regra do banco (fatura_da_compra):
+// até o dia do fechamento (no mês curto, o último dia do mês) entra neste mês; depois, no seguinte.
+export function faturaDaCobranca(dataHora, diaFechamento) {
+  const dia = deDataHora(dataHora).data; // 'AAAA-MM-DD' no fuso de São Paulo
+  const mes = dia.slice(0, 7);
+  const limite = Math.min(diaFechamento, Number(ultimoDiaDoMes(mes).slice(8)));
+  return `${dia <= `${mes}-${String(limite).padStart(2, '0')}` ? mes : mesVizinho(mes, 1)}-01`;
+}
+
+// As assinaturas ativas do cartão que ainda vão cobrar dentro desta fatura (fatura = 'AAAA-MM-01').
+// Servem só para mostrar o que vem por aí: o banco cria a cobrança de verdade no dia dela.
+export function previstasDaFatura(assinaturas, fatura, diaFechamento, agoraIso) {
+  const mes = fatura.slice(0, 7);
+  // a fatura reúne o fim do mês anterior e o começo deste (fechamento no meio do mês)
+  return [mesVizinho(mes, -1), mes]
+    .flatMap((m) => cobrancasDoMes(assinaturas, m, agoraIso))
+    .filter((c) => faturaDaCobranca(c.data_hora, diaFechamento) === fatura)
+    .sort((a, b) => a.data_hora.localeCompare(b.data_hora));
 }
