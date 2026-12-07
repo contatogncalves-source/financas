@@ -14,7 +14,7 @@ import pytest
 
 from cotacoes.leitores import (
     FonteFalhou, ler_brapi, ler_finnhub, ler_coingecko, ler_sgs, ler_ptax, ler_tesouro, ler_cvm,
-    ler_bolsai_tesouro,
+    ler_bolsai_tesouro, ler_yahoo,
 )
 
 AMOSTRAS = Path(__file__).parent / "amostras"
@@ -171,3 +171,23 @@ def test_bolsai_tesouro_mesmo_formato_do_csv():
 def test_bolsai_resposta_estranha_e_falha_da_fonte():
     with pytest.raises(FonteFalhou):
         ler_bolsai_tesouro('{"detail": "Invalid API key"}')
+
+
+# ---------- Yahoo Finance (segunda fonte para ações e FIIs da B3) ----------
+
+def test_yahoo_preco_e_hora():
+    preco, quando = ler_yahoo(amostra("yahoo.json"))
+    assert preco == Decimal("68.45")
+    assert quando == datetime.fromtimestamp(1796414400, tz=timezone.utc)
+
+
+def test_yahoo_sem_negocio_usa_o_ultimo_fechamento():
+    # ativo parado (preço de agora 0): vale o último fechamento com preço, com a hora dele
+    preco, quando = ler_yahoo(amostra("yahoo_parado.json"))
+    assert preco == Decimal("63.0")
+    assert quando == datetime.fromtimestamp(1796305200, tz=timezone.utc)
+
+
+def test_yahoo_codigo_inexistente_e_erro_do_ativo():
+    with pytest.raises(ValueError, match="Código não encontrado no Yahoo"):
+        ler_yahoo(amostra("yahoo_nao_encontrado.json"))

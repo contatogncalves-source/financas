@@ -1,7 +1,7 @@
 """robo.py — o robô de cotações: busca os preços nas fontes e grava no Supabase.
 
 Duas rotinas (agendadas em .github/workflows/cotacoes.yml):
-- "frequente" (a cada 2 horas): ações e FIIs (brapi), ações dos EUA (Finnhub) e cripto (CoinGecko);
+- "frequente" (a cada 2 horas): ações e FIIs (brapi, com o Yahoo de segunda fonte), ações dos EUA (Finnhub) e cripto (CoinGecko);
 - "diaria" (à noite): Tesouro Direto, fundos (CVM), CDI e dólar (Banco Central).
 
 Regra principal: uma fonte que falha não para as outras. Cada fonte roda dentro do seu próprio
@@ -73,9 +73,20 @@ def _brapi(ex, ativos, baixar, tokens):
                 preco, quando = leitores.ler_brapi(texto)
                 ex.preco(ativo, preco, "BRL", quando, "brapi")
             except ValueError as erro:
-                ex.erro_do_ativo(ativo, str(erro))
+                _yahoo(ex, ativo, baixar, str(erro))
     except Exception as erro:  # qualquer falha da fonte
         ex.fonte_falhou("brapi", lista, str(erro))
+
+
+def _yahoo(ex, ativo, baixar, erro_da_brapi):
+    """Segunda fonte: a brapi não achou o ativo; tenta o Yahoo (código + ".SA"). Se também falhar, fica o erro da brapi."""
+    try:
+        texto = baixar(f"https://query1.finance.yahoo.com/v8/finance/chart/{ativo['codigo']}.SA?range=5d&interval=1d")
+        preco, quando = leitores.ler_yahoo(texto)
+    except Exception:   # Yahoo fora do ar, bloqueio ou formato novo: não pode derrubar nem trocar o erro real
+        ex.erro_do_ativo(ativo, erro_da_brapi)
+        return
+    ex.preco(ativo, preco, "BRL", quando, "Yahoo")
 
 
 def _finnhub(ex, ativos, baixar, tokens):
