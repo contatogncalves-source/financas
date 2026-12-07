@@ -17,6 +17,8 @@
   <!-- Instalação no celular: ficha do app (manifest), cor da barra do sistema e ícones -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#090909">
+  <!-- Tema salvo neste aparelho, aplicado já aqui para a tela não piscar no escuro (tema.js faz o resto) -->
+  <script>try { if (localStorage.getItem('tema') === 'rosa') { document.documentElement.dataset.tema = 'rosa'; document.querySelector('meta[name=theme-color]').content = '#fff0f6'; } } catch (e) {}</script>
   <link rel="icon" href="icones/icone-192.png">
   <link rel="apple-touch-icon" href="icones/icone-192.png">
   <!-- Fontes do Google: Bricolage Grotesque (títulos) + Inter (texto), escolhidas no mockup -->

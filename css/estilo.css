@@ -826,3 +826,31 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 /* 56. Logo do banco nas listas de Contas e cartões (etapa 59) */
 .item .sigla.com-logo { background: #fff; overflow: hidden; }
 .item .sigla.com-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* 57. Tema rosa — rosa claro (etapa 60). tema.js põe data-tema="rosa" no <html>; quase tudo muda só pelas variáveis.
+   Abaixo ficam as cores que estavam escritas direto no CSS para o fundo escuro. */
+:root[data-tema="rosa"] {
+  color-scheme: light;
+  --canvas: #fff0f6; --osso: #fde0ec; --cartao: #ffffff;
+  --tinta: #3b1a28; --texto: #5a3042; --apagado: #8a5a6f;
+  --linha: #f6cfe0; --linha-forte: #e9a9c4;
+  --laranja: #c92f78; --laranja-forte: #a8245f; --sobre-principal: #ffffff; /* botão principal rosa, texto branco */
+  --verde: #0b7a53; --ambar: #a85f00; --vermelho: #d6313a;
+  --foco: rgba(214, 59, 132, 0.7);
+}
+[data-tema="rosa"] dialog.folha { box-shadow: 0 20px 60px rgba(120, 30, 70, 0.25); }
+[data-tema="rosa"] dialog.folha::backdrop { background: rgba(59, 26, 40, 0.45); }
+[data-tema="rosa"] .notif-linha input { background: #e9c2d3; }
+[data-tema="rosa"] .esq-circulo, [data-tema="rosa"] .esq-barra, [data-tema="rosa"] .esq-valor {
+  background: linear-gradient(90deg, #fde0ec 25%, #fff 50%, #fde0ec 75%); background-size: 200% 100%;
+}
+[data-tema="rosa"] input:focus-visible, [data-tema="rosa"] select:focus-visible { box-shadow: 0 0 0 4px rgba(214, 59, 132, 0.2); }
+[data-tema="rosa"] .onda { background: rgba(255, 255, 255, 0.35); }
+[data-tema="rosa"] .botao-secundario .onda { background: rgba(214, 59, 132, 0.15); }
+[data-tema="rosa"] .realce-item { background: rgba(214, 59, 132, 0.07); }
+[data-tema="rosa"] .salvar.salvando::after { border-color: rgba(255, 255, 255, 0.4); border-top-color: var(--sobre-principal); }
+[data-tema="rosa"] .arrastando-valor { border-color: var(--laranja); }
+@media (max-width: 899px) {
+  [data-tema="rosa"] .seletor-cartoes button { background: rgba(201, 47, 120, 0.25); }
+  [data-tema="rosa"] .seletor-cartoes button[aria-current] { background: var(--laranja); }
+}
