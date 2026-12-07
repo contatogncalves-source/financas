@@ -29,6 +29,7 @@ import {
 } from './formulario.js';
 import { ligarDeslizante } from './deslizante.js';
 import { esqueleto } from './esqueleto.js';
+import { siglaDaCategoria } from './categorias.js';
 
 // Filtro escolhido: vale enquanto o app está aberto (volta ao mês atual ao reabrir).
 // fatura: '' = lista por data (padrão); com o id de um cartão = modo "Por fatura" daquele cartão.
@@ -345,7 +346,7 @@ export function itemDaTransacao(t, conta, hora) {
   const item = elemento('button', 'item');
   item.type = 'button';
 
-  const sigla = elemento('span', 'sigla', t.categoria.slice(0, 2).toUpperCase());
+  const sigla = siglaDaCategoria(t.categoria); // ícone da categoria, ou as iniciais
   // Selo no canto: a logo do banco da conta/cartão usado.
   if (conta) sigla.append(seloDaConta(conta));
   item.append(sigla);

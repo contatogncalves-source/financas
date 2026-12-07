@@ -20,6 +20,8 @@ import { ligarFade } from './fade.js';
 import { ligarOndulacao } from './ondulacao.js';
 import { ligarArrastarValor } from './arrastar-valor.js';
 import { ligarRealce } from './realce.js';
+import { carregarIcones, desenharCategorias } from './categorias.js';
+import { ligarDeslizante } from './deslizante.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -66,9 +68,30 @@ function mostrarTela(nome) {
       <h1 class="titulo-grande">Perfil</h1>
       <div class="ficha"><small>Nome</small><span>${NOME_EXIBIDO}</span></div>
       <div class="ficha"><small>E-mail</small><span id="perfil-email"></span></div>
+      <div class="segmento" role="group" aria-label="Seção do Perfil">
+        <button type="button" aria-pressed="true" data-aba="perfil-notificacoes">Notificações</button>
+        <button type="button" aria-pressed="false" data-aba="perfil-categorias">Categorias</button>
+      </div>
       <section class="bloco" id="perfil-notificacoes" aria-label="Notificações"></section>
+      <section class="bloco" id="perfil-categorias" aria-label="Categorias" hidden></section>
       <button id="botao-sair" class="botao-secundario" type="button">Sair da conta</button>`;
     desenharNotificacoes(document.getElementById('perfil-notificacoes'));
+    // Abas: mostra uma seção por vez. A de categorias só é desenhada na primeira vez que é aberta.
+    const abas = tela.querySelector('.segmento');
+    ligarDeslizante(abas);
+    let categoriasDesenhadas = false;
+    for (const botao of abas.querySelectorAll('button')) {
+      botao.addEventListener('click', () => {
+        for (const outro of abas.querySelectorAll('button')) {
+          outro.setAttribute('aria-pressed', String(outro === botao));
+          document.getElementById(outro.dataset.aba).hidden = outro !== botao;
+        }
+        if (botao.dataset.aba === 'perfil-categorias' && !categoriasDesenhadas) {
+          categoriasDesenhadas = true;
+          desenharCategorias(document.getElementById('perfil-categorias'));
+        }
+      });
+    }
     // textContent (e não innerHTML) para o texto nunca ser interpretado como HTML.
     document.getElementById('perfil-email').textContent = usuario ? usuario.email : '';
     document.getElementById('botao-sair').addEventListener('click', sair);
@@ -137,7 +160,7 @@ function aplicarSessao(novoUsuario) {
   casca.hidden = !usuario;
   // O "#" da URL é mantido durante o login, então um link direto (ex.: #metas)
   // abre a tela certa logo depois de entrar.
-  if (usuario) mostrarTela(telaDaRota(location.hash));
+  if (usuario) { carregarIcones(true); mostrarTela(telaDaRota(location.hash)); } // ícones das categorias ficam em cache para as listas
 }
 
 // "submit" dispara ao tocar em Entrar ou apertar Enter num dos campos.

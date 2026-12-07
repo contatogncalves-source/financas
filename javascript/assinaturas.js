@@ -15,6 +15,7 @@ import {
   limparErros, enquantoEspera, enquantoSalva, ligarFechamento, seloDaConta,
 } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
+import { siglaDaCategoria } from './categorias.js';
 
 let emAndamento = null; // a chamada em curso, para duas telas não pedirem ao mesmo tempo
 let dialogoLista, dialogoEdicao, emEdicao, contasPorId, avisarMudanca;
@@ -74,7 +75,7 @@ function itemDaAssinatura(a) {
   // Desativada não abre nada: vira um <div> apagado em vez de botão.
   const item = elemento(a.ativa ? 'button' : 'div', a.ativa ? 'item' : 'item apagada');
   if (a.ativa) item.type = 'button';
-  const sigla = elemento('span', 'sigla', a.categoria.slice(0, 2).toUpperCase());
+  const sigla = siglaDaCategoria(a.categoria); // ícone da categoria, ou as iniciais
   if (conta) sigla.append(seloDaConta(conta));
   const info = elemento('span', 'info');
   const topo = elemento('span', 'topo');
