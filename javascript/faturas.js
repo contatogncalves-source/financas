@@ -10,7 +10,7 @@
 import { banco } from './supabase.js';
 import { formatarReais, lerReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
-import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento, pagamentoUrgente } from './faturas-regras.js';
+import { situacoesDasFaturas, faturaParaMostrar, dividirPagamento, pagamentoUrgente, previstasDaFatura } from './faturas-regras.js';
 import { deDataHora, agora, FUSO_FIXO } from './datas.js';
 import { cobrarAssinaturas } from './assinaturas.js';
 import { ligarSegurar } from './segurar.js';
@@ -114,9 +114,10 @@ async function desenhar(pedido) {
     return;
   }
   const f = lista[indice];
-  const [itens, pagamentos] = await Promise.all([
+  const [itens, pagamentos, assinaturas] = await Promise.all([
     banco.from('lancamentos').select('*').eq('conta_id', cartao.id).eq('fatura', f.fatura).order('data_hora'),
     banco.from('pagamentos_fatura').select('*').eq('cartao_id', cartao.id).eq('fatura', f.fatura).order('data_hora'),
+    banco.from('assinaturas').select('*').eq('conta_id', cartao.id).eq('ativa', true),
   ]);
   if (pedido !== pedidoAtual) return;
   const erro = itens.error || pagamentos.error;
@@ -125,6 +126,12 @@ async function desenhar(pedido) {
   area.textContent = '';
   area.append(navegacao(f), resumo(f));
   for (const t of itens.data) area.append(itemDaFatura(t));
+  // Assinaturas que ainda vão cobrar nesta fatura: só aviso (fora do total); se a leitura falhar, simplesmente não aparecem.
+  const previstas = assinaturas.error ? [] : previstasDaFatura(assinaturas.data, f.fatura, cartao.dia_fechamento, new Date().toISOString());
+  if (previstas.length) {
+    area.append(elemento('p', 'dia', 'Previstas (ainda não cobradas, fora do total)'));
+    for (const p of previstas) area.append(itemPrevisto(p));
+  }
   area.append(elemento('p', 'dia', 'Pagamentos'));
   if (pagamentos.data.length === 0) area.append(elemento('p', 'ajuda', 'Nenhum pagamento nesta fatura.'));
   for (const p of pagamentos.data) area.append(itemDoPagamento(p));
@@ -179,6 +186,20 @@ function itemDaFatura(t) {
   const entrada = t.tipo === 'entrada';
   topo.append(nome, elemento('span', entrada ? 'valor entrada' : 'valor', `${entrada ? '+' : '−'} ${formatarReais(t.valor)}`));
   info.append(topo, elemento('span', 'det', `${t.categoria} · ${diaCurto(t.data_hora)}`));
+  item.append(info);
+  return item;
+}
+
+// Assinatura prevista: contorno tracejado (como as "Futuras" de Transações) e etiqueta "Prevista".
+function itemPrevisto({ assinatura: a, data_hora: quando }) {
+  const item = elemento('div', 'item futura');
+  item.append(siglaDaCategoria(a.categoria));
+  const info = elemento('span', 'info');
+  const topo = elemento('span', 'topo');
+  const nome = elemento('span', 'nome', a.titulo);
+  nome.append(elemento('span', 'etiqueta', 'Prevista'));
+  topo.append(nome, elemento('span', 'valor', `− ${formatarReais(a.valor)}`));
+  info.append(topo, elemento('span', 'det', `${a.categoria} · ${diaCurto(quando)}`));
   item.append(info);
   return item;
 }
