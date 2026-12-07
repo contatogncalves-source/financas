@@ -778,3 +778,38 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .titulo-grande .letra { display: inline-block; white-space: pre; opacity: 0; transform: translateY(8px); animation: revela-letra .5s ease-out forwards; }
 @keyframes revela-letra { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .titulo-grande .letra { animation: none; opacity: 1; transform: none; } }
+
+/* 45) Brilho que passa no valor do saldo (etapa 45). O ::after repete o texto (data-texto, escrito por contagem.js)
+   só com o reflexo visível, então não mexe no número de verdade nem no rolo dos dígitos. */
+#saldo-hoje { position: relative; }
+#saldo-hoje::after { content: attr(data-texto); position: absolute; inset: 0; pointer-events: none; color: transparent;
+  background: linear-gradient(105deg, transparent 40%, #fff 50%, transparent 60%) 150% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; animation: brilho-texto 3.5s linear infinite; }
+@keyframes brilho-texto { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { #saldo-hoje::after { display: none; } }
+
+/* 46) Frase que gira no topo do Início (etapa 45) — frase-gira.js */
+.frase-gira { height: 24px; overflow: hidden; margin: -4px 0 14px; font-size: 14px; color: var(--apagado); }
+.frase-gira[hidden] { display: none; }
+.frase-trilho { transition: transform .5s cubic-bezier(.3, .8, .3, 1); }
+.frase-trilho p { margin: 0; height: 24px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .frase-trilho { transition: none; } }
+
+/* 47) Olho que oculta o saldo (etapa 45) — ocultar-saldo.js */
+.olho-saldo { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; color: var(--apagado); background: none; border: 0; border-radius: 9999px; }
+.olho-saldo:hover { color: var(--tinta); background: var(--osso); }
+.olho-saldo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mascara { font-variant-numeric: tabular-nums; }
+.mascara[hidden] { display: none; }
+
+/* 48) Pagamento confirmado: ondas de pontos enquanto grava e escudo ✓ verde depois (etapa 45) */
+.trilho-pronto::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(0, 0, 0, 0.4) 1.5px, transparent 2px); background-size: 8px 8px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000, transparent); mask-image: linear-gradient(90deg, transparent, #000, transparent);
+  -webkit-mask-size: 40% 100%; mask-size: 40% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; animation: onda-pontos 1s linear infinite; }
+@keyframes onda-pontos { from { -webkit-mask-position: -40% 0; mask-position: -40% 0; } to { -webkit-mask-position: 140% 0; mask-position: 140% 0; } }
+.trilho-pago::after { display: none; }
+.trilho-pago .trilho-botao { background: var(--verde); }
+.trilho-pago .trilho-botao svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: pop-escudo .3s ease-out; }
+@keyframes pop-escudo { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .trilho-pronto::after { animation: none; display: none; } .trilho-pago .trilho-botao svg { animation: none; } }
+.trilho-pago .trilho-botao { display: grid; place-items: center; }
