@@ -6,7 +6,7 @@
 // Duas travas para não cansar: só os 10 primeiros itens animam, e uma mesma lista não anima de novo
 // por 2 segundos (um redesenho logo após o primeiro não faz a tela piscar).
 
-const PASSO_MS = 40;
+const PASSO_MS = 90;
 const MAXIMO = 10;
 const PAUSA_MS = 2000;
 const ITENS = '.item, .ativo, .meta, .faixa-fatura'; // a faixa da fatura (Contas) entra junto do cartão
