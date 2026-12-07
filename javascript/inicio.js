@@ -21,11 +21,22 @@ import { esqueleto } from './esqueleto.js';
 import { desenharOrcamento } from './orcamento.js';
 import { animarNumero } from './contagem.js';
 import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
+import { limitesDoMes, linhasDoOrcamento } from './orcamento-regras.js';
+import { avisosDeFaturas, avisosDoOrcamento } from './avisos-inicio-regras.js';
+import { mostrarFrases } from './frase-gira.js';
+import { ligarOcultarSaldo } from './ocultar-saldo.js';
 
 const AVISO_PREVISAO = 'Inclui faturas e assinaturas previstas.';
 const FALHA = 'Não foi possível carregar. Tente de novo.';
 
 let tela;
+// Frases que giram no topo: vêm de duas buscas diferentes (cartões e mês); cada uma guarda as suas.
+let frasesDeFaturas = [];
+let frasesDoOrcamento = [];
+const atualizarFrases = () => {
+  const secao = tela.querySelector('#inicio-frases');
+  if (secao) mostrarFrases(secao, [...frasesDeFaturas, ...frasesDoOrcamento]);
+};
 let mesResumo;        // 'AAAA-MM' mostrado no resumo
 let pedidoMes = 0;    // respostas atrasadas de um mês anterior são descartadas
 let pedidoSaldoEm = 0;
@@ -36,6 +47,7 @@ export async function desenharInicio(alvo) {
   mesResumo = agora().mes;
   tela.innerHTML = `
     <h1 class="titulo-grande">Início</h1>
+    <section class="frase-gira" id="inicio-frases" aria-label="Avisos" hidden></section>
     <div class="inicio">
       <div class="inicio-coluna">
         <section class="bloco" id="inicio-saldo" aria-label="Saldo"></section>
@@ -89,6 +101,7 @@ function desenharSaldo() {
   campoData.value = ultimoDiaDoMes(agora().mes); // começa no fim do mês corrente
   // "change" dispara quando a data escolhida muda (no celular, ao fechar o calendário).
   campoData.addEventListener('change', carregarSaldoEm);
+  ligarOcultarSaldo(area, [area.querySelector('#saldo-hoje'), area.querySelector('#saldo-em-valor')]); // olho: esconde os valores
 }
 
 async function carregarSaldoHoje() {
@@ -146,6 +159,8 @@ async function carregarCartoesEUltimas() {
     mostrarFalha(areaCartoes, error, carregarCartoesEUltimas);
   } else {
     desenharCartoes(areaCartoes, contas.data, faturas.data);
+    frasesDeFaturas = avisosDeFaturas(contas.data.filter((c) => c.tipo === 'credito'), faturas.data, agora().data);
+    atualizarFrases();
   }
   if (ultimas.error || contas.error) {
     mostrarFalha(areaUltimas, ultimas.error || contas.error, carregarCartoesEUltimas);
@@ -306,6 +321,8 @@ async function carregarMes() {
     areaOrcamento.textContent = '';
     areaOrcamento.append(elemento('h2', '', 'Orçamento'), elemento('p', 'login-erro', mensagemErro(orcamentos.error, FALHA)));
   } else {
+    frasesDoOrcamento = avisosDoOrcamento(linhasDoOrcamento(limitesDoMes(orcamentos.data, mesResumo), categorias.data).linhas);
+    atualizarFrases();
     desenharOrcamento(areaOrcamento, {
       mes: mesResumo, rotulo: nomeDoMes(mesResumo), linhas: orcamentos.data, gastos: categorias.data, aoMudar: carregarMes,
     });

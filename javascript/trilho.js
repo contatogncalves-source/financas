@@ -42,10 +42,16 @@ export function ligarTrilho(trilho, aoConfirmar, rotulo) {
     enchimento.style.width = px === 0 ? '0' : `${px + LARGURA_BOTAO + MARGEM}px`;
   };
   function reiniciar() {
-    trilho.classList.remove('trilho-pronto');
+    trilho.classList.remove('trilho-pronto', 'trilho-pago');
     texto.textContent = rotulo;
     botao.textContent = '→';
     mover(0, true);
+  }
+  // Pagamento gravado: o botão vira um escudo verde com ✓ e o texto diz "Pago" (a tela espera um instante antes de fechar).
+  function confirmar() {
+    trilho.classList.add('trilho-pago');
+    texto.textContent = 'Pago';
+    botao.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>';
   }
   function concluir() {
     trilho.classList.add('trilho-pronto');
@@ -76,5 +82,5 @@ export function ligarTrilho(trilho, aoConfirmar, rotulo) {
   botao.addEventListener('click', (e) => {
     if (e.detail === 0 && !trilho.classList.contains('trilho-pronto')) concluir();
   });
-  return { reiniciar };
+  return { reiniciar, confirmar };
 }

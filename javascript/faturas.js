@@ -342,6 +342,8 @@ async function salvarPagamento(evento) {
   const { error } = await enquantoEspera(dialogoPagamento, () => banco.from('pagamentos_fatura').insert(linhas));
   botao.textContent = 'Salvar';
   if (error) { trilhoPagar.reiniciar(); return mostrarErroGeral(dialogoPagamento, mensagemErro(error, 'Não foi possível salvar. Tente de novo.')); }
+  trilhoPagar.confirmar(); // escudo ✓ por um instante antes de fechar
+  await new Promise((fim) => setTimeout(fim, 700));
   dialogoPagamento.close();
   await carregar();
   avisarMudanca();
