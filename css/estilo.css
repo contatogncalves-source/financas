@@ -762,3 +762,19 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 
 /* 41) Menu lateral que amplia o ícone perto do mouse, só no computador (etapa 43) — dock.js */
 @media (min-width: 900px) { #navegacao a svg { transform-origin: left center; transition: transform .12s ease-out; } }
+
+/* 42) Salvar vira círculo enquanto salva (etapa 44): o botão encolhe até uma bolinha, gira e fecha com o ✓ (regras do .salvando/.salvo acima) */
+.acoes .salvar { flex: 1 1 100%; transition: flex-basis .35s cubic-bezier(.3, .8, .3, 1), background .3s; }
+.acoes .salvar.salvando, .acoes .salvar.salvo { flex: 0 0 46px; min-width: 46px; margin-left: auto; padding: 0; }
+@media (prefers-reduced-motion: reduce) { .acoes .salvar { transition: none; } }
+
+/* 43) Brilho que cruza os botões principais de tempos em tempos (etapa 44). ::before porque o ::after é do carregando/✓ do Salvar. */
+.botao-principal::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%); transform: translateX(-100%); animation: brilho-botao 3.6s ease-in-out infinite; }
+.botao-principal:disabled::before, .salvar.salvando::before, .salvar.salvo::before, .pagar.pulsando::before { display: none; }
+@keyframes brilho-botao { 55%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .botao-principal::before { display: none; } }
+
+/* 44) Título que se revela letra por letra (etapa 44) — titulo.js */
+.titulo-grande .letra { display: inline-block; white-space: pre; opacity: 0; transform: translateY(8px); animation: revela-letra .5s ease-out forwards; }
+@keyframes revela-letra { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .titulo-grande .letra { animation: none; opacity: 1; transform: none; } }

@@ -24,6 +24,7 @@ import { carregarIcones, desenharCategorias } from './categorias.js';
 import { ligarDeslizante } from './deslizante.js';
 import { ligarProgressoDeRolagem } from './progresso-rolagem.js';
 import { ligarDock } from './dock.js';
+import { revelarTitulo } from './titulo.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -112,6 +113,7 @@ function mostrarTela(nome) {
     else link.removeAttribute('aria-current');
   });
 
+  revelarTitulo(tela.querySelector('.titulo-grande')); // o título entra letra por letra (titulo.js)
   document.title = `${TITULOS[nome]} · Finanças`;
   fecharMenu();
 }
