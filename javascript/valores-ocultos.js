@@ -7,6 +7,8 @@
 // desligar o olho, tudo volta na hora. A escolha fica guardada neste aparelho (localStorage).
 // shortcut: leitor de tela ainda lê os valores borrados; upgrade se a privacidade com leitor de tela importar.
 
+import { ehNegativo } from './dinheiro.js';
+
 const CHAVE = 'saldoOculto';
 // Sinal opcional, "R$" ou "US$" e o número (o ponto/vírgula final de uma frase não entra).
 const DINHEIRO = /(?:[+−-]\s?)?(?:US|R)\$\s?\d(?:[\d.,]*\d)?/g;
@@ -45,7 +47,7 @@ function envolver(no) {
     for (const { texto, dinheiro } of partirDinheiro(no.data)) {
       if (!dinheiro) { lote.append(texto); continue; }
       const span = document.createElement('span');
-      span.className = 'dinheiro';
+      span.className = ehNegativo(texto) ? 'dinheiro valor-neg' : 'dinheiro';
       span.textContent = texto;
       lote.append(span);
     }

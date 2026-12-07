@@ -812,3 +812,6 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 @media (max-width: 380px) {
   #navegacao a[aria-current="page"] span { max-width: 0 !important; opacity: 0 !important; margin: 0 !important; }
 }
+
+/* 53. Valores negativos em vermelho (etapa 54): valores-ocultos.js marca os textos com "−" e contagem.js os números animados. */
+.valor-neg { color: var(--vermelho) !important; }

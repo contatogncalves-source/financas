@@ -13,6 +13,9 @@ export function formatarReais(centavos) {
   return formatador.format(centavos / 100);
 }
 
+// O texto é um valor em reais negativo? ('− R$ 12,00', '-R$ 12,00'): serve para pintar de vermelho.
+export const ehNegativo = (texto) => /^[−-]\s?(?:US|R)\$/.test(texto);
+
 // Dois jeitos aceitos de escrever (com ou sem ponto de milhar), com até 2 casas depois da vírgula:
 //   COM_MILHAR: 1.234,56 · 1.000.000      SEM_MILHAR: 1234,5 · 50
 // "^" e "$" na expressão regular = o texto inteiro tem que seguir o padrão.
