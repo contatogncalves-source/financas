@@ -183,9 +183,26 @@ function desenharCartoes(area, contas, faturas) {
 
   const carrossel = elemento('div', 'carrossel');
   for (const c of cartoes) carrossel.append(desenhoDoCartao(c));
-  const bolinhas = elemento('div', 'bolinhas');
+  // Em vez de bolinhas, um botão por cartão (logo do banco) lado a lado: serve de indicador e, no computador
+  // (sem deslizar com o dedo), de jeito de trocar de cartão.
+  const bolinhas = elemento('div', 'seletor-cartoes');
   bolinhas.hidden = cartoes.length < 2; // um cartão só: nada para passar
-  for (let i = 0; i < cartoes.length; i++) bolinhas.append(elemento('span'));
+  cartoes.forEach((c, i) => {
+    const botao = elemento('button');
+    botao.type = 'button';
+    botao.setAttribute('aria-label', c.descricao);
+    const logo = logoDoBanco(c.banco);
+    if (logo) {
+      const img = elemento('img');
+      img.src = logo;
+      img.alt = '';
+      botao.append(img);
+    } else {
+      botao.textContent = c.banco.slice(0, 1);
+    }
+    botao.addEventListener('click', () => carrossel.scrollTo({ left: i * carrossel.clientWidth, behavior: 'smooth' }));
+    bolinhas.append(botao);
+  });
   const lugarDaFaixa = elemento('div');
   area.append(carrossel, bolinhas, lugarDaFaixa);
 

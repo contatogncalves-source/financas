@@ -351,9 +351,6 @@ select {
 .cartao-cc img { flex: none; width: 28px; height: 28px; border-radius: 9999px; background: #fff; }
 .cartao-cc small { color: var(--apagado); font-size: 12px; }
 .cartao-cc .numero { font-weight: 550; font-size: 18px; letter-spacing: 3px; }
-.bolinhas { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
-.bolinhas span { width: 8px; height: 8px; border-radius: 9999px; background: rgba(255, 255, 255, 0.25); }
-.bolinhas span[aria-current] { background: var(--tinta); }
 #inicio-cartoes .faixa-fatura { border-radius: 12px; margin: 0 0 14px; text-decoration: none; }
 #inicio-cartoes .faixa-fatura span:last-child { white-space: nowrap; }
 .ver-todas { display: block; text-align: right; font: 550 13px var(--fonte-texto); color: var(--tinta); margin-top: 6px; }
@@ -856,3 +853,11 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .ondas-grade i { width: 8px; height: 8px; border-radius: 2px; background: var(--tinta); opacity: .15; animation: onda 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms); }
 @keyframes onda { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ondas-grade i { animation: none; opacity: .5; } }
+
+/* 51. Seletor de cartões do Início (etapa 50): logos lado a lado no lugar das bolinhas */
+.seletor-cartoes { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.seletor-cartoes[hidden] { display: none; }
+.seletor-cartoes button { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 9999px; border: 2px solid transparent; background: var(--osso); color: var(--tinta); font: 600 14px var(--fonte-texto); cursor: pointer; opacity: .55; transition: opacity .2s, border-color .2s, transform .25s cubic-bezier(.3, 1.5, .5, 1); }
+.seletor-cartoes button img { width: 24px; height: 24px; border-radius: 9999px; background: #fff; }
+.seletor-cartoes button[aria-current] { opacity: 1; border-color: var(--tinta); transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .seletor-cartoes button { transition: none; } }
