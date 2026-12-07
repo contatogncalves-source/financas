@@ -685,3 +685,20 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .botao-secundario .onda { background: rgba(255, 255, 255, 0.16); }
 @keyframes onda { to { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .onda { display: none; } }
+
+/* 31) Arrastar para ajustar o valor (etapa 38) — arrastar-valor.js. pan-y: o navegador só rola na vertical; os lados são nossos. */
+.campo input[inputmode="decimal"][placeholder="0,00"] { touch-action: pan-y; }
+.arrastando-valor { border-color: var(--branco, #f2f2f2); }
+
+/* 32) Realce que desliza entre cartões, só no computador (etapa 38) — realce.js */
+.realce-item { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--linha-forte); transition: transform .25s cubic-bezier(.3, .8, .3, 1), width .25s, height .25s, opacity .2s; }
+.realce-item.sem-transicao { transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .realce-item { transition: none; } }
+
+/* 33) Troca de ícone no botão "Pagar fatura" (etapa 38): o cartão sai e a seta entra, sem mudar a largura */
+.troca-icone { position: relative; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; overflow: hidden; }
+.troca-icone svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
+.troca-icone svg + svg { transform: translateX(-140%); opacity: 0; }
+.pagar:hover .troca-icone svg:first-child, .pagar:active .troca-icone svg:first-child { transform: translateX(140%); opacity: 0; }
+.pagar:hover .troca-icone svg + svg, .pagar:active .troca-icone svg + svg { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .troca-icone svg { transition: none; } }
