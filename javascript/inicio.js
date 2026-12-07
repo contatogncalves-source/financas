@@ -375,12 +375,13 @@ function desenharGrafico(lista) {
   canvas.setAttribute('aria-label', `Saídas por categoria: ${lista.map((x) => `${x.categoria} ${formatarReais(x.total)}`).join(', ')}`);
   caixa.append(canvas);
   area.append(caixa);
+  const cor = (variavel) => getComputedStyle(document.documentElement).getPropertyValue(variavel).trim(); // as cores do gráfico seguem o tema
   const reaisCurtos = (v) => formatarReais(v).replace(/,00$/, '');
   grafico = new window.Chart(canvas, {
     type: 'bar',
     data: {
       labels: lista.map((x) => x.categoria),
-      datasets: [{ data: lista.map((x) => x.total), backgroundColor: '#d9d9d9', borderRadius: 4, barThickness: 14 }],
+      datasets: [{ data: lista.map((x) => x.total), backgroundColor: cor('--texto'), borderRadius: 4, barThickness: 14 }],
     },
     options: {
       indexAxis: 'y', // barras deitadas: o nome da categoria cabe à esquerda
@@ -389,8 +390,8 @@ function desenharGrafico(lista) {
       animation: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatarReais(c.raw) } } },
       scales: {
-        x: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.08)' }, ticks: { color: '#858585', callback: reaisCurtos, maxRotation: 0, maxTicksLimit: 4 } },
-        y: { grid: { display: false }, ticks: { color: '#d9d9d9', font: { family: 'Inter' } } },
+        x: { beginAtZero: true, grid: { color: cor('--linha') }, ticks: { color: cor('--apagado'), callback: reaisCurtos, maxRotation: 0, maxTicksLimit: 4 } },
+        y: { grid: { display: false }, ticks: { color: cor('--texto'), font: { family: 'Inter' } } },
       },
     },
   });

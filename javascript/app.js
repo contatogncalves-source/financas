@@ -25,6 +25,7 @@ import { ligarDeslizante } from './deslizante.js';
 import { ligarProgressoDeRolagem } from './progresso-rolagem.js';
 import { ligarDock } from './dock.js';
 import { ligarReflexo } from './reflexo.js';
+import { temaSalvo, aplicarTema } from './tema.js';
 import { revelarTitulo } from './titulo.js';
 import { ligarValoresOcultos } from './valores-ocultos.js';
 
@@ -80,10 +81,15 @@ function mostrarTela(nome) {
       </div>
       <section class="bloco" id="perfil-notificacoes" aria-label="Notificações"></section>
       <section class="bloco" id="perfil-categorias" aria-label="Categorias" hidden></section>
+      <p class="rotulo-campo">Tema</p>
+      <div class="segmento" role="group" aria-label="Tema">
+        <button type="button" data-tema="escuro">Escuro</button>
+        <button type="button" data-tema="rosa">Rosa</button>
+      </div>
       <button id="botao-sair" class="botao-secundario" type="button">Sair da conta</button>`;
     desenharNotificacoes(document.getElementById('perfil-notificacoes'));
     // Abas: mostra uma seção por vez. A de categorias só é desenhada na primeira vez que é aberta.
-    const abas = tela.querySelector('.segmento');
+    const abas = tela.querySelector('.segmento[aria-label="Seção do Perfil"]');
     ligarDeslizante(abas);
     let categoriasDesenhadas = false;
     for (const botao of abas.querySelectorAll('button')) {
@@ -98,6 +104,17 @@ function mostrarTela(nome) {
         }
       });
     }
+    // Tema (escuro ou rosa): marca o atual e troca ao tocar. A escolha fica neste aparelho (tema.js).
+    const temas = tela.querySelector('.segmento[aria-label="Tema"]');
+    ligarDeslizante(temas);
+    const marcarTema = () => {
+      for (const b of temas.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tema === temaSalvo()));
+    };
+    marcarTema();
+    temas.addEventListener('click', (e) => {
+      const botao = e.target.closest('button[data-tema]');
+      if (botao) { aplicarTema(botao.dataset.tema); marcarTema(); }
+    });
     // textContent (e não innerHTML) para o texto nunca ser interpretado como HTML.
     document.getElementById('perfil-email').textContent = usuario ? usuario.email : '';
     document.getElementById('botao-sair').addEventListener('click', sair);
