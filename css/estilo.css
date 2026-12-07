@@ -813,3 +813,8 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 @keyframes pop-escudo { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .trilho-pronto::after { animation: none; display: none; } .trilho-pago .trilho-botao svg { animation: none; } }
 .trilho-pago .trilho-botao { display: grid; place-items: center; }
+
+/* 49) Valores ocultos em todas as telas (etapa 46) — valores-ocultos.js. Borra o dinheiro; ao desligar o olho volta suave. */
+.dinheiro, [data-texto], .grafico-area canvas { transition: filter .3s; }
+.valores-ocultos .dinheiro, .valores-ocultos [data-texto]:not(.mascara), .valores-ocultos .grafico-area canvas { filter: blur(7px); user-select: none; }
+@media (prefers-reduced-motion: reduce) { .dinheiro, [data-texto], .grafico-area canvas { transition: none; } }
