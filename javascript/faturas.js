@@ -20,6 +20,7 @@ import {
   limparErros, enquantoEspera, ligarFechamento,
 } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
+import { siglaDaCategoria } from './categorias.js';
 
 export const NOMES_SITUACAO = { paga: 'Paga', aberta: 'Aberta', futura: 'Futura', fechada: 'Fechada', vencida: 'Vencida' };
 
@@ -168,7 +169,7 @@ function resumo(f) {
 // Item da fatura (só leitura): para editar, o Gustavo usa a tela Transações.
 function itemDaFatura(t) {
   const item = elemento('div', 'item');
-  item.append(elemento('span', 'sigla', t.categoria.slice(0, 2).toUpperCase()));
+  item.append(siglaDaCategoria(t.categoria));
   const info = elemento('span', 'info');
   const topo = elemento('span', 'topo');
   const nome = elemento('span', 'nome', t.titulo);
