@@ -25,6 +25,7 @@ import { ligarDeslizante } from './deslizante.js';
 import { ligarProgressoDeRolagem } from './progresso-rolagem.js';
 import { ligarDock } from './dock.js';
 import { revelarTitulo } from './titulo.js';
+import { ligarValoresOcultos } from './valores-ocultos.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -41,6 +42,7 @@ ligarOndulacao(); // onda no ponto tocado dos botões (ondulacao.js)
 ligarArrastarValor(); // arrastar o dedo ajusta o valor dos campos de dinheiro (arrastar-valor.js)
 ligarRealce(); // no computador, um realce desliza entre os cartões (realce.js)
 ligarProgressoDeRolagem(); // linha no topo que enche ao rolar (progresso-rolagem.js)
+ligarValoresOcultos(); // "ocultar saldo" borra os valores de todas as telas (valores-ocultos.js)
 ligarDock(); // no computador, os ícones do menu lateral crescem perto do mouse (dock.js)
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');

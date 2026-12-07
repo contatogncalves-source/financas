@@ -6,9 +6,9 @@
 // quadroEmbaralhado é pura e testada no Node; ligarOcultarSaldo mexe na página.
 
 import { elemento } from './formulario.js';
+import { valoresOcultos, definirValoresOcultos } from './valores-ocultos.js';
 
 export const MASCARA = 'R$ ••••••';
-const CHAVE = 'saldoOculto';
 const QUADROS = 14;
 const PASSO_MS = 35;
 
@@ -70,8 +70,8 @@ export function ligarOcultarSaldo(area, alvos) {
     });
   }
 
-  const guardado = () => { try { return localStorage.getItem(CHAVE) === '1'; } catch { return false; } };
-  let oculto = guardado();
+  // O estado (e a classe que borra os valores de TODAS as telas) é de valores-ocultos.js.
+  let oculto = valoresOcultos();
   if (oculto) { // já começa escondido, sem animação
     alvos.forEach((alvo, i) => { alvo.hidden = true; mascaras[i].hidden = false; });
   }
@@ -80,7 +80,7 @@ export function ligarOcultarSaldo(area, alvos) {
   botao.setAttribute('aria-label', oculto ? 'Mostrar saldo' : 'Ocultar saldo');
   botao.addEventListener('click', () => {
     oculto = !oculto;
-    try { localStorage.setItem(CHAVE, oculto ? '1' : '0'); } catch { /* sem armazenamento: só não lembra */ }
+    definirValoresOcultos(oculto);
     aplicar(oculto);
   });
 }
