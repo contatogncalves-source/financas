@@ -18,6 +18,8 @@ import { desenharInvestimentos } from './investimentos.js';
 import { desenharNotificacoes } from './notificacoes.js';
 import { ligarFade } from './fade.js';
 import { ligarOndulacao } from './ondulacao.js';
+import { ligarArrastarValor } from './arrastar-valor.js';
+import { ligarRealce } from './realce.js';
 
 // Usuário logado agora (ou null). Guardado aqui para a tela de Perfil mostrar o e-mail.
 // Começa undefined ("ainda não sei") até o Supabase responder pela primeira vez.
@@ -31,6 +33,8 @@ const botaoEntrar = document.getElementById('login-botao');
 const tela = document.getElementById('tela');
 ligarFade(); // itens de lista entram com fade (fade.js)
 ligarOndulacao(); // onda no ponto tocado dos botões (ondulacao.js)
+ligarArrastarValor(); // arrastar o dedo ajusta o valor dos campos de dinheiro (arrastar-valor.js)
+ligarRealce(); // no computador, um realce desliza entre os cartões (realce.js)
 const botaoMenu = document.getElementById('botao-menu');
 const popup = document.getElementById('popup-areas');
 const veu = document.getElementById('veu');

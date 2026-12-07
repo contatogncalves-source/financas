@@ -219,7 +219,7 @@ function criarDialogos() {
       <div class="conteudo-fatura"></div>
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Fechar</button>
-        <button type="button" class="botao-principal pagar">Pagar fatura</button>
+        <button type="button" class="botao-principal pagar"><span class="troca-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>Pagar fatura</button>
       </div>
     </form>`;
 
