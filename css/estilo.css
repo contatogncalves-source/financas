@@ -725,3 +725,10 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .cat-icone svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .cat-icone[aria-pressed="true"] { border-color: var(--tinta); }
 .cat-sem { margin-top: 10px; padding: 6px 0; cursor: pointer; background: none; border: 0; color: var(--apagado); font: 450 12px var(--fonte-texto); }
+
+/* 36) Criar categoria na aba Categorias (etapa 42) */
+.cat-corpo > .botao-secundario { margin: 10px 0 0; }
+.cat-nova { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px; background: var(--cartao); border: 1px solid var(--linha-forte); border-radius: 12px; }
+.cat-nova[hidden] { display: none; }
+.cat-nova input { width: 100%; min-height: 44px; padding: 10px 14px; font: 450 16px var(--fonte-texto); color: var(--tinta); background: var(--osso); border: 1px solid var(--linha); border-radius: 9999px; }
+.cat-nova .botao-principal { margin-top: 0; }
