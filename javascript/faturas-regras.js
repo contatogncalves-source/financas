@@ -58,3 +58,14 @@ export function mesDaFaturaAtual(faturasDoCartao, hoje, mesDeHoje) {
   const i = faturaParaMostrar(lista); // lista vazia dá -1
   return i === -1 ? mesDeHoje : lista[i].fatura.slice(0, 7);
 }
+
+// A fatura pede pagamento com urgência? (o botão "Pagar fatura" pulsa): vencida e não paga, ou fechada
+// e vencendo em até 3 dias (hoje incluído). Aberta, futura e paga nunca pulsam. Datas 'AAAA-MM-DD'.
+// `f` vem de situacoesDasFaturas (tem situacao e vencimento).
+export function pagamentoUrgente(f, hoje) {
+  if (f.situacao === 'vencida') return true;
+  if (f.situacao !== 'fechada') return false;
+  const dia = (texto) => Date.UTC(...texto.split('-').map((n, i) => (i === 1 ? n - 1 : Number(n))));
+  const dias = (dia(f.vencimento) - dia(hoje)) / 86400000; // UTC: sem horário de verão atrapalhando
+  return dias >= 0 && dias <= 3;
+}
