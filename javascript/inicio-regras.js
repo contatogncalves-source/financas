@@ -35,3 +35,20 @@ export function juntarOutras(lista, maximo = 7) {
 export function temPrevisao(dia, hoje) {
   return dia >= hoje;
 }
+
+// Anel de gastos (etapa 63): lista [{ categoria, total }] → fatias do círculo.
+// circunferencia = comprimento da volta inteira (2·π·raio); cada fatia é um traço desse comprimento.
+// tamanho = o traço da fatia; deslocamento = onde ela começa (negativo: o SVG anda no sentido horário).
+// Até 5 categorias + "Outras" (o anel precisa ficar legível), e sem gasto não há fatias.
+export function fatiasDoAnel(lista, circunferencia) {
+  const itens = juntarOutras(lista.filter((x) => x.total > 0), 5);
+  const soma = itens.reduce((s, x) => s + x.total, 0);
+  if (soma === 0) return [];
+  let comeco = 0;
+  return itens.map((x) => {
+    const tamanho = (x.total / soma) * circunferencia;
+    const fatia = { categoria: x.categoria, total: x.total, percentual: Math.round((x.total * 100) / soma), tamanho, deslocamento: 0 - comeco };
+    comeco += tamanho;
+    return fatia;
+  });
+}

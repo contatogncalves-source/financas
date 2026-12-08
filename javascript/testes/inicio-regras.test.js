@@ -31,3 +31,26 @@ test('previsão: hoje e dias futuros sim, passado não', () => {
   assert.equal(temPrevisao('2026-12-31', '2026-11-29'), true);
   assert.equal(temPrevisao('2026-11-28', '2026-11-29'), false);
 });
+
+// ---------- anel de gastos (etapa 63) ----------
+import { fatiasDoAnel } from '../inicio-regras.js';
+
+test('anel: cada categoria vira uma fatia com o percentual e a posição no círculo', () => {
+  const fatias = fatiasDoAnel([{ categoria: 'A', total: 600 }, { categoria: 'B', total: 300 }, { categoria: 'C', total: 100 }], 100);
+  assert.deepEqual(fatias.map((f) => f.percentual), [60, 30, 10]);
+  assert.deepEqual(fatias.map((f) => f.tamanho), [60, 30, 10]);      // comprimento do traço (circunferência 100)
+  assert.deepEqual(fatias.map((f) => f.deslocamento), [0, -60, -90]); // cada fatia começa onde a anterior acabou
+});
+
+test('anel: passou de 5 categorias, o resto vira Outras', () => {
+  const lista = Array.from({ length: 8 }, (_, i) => ({ categoria: `C${i}`, total: 80 - i }));
+  const fatias = fatiasDoAnel(lista, 100);
+  assert.equal(fatias.length, 6);
+  assert.equal(fatias[5].categoria, 'Outras');
+  assert.equal(fatias[5].total, 75 + 74 + 73);
+});
+
+test('anel: sem gasto não há fatias (evita dividir por zero)', () => {
+  assert.deepEqual(fatiasDoAnel([], 100), []);
+  assert.deepEqual(fatiasDoAnel([{ categoria: 'A', total: 0 }], 100), []);
+});
