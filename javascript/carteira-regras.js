@@ -6,7 +6,7 @@
 // (sql/08_carteira.sql); o banco também confere de novo (ex.: não vender mais do que tinha).
 
 import { lerReais } from './dinheiro.js';
-import { paraDataHora } from './datas.js';
+import { paraDataHora, deDataHora } from './datas.js';
 import { dataExiste } from './transacoes-regras.js';
 
 // Número digitado → texto decimal com ponto ("1234.5", "0.0035"), ou null se não for um número.
@@ -148,4 +148,14 @@ export function liquidoDaCaixinha({ investido, valorAtual, aplicacoes, hoje }) {
   });
   imposto = Math.round(imposto);
   return { liquido: valorAtual - imposto, imposto };
+}
+
+// Uma linha de carteira() da caixinha com o valor LÍQUIDO no lugar do bruto (valor_atual e rendimento).
+// Guarda valor_bruto e imposto. movimentos = os movimentos desse ativo. Quem mostra a caixinha (Investimentos, Metas)
+// usa esta função, para o número ser sempre o mesmo.
+export function linhaComLiquido(linha, movimentos, hoje) {
+  const aplicacoes = movimentos.filter((m) => m.tipo === 'compra').map((m) => ({ valor: Number(m.valor), data: deDataHora(m.data_hora).data }));
+  const investido = Number(linha.investido);
+  const { liquido, imposto } = liquidoDaCaixinha({ investido, valorAtual: Number(linha.valor_atual), aplicacoes, hoje });
+  return { ...linha, valor_bruto: linha.valor_atual, imposto, valor_atual: liquido, rendimento: investido > 0 ? liquido / investido - 1 : linha.rendimento };
 }
