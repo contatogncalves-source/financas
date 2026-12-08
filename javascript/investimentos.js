@@ -272,7 +272,7 @@ function itemDoAtivo(a, agora) {
   const precoNaTela = dir.querySelector('.preco');
   if (precoNaTela && a.tipo !== 'cdb' && !a.erro && a.preco_brl !== null && a.preco_brl !== undefined) piscarSePrecoMudou(precoNaTela, a);
   item.append(esq);
-  const grafico = a.erro ? null : minigrafico(historicoPorAtivo[a.id] ?? [], 80, 24);
+  const grafico = a.erro ? null : minigrafico(historicoPorAtivo[a.id] ?? [], 80, 24, linha && !linha.sem_preco ? linha.rendimento : null);
   if (grafico) item.append(desenharMinigrafico(grafico, a.codigo));
   item.append(dir);
   item.addEventListener('click', () => abrirDetalhe(a.id, dadosDoAtivo, carregar, abrirFormulario));
