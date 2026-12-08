@@ -282,3 +282,15 @@ def test_historico_que_falha_nao_estraga_o_preco_nem_a_execucao():
     problemas = rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
     assert "f1" in banco.precos and "f1" not in banco.historico
     assert problemas == []
+
+
+def test_historico_que_o_banco_recusa_aparece_nos_problemas():
+    # Yahoo respondeu, mas o Supabase recusou a gravação (ex.: falta permissão): isso é um problema real e não pode ficar calado
+    class BancoQueRecusa(BancoFalso):
+        def gravar_historico(self, ativo_id, serie):
+            raise RuntimeError("Supabase recusou POST precos_historico: 403")
+    banco = BancoQueRecusa([{"id": "f1", "tipo": "fii", "codigo": "HFOF11"}])
+    baixar = rede_falsa({"brapi.dev": "brapi.json", "yahoo": "yahoo.json"})
+    problemas = rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
+    assert any("histórico" in p.lower() for p in problemas)
+    assert "f1" in banco.precos   # o preço continua gravado
