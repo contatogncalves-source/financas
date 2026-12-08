@@ -86,3 +86,35 @@ test('botões + e −: 1 cota por toque (0,01 em cripto), nunca abaixo de zero',
   assert.equal(ajustarQuantidade('0,1', 1, 'cripto'), '0,11');     // sem 0,10999…
   assert.equal(ajustarQuantidade('0,005', -1, 'cripto'), '0');
 });
+
+// ---------- valor líquido da caixinha: IR + IOF (etapa 68) ----------
+import { liquidoDaCaixinha } from '../carteira-regras.js';
+
+test('caixinha líquida: R$ 300 aplicados há 24 dias, rendimento bruto R$ 2,46 → líquido R$ 301,47 (confere com o Nubank)', () => {
+  const r = liquidoDaCaixinha({ investido: 30000, valorAtual: 30246, aplicacoes: [{ valor: 30000, data: '2026-11-13' }], hoje: '2026-12-07' });
+  // IOF de 23% sobre o rendimento (23 dias) e depois IR de 22,5% sobre o que sobrou
+  assert.deepEqual(r, { liquido: 30147, imposto: 99 });
+});
+
+test('caixinha líquida: depois de 30 dias o IOF zera e fica só o IR de 22,5%', () => {
+  const r = liquidoDaCaixinha({ investido: 30000, valorAtual: 30500, aplicacoes: [{ valor: 30000, data: '2026-10-01' }], hoje: '2026-12-07' });
+  assert.deepEqual(r, { liquido: 30387, imposto: 113 });   // 500 × 22,5% = 112,5 → arredonda para 113
+});
+
+test('caixinha líquida: sem rendimento não há imposto', () => {
+  assert.deepEqual(liquidoDaCaixinha({ investido: 30000, valorAtual: 30000, aplicacoes: [{ valor: 30000, data: '2026-12-07' }], hoje: '2026-12-07' }),
+    { liquido: 30000, imposto: 0 });
+});
+
+test('caixinha líquida: duas aplicações, a mais antiga rende mais e paga menos IOF', () => {
+  const r = liquidoDaCaixinha({ investido: 20000, valorAtual: 20100,
+    aplicacoes: [{ valor: 10000, data: '2026-10-01' }, { valor: 10000, data: '2026-12-01' }], hoje: '2026-12-07' });
+  assert.ok(r.imposto > 22 && r.imposto < 45);   // entre só IR (22) e IOF alto em tudo
+  assert.equal(r.liquido, 20100 - r.imposto);
+});
+
+test('caixinha líquida: depois de um resgate só conta a parte que ficou investida', () => {
+  // aplicou 300, resgatou metade (investido 150): o rendimento 123 é da parte que ficou
+  const r = liquidoDaCaixinha({ investido: 15000, valorAtual: 15123, aplicacoes: [{ valor: 30000, data: '2026-11-13' }], hoje: '2026-12-07' });
+  assert.deepEqual(r, { liquido: 15073, imposto: 50 });
+});

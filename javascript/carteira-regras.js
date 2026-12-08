@@ -117,3 +117,35 @@ export function ajustarQuantidade(texto, direcao, tipoAtivo) {
   const novo = Math.max(0, Math.round(n * passos) + direcao) / passos;
   return String(novo).replace('.', ',');
 }
+
+// ---------- Caixinha: valor líquido estimado (IR + IOF) ----------
+// IOF regressivo sobre o RENDIMENTO: 96% no 1º dia, caindo até 0% no 30º. Índice = dias de aplicação.
+const IOF = [96, 96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3];
+// IR regressivo sobre o que sobrou do rendimento: 22,5% até 180 dias, 20% até 360, 17,5% até 720, 15% depois.
+const irDoPrazo = (dias) => (dias <= 180 ? 0.225 : dias <= 360 ? 0.2 : dias <= 720 ? 0.175 : 0.15);
+const diasEntre = (de, ate) => Math.round((Date.UTC(...ate.split('-').map((n, i) => (i === 1 ? n - 1 : +n))) - Date.UTC(...de.split('-').map((n, i) => (i === 1 ? n - 1 : +n)))) / 86400000);
+
+// investido e valorAtual em centavos (valorAtual é o bruto que o banco calcula); aplicacoes = só as compras da
+// caixinha [{ valor (centavos), data 'AAAA-MM-DD' }]; hoje 'AAAA-MM-DD'. Devolve { liquido, imposto } em centavos.
+// Só vale se o resgate fosse hoje: é uma estimativa. O imposto de cada aplicação usa a idade dela (dias − 1: o Nubank
+// conta até ontem, e assim confere com o saldo dele). O rendimento é repartido entre as aplicações em proporção a
+// valor × idade (quem está há mais tempo rendeu mais).
+// shortcut: depois de resgates, assume que todas as aplicações encolhem na mesma proporção; upgrade se houver resgate parcial relevante.
+export function liquidoDaCaixinha({ investido, valorAtual, aplicacoes, hoje }) {
+  const bruto = valorAtual - investido;
+  if (bruto <= 0 || !aplicacoes.length) return { liquido: valorAtual, imposto: 0 };
+  const aplicado = aplicacoes.reduce((s, a) => s + a.valor, 0);
+  const restante = aplicado > 0 ? Math.min(investido / aplicado, 1) : 1;   // parte que sobrou depois dos resgates
+  const lotes = aplicacoes.map((a) => ({ valor: a.valor * restante, dias: Math.max(diasEntre(a.data, hoje) - 1, 0) }));
+  let pesos = lotes.map((l) => l.valor * l.dias);
+  if (pesos.every((p) => p === 0)) pesos = lotes.map((l) => l.valor);   // todas de hoje: reparte pelo valor
+  const somaPesos = pesos.reduce((s, p) => s + p, 0);
+  let imposto = 0;
+  lotes.forEach((l, i) => {
+    const rendimento = (bruto * pesos[i]) / somaPesos;
+    const iof = rendimento * ((IOF[l.dias] ?? 0) / 100);
+    imposto += iof + (rendimento - iof) * irDoPrazo(l.dias);
+  });
+  imposto = Math.round(imposto);
+  return { liquido: valorAtual - imposto, imposto };
+}
