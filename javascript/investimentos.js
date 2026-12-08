@@ -17,7 +17,7 @@ import { formatarReais } from './dinheiro.js';
 import { abrirDetalhe } from './carteira.js';
 import { resumoDaCarteira, formatarPercentual } from './carteira-regras.js';
 import {
-  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa,
+  TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa, minigrafico,
 } from './investimentos-regras.js';
 import {
   elemento, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos, limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
@@ -35,6 +35,7 @@ let titulos = [];      // lista do Tesouro (do robô)
 let cdi = null;        // { valor, data } mais recente
 // Etapa 8: guardados a cada carga, para o detalhe do ativo ler sem ir ao banco de novo.
 let ativosPorId = {}, carteiraPorAtivo = {}, movimentosPorAtivo = {}, correntes = [], dolarAtual = null;
+let historicoPorAtivo = {}; // id do ativo → [{ dia, preco }] (minigráfico; vazio se faltar)
 
 export async function desenharInvestimentos(alvo) {
   tela = alvo;
@@ -56,7 +57,7 @@ const ultimoDo = (nome) => banco.from('indicadores').select('valor,data').eq('no
 
 async function carregar() {
   areaLista.replaceChildren(carregadorEmOndas('Atualizando cotações…'));
-  const [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas] = await Promise.all([
+  const [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas, respHistorico] = await Promise.all([
     banco.from('ativos_com_preco').select('*'),
     ultimoDo('CDI'),
     ultimoDo('USD'),
@@ -65,6 +66,7 @@ async function carregar() {
     banco.rpc('carteira'),
     banco.from('movimentos').select('*').order('data_hora').order('criado_em'),
     banco.from('contas').select('id,descricao').eq('tipo', 'corrente').order('criado_em'),
+    banco.from('precos_historico').select('ativo_id,dia,preco'),
   ]);
   if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
   const respostas = [ativos, respCdi, respDolar, respTitulos, execucoes, respCarteira, respMovs, respContas];
@@ -84,6 +86,9 @@ async function carregar() {
   // Object.fromEntries([[chave, valor], ...]) = monta um dicionário (como dict(lista) no Python)
   ativosPorId = Object.fromEntries(ativos.data.map((a) => [a.id, a]));
   carteiraPorAtivo = Object.fromEntries(respCarteira.data.map((l) => [l.ativo_id, l]));
+  // O histórico é um extra: se a tabela ainda não existe (sql/17) ou a busca falha, só não há minigráfico.
+  historicoPorAtivo = {};
+  for (const h of respHistorico.error ? [] : respHistorico.data) (historicoPorAtivo[h.ativo_id] ??= []).push(h);
   movimentosPorAtivo = {};
   for (const m of respMovs.data) (movimentosPorAtivo[m.ativo_id] ??= []).push(m);
   desenharLista(ativos.data, dolarAtual, execucoes.data, respCarteira.data);
@@ -266,9 +271,26 @@ function itemDoAtivo(a, agora) {
   }
   const precoNaTela = dir.querySelector('.preco');
   if (precoNaTela && a.tipo !== 'cdb' && !a.erro && a.preco_brl !== null && a.preco_brl !== undefined) piscarSePrecoMudou(precoNaTela, a);
-  item.append(esq, dir);
+  item.append(esq);
+  const grafico = a.erro ? null : minigrafico(historicoPorAtivo[a.id] ?? [], 80, 24);
+  if (grafico) item.append(desenharMinigrafico(grafico, a.codigo));
+  item.append(dir);
   item.addEventListener('click', () => abrirDetalhe(a.id, dadosDoAtivo, carregar, abrirFormulario));
   return item;
+}
+
+// A linha dos últimos ~30 dias: verde se o preço terminou acima do começo, vermelho se abaixo.
+function desenharMinigrafico({ pontos, direcao }, codigo) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 80 24');
+  svg.setAttribute('class', `minigrafico ${direcao}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${codigo} nos últimos dias: ${direcao === 'subiu' ? 'subiu' : direcao === 'caiu' ? 'caiu' : 'estável'}`);
+  const linha = document.createElementNS(NS, 'polyline');
+  linha.setAttribute('points', pontos);
+  svg.append(linha);
+  return svg;
 }
 
 // --- Acompanhar / editar ativo ---

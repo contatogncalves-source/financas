@@ -855,3 +855,12 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
 .anel-pct { color: var(--apagado); font-size: 12px; }
 .anel-valor { min-width: 84px; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .anel-fatia { transition: none !important; } }
+
+/* ---------- 59. Minigráfico na carteira (investimentos.js) ---------- */
+.ativo .minigrafico { flex: none; width: 80px; height: 24px; margin-left: auto; overflow: visible; }
+.minigrafico polyline { fill: none; stroke: var(--apagado); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 200; stroke-dashoffset: 200; animation: minigrafico-desenha .9s cubic-bezier(.22, 1, .36, 1) forwards; }
+.minigrafico.subiu polyline { stroke: var(--verde); }
+.minigrafico.caiu polyline { stroke: var(--vermelho); }
+@keyframes minigrafico-desenha { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .minigrafico polyline { animation: none; stroke-dashoffset: 0; } }
+@media (max-width: 420px) { .ativo .minigrafico { width: 56px; } }

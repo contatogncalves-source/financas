@@ -89,6 +89,19 @@ def _yahoo(ex, ativo, baixar, erro_da_brapi):
     ex.preco(ativo, preco, "BRL", quando, "Yahoo")
 
 
+def _historico(ex, ativos, baixar):
+    """Últimos ~30 dias de fechamento de cada ação e FII (Yahoo), para o minigráfico. É um extra: se falhar, só fica sem gráfico.
+
+    shortcut: só B3 (Yahoo); ações dos EUA e cripto ficam sem minigráfico, até haver fonte de histórico para elas.
+    """
+    for ativo in _do_tipo(ativos, "acao", "fii"):
+        try:
+            texto = baixar(f"https://query1.finance.yahoo.com/v8/finance/chart/{ativo['codigo']}.SA?range=1mo&interval=1d")
+            ex.banco.gravar_historico(ativo["id"], leitores.ler_yahoo_serie(texto))
+        except Exception:   # nunca derruba a rotina nem vira erro do ativo (o preço já foi gravado)
+            continue
+
+
 def _finnhub(ex, ativos, baixar, tokens):
     lista = _do_tipo(ativos, "acao_exterior")
     if not lista:
@@ -257,6 +270,7 @@ def rodar(rotina, banco, baixar, agora, tokens):
     ativos = banco.ativos()
     if rotina == "frequente":
         _brapi(ex, ativos, baixar, tokens)
+        _historico(ex, ativos, baixar)
         _finnhub(ex, ativos, baixar, tokens)
         _coingecko(ex, ativos, baixar)
     elif rotina == "diaria":
