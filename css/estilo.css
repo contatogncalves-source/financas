@@ -833,28 +833,26 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
   --foco: rgba(255, 217, 232, 0.7);
 }
 
-/* ---------- 58. Anel de gastos (anel.js) ---------- */
-.anel { position: relative; width: 170px; height: 170px; margin: 4px auto 12px; }
-.anel svg { width: 100%; height: 100%; display: block; }
-.anel-fatia { stroke: var(--texto); cursor: pointer; transition: stroke-dasharray .9s cubic-bezier(.22, 1, .36, 1), opacity .2s; stroke-dasharray: 0 240; }
-.anel.desenha .anel-fatia { stroke-dasharray: var(--traco) 240; }
-.anel-fatia.tom-0, .anel-linha.tom-0 { --tom: 1; } .anel-fatia.tom-1, .anel-linha.tom-1 { --tom: .72; }
-.anel-fatia.tom-2, .anel-linha.tom-2 { --tom: .52; } .anel-fatia.tom-3, .anel-linha.tom-3 { --tom: .38; }
-.anel-fatia.tom-4, .anel-linha.tom-4 { --tom: .27; } .anel-fatia.tom-5, .anel-linha.tom-5 { --tom: .18; }
-.anel-fatia { opacity: var(--tom); }
-.anel.com-escolha .anel-fatia:not(.escolhida) { opacity: .12; }
-.anel-meio { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 34px; }
-.anel-meio small { color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
-.anel-meio strong { color: var(--tinta); font: 450 17px var(--fonte-titulo); }
+/* ---------- 58. Gráfico de gastos em faixa única (anel.js) ---------- */
+.anel { --c0: #a8c7fa; --c1: #b5e8c8; --c2: #f7d9a0; --c3: #f6b8cf; --c4: #d3c4f5; --c5: #9a9a9a; margin: 2px 0 12px; }
+.anel small { display: block; color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
+.anel strong { display: block; color: var(--tinta); font: 450 24px var(--fonte-titulo); margin: 0 0 10px; }
+.anel-faixa { display: flex; gap: 2px; height: 18px; clip-path: inset(0 100% 0 0); transition: clip-path .9s cubic-bezier(.22, 1, .36, 1); }
+.anel.desenha .anel-faixa { clip-path: inset(0); }
+.anel-pedaco { display: block; flex-basis: 0; min-width: 4px; border-radius: 4px; background: var(--cor); cursor: pointer; transition: opacity .2s; }
+.tom-0 { --cor: var(--c0); } .tom-1 { --cor: var(--c1); } .tom-2 { --cor: var(--c2); }
+.tom-3 { --cor: var(--c3); } .tom-4 { --cor: var(--c4); } .tom-5 { --cor: var(--c5); }
+.anel-linha { --c0: #a8c7fa; --c1: #b5e8c8; --c2: #f7d9a0; --c3: #f6b8cf; --c4: #d3c4f5; --c5: #9a9a9a; }
+.anel.com-escolha .anel-pedaco:not(.escolhida) { opacity: .25; }
 .anel-legenda { list-style: none; margin: 0; padding: 0; }
 .anel-linha button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 4px; font-size: 14px; cursor: pointer; border-radius: 8px; }
 .anel-linha button:focus-visible { outline: 2px solid var(--texto); }
 .anel-linha.escolhida button { background: var(--osso); }
-.anel-ponto { flex: none; width: 10px; height: 10px; border-radius: 9999px; background: var(--texto); opacity: var(--tom); }
+.anel-ponto { flex: none; width: 10px; height: 10px; border-radius: 9999px; background: var(--cor); }
 .anel-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .anel-pct { color: var(--apagado); font-size: 12px; }
 .anel-valor { min-width: 84px; text-align: right; }
-@media (prefers-reduced-motion: reduce) { .anel-fatia { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .anel-faixa { transition: none; clip-path: inset(0); } }
 
 /* ---------- 59. Minigráfico na carteira (investimentos.js) ---------- */
 .ativo .minigrafico { flex: none; width: 80px; height: 24px; margin-left: auto; overflow: visible; }
