@@ -130,3 +130,22 @@ export function ativosDaFaixa(ativos) {
   const comPreco = ativos.filter((a) => a.tipo !== 'cdb' && !a.erro && a.preco_brl !== null && a.preco_brl !== undefined);
   return comPreco.length >= 3 ? comPreco : [];
 }
+
+// Minigráfico (etapa 64): linhas [{ dia: 'AAAA-MM-DD', preco }] do histórico de um ativo → os pontos de uma
+// <polyline> (texto "x,y x,y") numa caixa largura × altura, e se o preço terminou acima, abaixo ou igual ao começo.
+// Devolve null com menos de 2 dias (não há linha para desenhar). Preço maior = ponto mais alto (y menor).
+export function minigrafico(linhas, largura, altura) {
+  if (linhas.length < 2) return null;
+  const serie = [...linhas].sort((a, b) => (a.dia < b.dia ? -1 : 1)).map((l) => Number(l.preco));
+  const folga = 2; // a linha não encosta na borda
+  const menor = Math.min(...serie);
+  const maior = Math.max(...serie);
+  const pontos = serie.map((preco, i) => {
+    const x = Math.round((i * largura) / (serie.length - 1));
+    const y = maior === menor ? altura / 2 : folga + ((maior - preco) / (maior - menor)) * (altura - 2 * folga);
+    return `${x},${Math.round(y * 10) / 10}`;
+  }).join(' ');
+  const primeiro = serie[0];
+  const ultimo = serie[serie.length - 1];
+  return { pontos, direcao: ultimo > primeiro ? 'subiu' : ultimo < primeiro ? 'caiu' : 'igual' };
+}

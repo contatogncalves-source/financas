@@ -19,7 +19,7 @@ def _para_json(valor):
     """Decimal vai como texto ("42.14") para não perder casas; datas vão no formato ISO."""
     if isinstance(valor, Decimal):
         return str(valor)
-    if isinstance(valor, datetime):
+    if isinstance(valor, date):   # inclui datetime (que é um tipo de date)
         return valor.isoformat()
     raise TypeError(f"não sei mandar {type(valor)} para o banco")
 
@@ -78,6 +78,11 @@ class Banco:
         self._upsert("precos", [{"ativo_id": ativo_id, "preco": preco, "moeda": moeda,
                                  "cotado_em": cotado_em, "fonte": fonte,
                                  "atualizado_em": datetime.now(timezone.utc)}])
+
+    def gravar_historico(self, ativo_id, serie):
+        """serie = [(dia, preço)] → tabela precos_historico (sql/17); o mesmo dia é sobrescrito."""
+        if serie:
+            self._upsert("precos_historico", [{"ativo_id": ativo_id, "dia": d, "preco": p} for d, p in serie])
 
     def gravar_erro(self, ativo_id, texto):
         # quote = deixa o id seguro dentro da URL

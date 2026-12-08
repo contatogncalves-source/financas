@@ -124,3 +124,25 @@ test('faixa de cotações: só ativos com preço (sem CDB, erro ou sem preço), 
   assert.deepEqual(ativosDaFaixa([a('A'), a('B')]), []);        // poucos: rolar não faz sentido
   assert.deepEqual(ativosDaFaixa([]), []);
 });
+
+// ---------- minigráfico da carteira (etapa 64) ----------
+import { minigrafico } from '../investimentos-regras.js';
+
+test('minigráfico: pontos do mais antigo ao mais novo, preço maior = ponto mais alto, e a direção', () => {
+  const g = minigrafico([{ dia: '2026-12-02', preco: '10' }, { dia: '2026-12-03', preco: '15' }, { dia: '2026-12-04', preco: '20' }], 90, 24);
+  assert.equal(g.direcao, 'subiu');
+  // largura 90 e altura 24 com 2 de folga em cima e embaixo: o menor preço desce até y=22 e o maior sobe até y=2
+  assert.equal(g.pontos, '0,22 45,12 90,2');
+});
+
+test('minigráfico: ordena pelo dia mesmo que as linhas cheguem fora de ordem, e vê quando caiu', () => {
+  const g = minigrafico([{ dia: '2026-12-04', preco: '8' }, { dia: '2026-12-02', preco: '10' }], 90, 24);
+  assert.equal(g.direcao, 'caiu');
+  assert.equal(g.pontos, '0,2 90,22');
+});
+
+test('minigráfico: preço parado fica reto no meio, e com menos de 2 dias não há gráfico', () => {
+  assert.equal(minigrafico([{ dia: '2026-12-02', preco: '63' }, { dia: '2026-12-03', preco: '63' }], 90, 24).pontos, '0,12 90,12');
+  assert.equal(minigrafico([{ dia: '2026-12-02', preco: '63' }], 90, 24), null);
+  assert.equal(minigrafico([], 90, 24), null);
+});

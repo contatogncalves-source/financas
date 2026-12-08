@@ -14,7 +14,7 @@ Dinheiro nunca vira float: json.loads(..., parse_float=Decimal) lê "42.14" dire
 import csv
 import io
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 
@@ -68,6 +68,20 @@ def ler_yahoo(texto):
         if preco and preco > 0:
             return Decimal(preco), datetime.fromtimestamp(hora, tz=timezone.utc)
     raise ValueError("Código não encontrado no Yahoo")
+
+
+def ler_yahoo_serie(texto):
+    """Resposta de /v8/finance/chart/<TICKER>.SA?range=1mo → [(dia, fechamento)], do mais antigo ao mais novo.
+
+    O dia é o de Brasília. Dia sem fechamento (null: sem negócio) fica de fora. Alimenta o minigráfico da carteira.
+    """
+    resultados = (_json(texto).get("chart") or {}).get("result") or []
+    if not resultados:
+        raise ValueError("Código não encontrado no Yahoo")
+    dado = resultados[0]
+    fechamentos = ((dado.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+    return [(datetime.fromtimestamp(hora, tz=timezone(timedelta(hours=-3))).date(), Decimal(str(preco)))
+            for hora, preco in zip(dado.get("timestamp") or [], fechamentos) if preco and preco > 0]
 
 
 # ---------- Finnhub (ações dos EUA, preço em dólar) ----------

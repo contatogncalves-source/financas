@@ -21,6 +21,7 @@ class BancoFalso:
     def __init__(self, ativos):
         self._ativos = ativos
         self.precos, self.erros, self.indicadores, self.titulos, self.execucoes = {}, {}, [], {}, []
+        self.historico = {}
 
     def ativos(self):
         return self._ativos
@@ -40,6 +41,9 @@ class BancoFalso:
 
     def gravar_erro(self, ativo_id, texto):
         self.erros[ativo_id] = texto
+
+    def gravar_historico(self, ativo_id, serie):
+        self.historico[ativo_id] = serie
 
     def gravar_indicadores(self, lista):
         self.indicadores.extend(lista)
@@ -262,3 +266,19 @@ def test_se_o_yahoo_tambem_falha_fica_o_erro_da_brapi():
     rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
     assert "f1" not in banco.precos
     assert banco.erros["f1"] == "Código não encontrado na brapi"
+
+
+def test_historico_de_acao_e_fii_vem_do_yahoo():
+    banco = BancoFalso([{"id": "f1", "tipo": "fii", "codigo": "HFOF11"}, {"id": "c1", "tipo": "cripto", "codigo": "BTC"}])
+    baixar = rede_falsa({"brapi.dev": "brapi.json", "yahoo": "yahoo.json", "coingecko": "coingecko.json"})
+    rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
+    assert [p for _, p in banco.historico["f1"]] == [Decimal("68.1"), Decimal("68.45")]
+    assert "c1" not in banco.historico   # só ações e FIIs da B3 têm histórico por enquanto
+
+
+def test_historico_que_falha_nao_estraga_o_preco_nem_a_execucao():
+    banco = BancoFalso([{"id": "f1", "tipo": "fii", "codigo": "HFOF11"}])
+    baixar = rede_falsa({"brapi.dev": "brapi.json", "yahoo": OSError("fora do ar")})
+    problemas = rodar("frequente", banco, baixar, AGORA, {"BRAPI_TOKEN": "x"})
+    assert "f1" in banco.precos and "f1" not in banco.historico
+    assert problemas == []

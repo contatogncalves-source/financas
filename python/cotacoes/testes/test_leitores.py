@@ -191,3 +191,22 @@ def test_yahoo_sem_negocio_usa_o_ultimo_fechamento():
 def test_yahoo_codigo_inexistente_e_erro_do_ativo():
     with pytest.raises(ValueError, match="Código não encontrado no Yahoo"):
         ler_yahoo(amostra("yahoo_nao_encontrado.json"))
+
+
+# ---------- Yahoo: série de fechamentos (minigráfico da carteira, etapa 64) ----------
+
+def test_yahoo_serie_dia_e_fechamento():
+    from cotacoes.leitores import ler_yahoo_serie
+    assert ler_yahoo_serie(amostra("yahoo.json")) == [(date(2026, 12, 3), Decimal("68.1")), (date(2026, 12, 4), Decimal("68.45"))]
+
+
+def test_yahoo_serie_pula_dia_sem_fechamento():
+    from cotacoes.leitores import ler_yahoo_serie
+    # o último dia da amostra vem com close nulo (sem negócio): não entra
+    assert [d for d, _ in ler_yahoo_serie(amostra("yahoo_parado.json"))] == [date(2026, 12, 2), date(2026, 12, 3)]
+
+
+def test_yahoo_serie_ativo_inexistente():
+    from cotacoes.leitores import ler_yahoo_serie
+    with pytest.raises(ValueError):
+        ler_yahoo_serie(amostra("yahoo_nao_encontrado.json"))
