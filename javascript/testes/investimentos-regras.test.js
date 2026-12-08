@@ -146,3 +146,12 @@ test('minigráfico: preço parado fica reto no meio, e com menos de 2 dias não 
   assert.equal(minigrafico([{ dia: '2026-12-02', preco: '63' }], 90, 24), null);
   assert.equal(minigrafico([], 90, 24), null);
 });
+
+test('minigráfico: com rendimento da carteira, a cor segue o rendimento (o número ao lado), não os 30 dias', () => {
+  const caiu30dias = [{ dia: '2026-12-02', preco: '10' }, { dia: '2026-12-04', preco: '8' }];
+  assert.equal(minigrafico(caiu30dias, 90, 24, 0.05).direcao, 'subiu');   // lucro na carteira
+  assert.equal(minigrafico(caiu30dias, 90, 24, -0.02).direcao, 'caiu');
+  assert.equal(minigrafico(caiu30dias, 90, 24, 0).direcao, 'igual');
+  assert.equal(minigrafico(caiu30dias, 90, 24, null).direcao, 'caiu');    // fora da carteira: vale a tendência
+  assert.equal(minigrafico(caiu30dias, 90, 24).pontos, '0,2 90,22');      // o desenho da linha não muda
+});

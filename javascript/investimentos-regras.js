@@ -132,9 +132,10 @@ export function ativosDaFaixa(ativos) {
 }
 
 // Minigráfico (etapa 64): linhas [{ dia: 'AAAA-MM-DD', preco }] do histórico de um ativo → os pontos de uma
-// <polyline> (texto "x,y x,y") numa caixa largura × altura, e se o preço terminou acima, abaixo ou igual ao começo.
+// <polyline> (texto "x,y x,y") numa caixa largura × altura, e a direção (cor): se o ativo está na carteira, a do
+// rendimento (o % que aparece ao lado, para a cor nunca contradizer o número); senão, se o preço terminou acima ou abaixo do começo.
 // Devolve null com menos de 2 dias (não há linha para desenhar). Preço maior = ponto mais alto (y menor).
-export function minigrafico(linhas, largura, altura) {
+export function minigrafico(linhas, largura, altura, rendimento = null) {
   if (linhas.length < 2) return null;
   const serie = [...linhas].sort((a, b) => (a.dia < b.dia ? -1 : 1)).map((l) => Number(l.preco));
   const folga = 2; // a linha não encosta na borda
@@ -147,5 +148,6 @@ export function minigrafico(linhas, largura, altura) {
   }).join(' ');
   const primeiro = serie[0];
   const ultimo = serie[serie.length - 1];
-  return { pontos, direcao: ultimo > primeiro ? 'subiu' : ultimo < primeiro ? 'caiu' : 'igual' };
+  const sinal = rendimento === null ? Math.sign(ultimo - primeiro) : Math.sign(Number(rendimento));
+  return { pontos, direcao: sinal > 0 ? 'subiu' : sinal < 0 ? 'caiu' : 'igual' };
 }
