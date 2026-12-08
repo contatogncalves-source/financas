@@ -313,8 +313,6 @@ select {
 .numeros strong { display: block; color: var(--tinta); font: 450 17px var(--fonte-titulo); overflow-wrap: anywhere; }
 .numeros strong.entrada { color: var(--verde); }
 #inicio-mes .navega .mes { margin: 0; }
-.grafico { position: relative; } /* a altura vem do inicio.js, conforme o número de barras */
-.linha-categoria { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
 /* Computador largo: duas colunas (saldo, cartões e últimas | resumo do mês e gráfico). */
 @media (min-width: 1100px) {
   .inicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
@@ -746,9 +744,6 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
    bolinha (-webkit-text-security), como o saldo do Início: o tamanho e a cor do texto continuam, nada pula de lugar. */
 .valores-ocultos .dinheiro, .valores-ocultos [data-texto]:not(.mascara) { -webkit-text-security: disc; user-select: none; }
 /* O gráfico não é texto: some e fica um aviso no lugar. */
-.valores-ocultos .grafico-area { position: relative; }
-.valores-ocultos .grafico-area canvas { visibility: hidden; }
-.valores-ocultos .grafico-area::after { content: 'Valores ocultos'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--apagado); font-size: 14px; }
 
 /* 50. Efeitos da etapa 48 ------------------------------------------------------------------------ */
 /* Interruptor elástico: enquanto o dedo aperta, a bolinha estica (no ligado, cresce para a esquerda). */
@@ -837,3 +832,26 @@ input[aria-invalid="true"]:focus-visible, select[aria-invalid="true"]:focus-visi
   --laranja: #ffd9e8; --laranja-forte: #f0bcd3; --sobre-principal: #1a0a12; /* botão principal rosa bem claro, texto escuro */
   --foco: rgba(255, 217, 232, 0.7);
 }
+
+/* ---------- 58. Anel de gastos (anel.js) ---------- */
+.anel { position: relative; width: 170px; height: 170px; margin: 4px auto 12px; }
+.anel svg { width: 100%; height: 100%; display: block; }
+.anel-fatia { stroke: var(--texto); cursor: pointer; transition: stroke-dasharray .9s cubic-bezier(.22, 1, .36, 1), opacity .2s; stroke-dasharray: 0 240; }
+.anel.desenha .anel-fatia { stroke-dasharray: var(--traco) 240; }
+.anel-fatia.tom-0, .anel-linha.tom-0 { --tom: 1; } .anel-fatia.tom-1, .anel-linha.tom-1 { --tom: .72; }
+.anel-fatia.tom-2, .anel-linha.tom-2 { --tom: .52; } .anel-fatia.tom-3, .anel-linha.tom-3 { --tom: .38; }
+.anel-fatia.tom-4, .anel-linha.tom-4 { --tom: .27; } .anel-fatia.tom-5, .anel-linha.tom-5 { --tom: .18; }
+.anel-fatia { opacity: var(--tom); }
+.anel.com-escolha .anel-fatia:not(.escolhida) { opacity: .12; }
+.anel-meio { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 34px; }
+.anel-meio small { color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
+.anel-meio strong { color: var(--tinta); font: 450 17px var(--fonte-titulo); }
+.anel-legenda { list-style: none; margin: 0; padding: 0; }
+.anel-linha button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 4px; font-size: 14px; cursor: pointer; border-radius: 8px; }
+.anel-linha button:focus-visible { outline: 2px solid var(--texto); }
+.anel-linha.escolhida button { background: var(--osso); }
+.anel-ponto { flex: none; width: 10px; height: 10px; border-radius: 9999px; background: var(--texto); opacity: var(--tom); }
+.anel-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.anel-pct { color: var(--apagado); font-size: 12px; }
+.anel-valor { min-width: 84px; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .anel-fatia { transition: none !important; } }

@@ -8,15 +8,14 @@
 //   Assim, o que for publicado aparece no celular na próxima abertura.
 // - Sem internet: usa a cópia, e o app ainda abre em vez de mostrar o dinossauro do Chrome.
 // Os dados (Supabase) NÃO passam por aqui: vão sempre direto à rede.
-// As bibliotecas da CDN (Supabase e Chart.js) também são guardadas: sem elas, o app nem abriria offline.
+// As bibliotecas da CDN (Supabase) também são guardadas: sem elas, o app nem abriria offline.
 
 // Aumente este número quando mudar a LISTA abaixo (arquivos novos ou renomeados).
-const VERSAO = 'v60';
+const VERSAO = 'v61';
 const CACHE = `financas-${VERSAO}`;
 // Mesmos endereços dos <script> no index.html (versões fixas, nunca mudam de conteúdo).
 const BIBLIOTECAS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js',
 ];
 
 const CASCA = [
@@ -24,6 +23,7 @@ const CASCA = [
   'index.html',
   'css/estilo.css',
   'javascript/app.js',
+  'javascript/anel.js',
   'javascript/assinaturas.js',
   'javascript/assinaturas-regras.js',
   'javascript/bancos.js',

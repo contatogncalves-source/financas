@@ -5,7 +5,7 @@
 // e devolve só o resultado, então nada depende do limite de 1000 linhas do Supabase. Esta tela
 // só pede e desenha. Cada bloco carrega e mostra o próprio erro: se o resumo falhar, o saldo
 // continua aparecendo.
-// O gráfico usa o Chart.js, carregado pelo <script> do index.html (fica em window.Chart).
+// O gráfico "Saiu por categoria" é um anel em SVG (anel.js).
 //
 // Regra de segurança: textos do banco (títulos, categorias) entram com textContent, nunca innerHTML.
 
@@ -19,8 +19,9 @@ import { logoDoBanco, corDoBanco } from './bancos.js';
 import { elemento, mensagemErro } from './formulario.js';
 import { esqueleto } from './esqueleto.js';
 import { desenharOrcamento } from './orcamento.js';
+import { desenharAnel } from './anel.js';
 import { animarNumero } from './contagem.js';
-import { mesVizinho, ultimoDiaDoMes, juntarOutras, temPrevisao } from './inicio-regras.js';
+import { mesVizinho, ultimoDiaDoMes, temPrevisao } from './inicio-regras.js';
 import { limitesDoMes, linhasDoOrcamento } from './orcamento-regras.js';
 import { avisosDeFaturas, avisosDoOrcamento } from './avisos-inicio-regras.js';
 import { mostrarFrases } from './frase-gira.js';
@@ -40,7 +41,6 @@ const atualizarFrases = () => {
 let mesResumo;        // 'AAAA-MM' mostrado no resumo
 let pedidoMes = 0;    // respostas atrasadas de um mês anterior são descartadas
 let pedidoSaldoEm = 0;
-let grafico = null;   // o gráfico atual (o Chart.js pede para destruir antes de desenhar outro)
 
 export async function desenharInicio(alvo) {
   tela = alvo;
@@ -322,7 +322,7 @@ async function carregarMes() {
     botao.type = 'button';
     botao.addEventListener('click', carregarMes);
     area.append(elemento('p', 'login-erro', mensagemErro(error, FALHA)), botao);
-    desenharGrafico([]);
+    desenharAnel(tela.querySelector('#inicio-grafico .grafico-area'), []);
     return;
   }
   // A função devolve uma tabela de uma linha só: [ { entrou, saiu, saldo_fim } ].
@@ -344,55 +344,5 @@ async function carregarMes() {
       mes: mesResumo, rotulo: nomeDoMes(mesResumo), linhas: orcamentos.data, gastos: categorias.data, aoMudar: carregarMes,
     });
   }
-  // O Chart.js mede os nomes das categorias ao desenhar: espera a fonte Inter chegar.
-  await document.fonts.ready;
-  if (pedido === pedidoMes && area.isConnected) desenharGrafico(juntarOutras(categorias.data));
-}
-
-function desenharGrafico(lista) {
-  const area = tela.querySelector('#inicio-grafico .grafico-area');
-  grafico?.destroy(); // o gráfico anterior solta o <canvas> antes de sair
-  grafico = null;
-  area.textContent = '';
-  if (!lista.length) {
-    area.append(elemento('p', 'vazio-mini', 'Nada saiu neste mês.'));
-    return;
-  }
-  // Sem o Chart.js (a internet caiu na primeira abertura): mostra os valores como lista.
-  if (!window.Chart) {
-    for (const x of lista) {
-      const linha = elemento('p', 'linha-categoria');
-      linha.append(elemento('span', '', x.categoria), elemento('strong', '', formatarReais(x.total)));
-      area.append(linha);
-    }
-    return;
-  }
-  // O Chart.js precisa de uma caixa com altura definida em volta do <canvas>.
-  const caixa = elemento('div', 'grafico');
-  caixa.style.height = `${lista.length * 32 + 48}px`; // cada barra ganha seu espaço
-  const canvas = elemento('canvas');
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `Saídas por categoria: ${lista.map((x) => `${x.categoria} ${formatarReais(x.total)}`).join(', ')}`);
-  caixa.append(canvas);
-  area.append(caixa);
-  const cor = (variavel) => getComputedStyle(document.documentElement).getPropertyValue(variavel).trim(); // as cores do gráfico seguem o tema
-  const reaisCurtos = (v) => formatarReais(v).replace(/,00$/, '');
-  grafico = new window.Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels: lista.map((x) => x.categoria),
-      datasets: [{ data: lista.map((x) => x.total), backgroundColor: cor('--texto'), borderRadius: 4, barThickness: 14 }],
-    },
-    options: {
-      indexAxis: 'y', // barras deitadas: o nome da categoria cabe à esquerda
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatarReais(c.raw) } } },
-      scales: {
-        x: { beginAtZero: true, grid: { color: cor('--linha') }, ticks: { color: cor('--apagado'), callback: reaisCurtos, maxRotation: 0, maxTicksLimit: 4 } },
-        y: { grid: { display: false }, ticks: { color: cor('--texto'), font: { family: 'Inter' } } },
-      },
-    },
-  });
+  desenharAnel(tela.querySelector('#inicio-grafico .grafico-area'), categorias.data);
 }
