@@ -12,10 +12,10 @@
 // Regra de segurança: textos do banco entram com textContent, nunca innerHTML.
 
 import { banco } from './supabase.js';
-import { deDataHora } from './datas.js';
+import { deDataHora, agora } from './datas.js';
 import { formatarReais } from './dinheiro.js';
 import { abrirDetalhe } from './carteira.js';
-import { resumoDaCarteira, formatarPercentual } from './carteira-regras.js';
+import { resumoDaCarteira, formatarPercentual, liquidoDaCaixinha } from './carteira-regras.js';
 import {
   TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa, minigrafico,
 } from './investimentos-regras.js';
@@ -85,13 +85,24 @@ async function carregar() {
   correntes = respContas.data;
   // Object.fromEntries([[chave, valor], ...]) = monta um dicionário (como dict(lista) no Python)
   ativosPorId = Object.fromEntries(ativos.data.map((a) => [a.id, a]));
-  carteiraPorAtivo = Object.fromEntries(respCarteira.data.map((l) => [l.ativo_id, l]));
+  movimentosPorAtivo = {};
+  for (const m of respMovs.data) (movimentosPorAtivo[m.ativo_id] ??= []).push(m);
+  // Caixinha: o valor da carteira passa a ser o LÍQUIDO estimado (descontados IR e IOF), como o banco mostra.
+  const linhasCarteira = respCarteira.data.map((l) => (ativosPorId[l.ativo_id]?.tipo === 'cdb' && !l.sem_preco ? comLiquido(l) : l));
+  carteiraPorAtivo = Object.fromEntries(linhasCarteira.map((l) => [l.ativo_id, l]));
   // O histórico é um extra: se a tabela ainda não existe (sql/17) ou a busca falha, só não há minigráfico.
   historicoPorAtivo = {};
   for (const h of respHistorico.error ? [] : respHistorico.data) (historicoPorAtivo[h.ativo_id] ??= []).push(h);
-  movimentosPorAtivo = {};
-  for (const m of respMovs.data) (movimentosPorAtivo[m.ativo_id] ??= []).push(m);
-  desenharLista(ativos.data, dolarAtual, execucoes.data, respCarteira.data);
+  desenharLista(ativos.data, dolarAtual, execucoes.data, linhasCarteira);
+}
+
+// Uma linha da carteira da caixinha com o valor líquido (liquidoDaCaixinha, em carteira-regras.js). Guarda o bruto e o imposto.
+function comLiquido(l) {
+  const aplicacoes = (movimentosPorAtivo[l.ativo_id] ?? []).filter((m) => m.tipo === 'compra')
+    .map((m) => ({ valor: Number(m.valor), data: deDataHora(m.data_hora).data }));
+  const investido = Number(l.investido);
+  const { liquido, imposto } = liquidoDaCaixinha({ investido, valorAtual: Number(l.valor_atual), aplicacoes, hoje: agora().data });
+  return { ...l, valor_bruto: l.valor_atual, imposto, valor_atual: liquido, rendimento: investido > 0 ? liquido / investido - 1 : l.rendimento };
 }
 
 // O que o detalhe do ativo precisa (lido do que já foi carregado).
@@ -265,7 +276,7 @@ function itemDoAtivo(a, agora) {
       const textoPct = a.moeda === 'USD' && valz !== null
         ? `${formatarPercentual(valz)} · rende ${formatarPercentual(rend)}` : formatarPercentual(rend);
       dir.append(elemento('span', 'preco', formatarReais(linha.valor_atual)),
-        elemento('span', 'selo', a.tipo === 'cdb' ? 'ESTIMADO' : 'COTAÇÃO'),
+        elemento('span', 'selo', a.tipo === 'cdb' ? 'LÍQUIDO' : 'COTAÇÃO'),
         elemento('span', `num${rend > 0 ? ' pos' : rend < 0 ? ' neg' : ''}`, textoPct));
     }
   }

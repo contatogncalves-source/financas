@@ -66,7 +66,8 @@ function desenharDetalhe(ativoId) {
       caixa('Cotas', String(Number(linha.cotas)).replace('.', ','));
       caixa('Preço médio', formatarPreco(linha.preco_medio, ativo.moeda ?? 'BRL', ativo.tipo));
     }
-    caixa('Valor hoje', hoje);
+    caixa(caixinha ? 'Valor líquido' : 'Valor hoje', hoje);
+    if (caixinha && !linha.sem_preco && linha.imposto !== undefined) caixa('IR + IOF estimados', formatarReais(linha.imposto));
     caixa('Investido', formatarReais(linha.investido));
     if (!caixinha) caixa('Valorização', percentual(linha.valorizacao === null ? null : Number(linha.valorizacao)));
     caixa('Rendimento', percentual(linha.rendimento === null ? null : Number(linha.rendimento)));
