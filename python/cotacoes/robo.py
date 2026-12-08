@@ -90,16 +90,24 @@ def _yahoo(ex, ativo, baixar, erro_da_brapi):
 
 
 def _historico(ex, ativos, baixar):
-    """Últimos ~30 dias de fechamento de cada ação e FII (Yahoo), para o minigráfico. É um extra: se falhar, só fica sem gráfico.
+    """Últimos ~30 dias de fechamento de cada ação e FII (Yahoo), para o minigráfico. É um extra.
+
+    Yahoo fora do ar ou sem o ativo: só fica sem linha, em silêncio. Mas se o BANCO recusar a gravação
+    (ex.: falta permissão), isso é problema nosso e vai para o registro da execução.
 
     shortcut: só B3 (Yahoo); ações dos EUA e cripto ficam sem minigráfico, até haver fonte de histórico para elas.
     """
     for ativo in _do_tipo(ativos, "acao", "fii"):
         try:
             texto = baixar(f"https://query1.finance.yahoo.com/v8/finance/chart/{ativo['codigo']}.SA?range=1mo&interval=1d")
-            ex.banco.gravar_historico(ativo["id"], leitores.ler_yahoo_serie(texto))
-        except Exception:   # nunca derruba a rotina nem vira erro do ativo (o preço já foi gravado)
+            serie = leitores.ler_yahoo_serie(texto)
+        except Exception:   # a fonte não respondeu ou não tem o ativo
             continue
+        try:
+            ex.banco.gravar_historico(ativo["id"], serie)
+        except Exception as erro:
+            ex.problemas.append(f"Histórico de preços não gravou: {str(erro)[:150]}")
+            return   # o mesmo motivo vale para os outros ativos: um aviso só
 
 
 def _finnhub(ex, ativos, baixar, tokens):

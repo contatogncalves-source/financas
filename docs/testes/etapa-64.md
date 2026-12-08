@@ -6,7 +6,7 @@ Cada ação e FII de **Investimentos** ganha uma linha dos últimos ~30 dias ent
 
 ## Antes de testar (nesta ordem)
 
-- [ ] No Supabase → SQL Editor, rodar `sql/17_historico_precos.sql`. As duas linhas do fim precisam dizer **OK**.
+- [ ] No Supabase → SQL Editor, rodar `sql/17_historico_precos.sql`. As **três** linhas do fim precisam dizer **OK** (a do robô é a que faltava na primeira versão; pode rodar de novo sem problema).
 - [ ] No GitHub → Actions → **cotações** (rotina frequente) → **Run workflow**. Esperar terminar com ✓ verde.
       (O robô busca o histórico no Yahoo e grava um preço por dia. Depois disso ele repete sozinho a cada 2 horas.)
 
