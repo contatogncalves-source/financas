@@ -15,6 +15,7 @@ import { itemDaTransacao } from './transacoes.js';
 import { soltarConfete } from './confete.js';
 import { ligarSegurar } from './segurar.js';
 import { validarMeta, validarMovimento, ordenarMetas, notaDaMeta, progresso, comInvestimento, TIPOS_DE_META } from './metas-regras.js';
+import { linhaComLiquido } from './carteira-regras.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
   limparErros, enquantoEspera, enquantoSalva, ligarFechamento,
@@ -50,12 +51,13 @@ export async function desenharMetas(tela) {
 
 async function carregar() {
   areaLista.replaceChildren(esqueleto(3));
-  const [respMetas, respContas, respLigacoes, respCdbs, respCarteira] = await Promise.all([
+  const [respMetas, respContas, respLigacoes, respCdbs, respCarteira, respMovs] = await Promise.all([
     banco.from('metas_resumo').select('*'),
     banco.from('contas').select('*').order('criado_em'),
     banco.from('metas').select('id,ativo_id'),
     banco.from('ativos').select('id,codigo').eq('tipo', 'cdb').order('codigo'),
     banco.rpc('carteira'),
+    banco.from('movimentos').select('ativo_id,tipo,valor,data_hora'),
   ]);
   if (!areaLista.isConnected) return; // saiu da tela enquanto carregava
   const error = respMetas.error || respContas.error;
@@ -71,8 +73,11 @@ async function carregar() {
   // CDB ligado: se a leitura dele falhar, a meta aparece só com o guardado à mão (não trava a tela).
   cdbs = respCdbs.data ?? [];
   ligacoes = Object.fromEntries((respLigacoes.data ?? []).filter((l) => l.ativo_id).map((l) => [l.id, l.ativo_id]));
-  const valorDoCdb = Object.fromEntries((respCarteira.data ?? []).map((l) => [l.ativo_id, l.valor_atual ?? 0]));
   const hoje = agora().data;
+  // O CDB entra na meta pelo valor LÍQUIDO (IR e IOF), o mesmo que Investimentos mostra. Sem movimentos lidos: fica o bruto.
+  const movsDoCdb = (id) => (respMovs.data ?? []).filter((m) => m.ativo_id === id);
+  const valorDoCdb = Object.fromEntries((respCarteira.data ?? []).map((l) => [l.ativo_id,
+    (!l.sem_preco && cdbs.some((c) => c.id === l.ativo_id) ? linhaComLiquido(l, movsDoCdb(l.ativo_id), hoje) : l).valor_atual ?? 0]));
   metas = ordenarMetas(respMetas.data.map((m) => {
     const cdb = cdbs.find((c) => c.id === ligacoes[m.id]);
     return cdb ? { ...comInvestimento(m, valorDoCdb[cdb.id] ?? 0, hoje), cdb: cdb.codigo, ativo_id: cdb.id } : { ...m, guardadoAMao: m.guardado, investido: 0, ativo_id: null };

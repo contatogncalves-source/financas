@@ -118,3 +118,15 @@ test('caixinha líquida: depois de um resgate só conta a parte que ficou invest
   const r = liquidoDaCaixinha({ investido: 15000, valorAtual: 15123, aplicacoes: [{ valor: 30000, data: '2026-11-13' }], hoje: '2026-12-07' });
   assert.deepEqual(r, { liquido: 15073, imposto: 50 });
 });
+
+import { linhaComLiquido } from '../carteira-regras.js';
+
+test('linha da carteira com líquido: troca o valor, guarda o bruto e o imposto e refaz o rendimento', () => {
+  const linha = { ativo_id: 'c1', investido: 30000, valor_atual: 30246, rendimento: 0.0082, sem_preco: false };
+  const movimentos = [{ tipo: 'compra', valor: 30000, data_hora: '2026-11-13T12:00:00-03:00' }];
+  const r = linhaComLiquido(linha, movimentos, '2026-12-07');
+  assert.equal(r.valor_atual, 30147);
+  assert.equal(r.valor_bruto, 30246);
+  assert.equal(r.imposto, 99);
+  assert.ok(Math.abs(r.rendimento - (30147 / 30000 - 1)) < 1e-9);
+});

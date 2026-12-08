@@ -15,7 +15,7 @@ import { banco } from './supabase.js';
 import { deDataHora, agora } from './datas.js';
 import { formatarReais } from './dinheiro.js';
 import { abrirDetalhe } from './carteira.js';
-import { resumoDaCarteira, formatarPercentual, liquidoDaCaixinha } from './carteira-regras.js';
+import { resumoDaCarteira, formatarPercentual, linhaComLiquido } from './carteira-regras.js';
 import {
   TIPOS, validarAtivo, situacaoDoPreco, roboParado, agruparPorTipo, formatarPreco, cdiAoAno, problemaDoRobo, direcaoDoPreco, ativosDaFaixa, minigrafico,
 } from './investimentos-regras.js';
@@ -88,21 +88,12 @@ async function carregar() {
   movimentosPorAtivo = {};
   for (const m of respMovs.data) (movimentosPorAtivo[m.ativo_id] ??= []).push(m);
   // Caixinha: o valor da carteira passa a ser o LÍQUIDO estimado (descontados IR e IOF), como o banco mostra.
-  const linhasCarteira = respCarteira.data.map((l) => (ativosPorId[l.ativo_id]?.tipo === 'cdb' && !l.sem_preco ? comLiquido(l) : l));
+  const linhasCarteira = respCarteira.data.map((l) => (ativosPorId[l.ativo_id]?.tipo === 'cdb' && !l.sem_preco ? linhaComLiquido(l, movimentosPorAtivo[l.ativo_id] ?? [], agora().data) : l));
   carteiraPorAtivo = Object.fromEntries(linhasCarteira.map((l) => [l.ativo_id, l]));
   // O histórico é um extra: se a tabela ainda não existe (sql/17) ou a busca falha, só não há minigráfico.
   historicoPorAtivo = {};
   for (const h of respHistorico.error ? [] : respHistorico.data) (historicoPorAtivo[h.ativo_id] ??= []).push(h);
   desenharLista(ativos.data, dolarAtual, execucoes.data, linhasCarteira);
-}
-
-// Uma linha da carteira da caixinha com o valor líquido (liquidoDaCaixinha, em carteira-regras.js). Guarda o bruto e o imposto.
-function comLiquido(l) {
-  const aplicacoes = (movimentosPorAtivo[l.ativo_id] ?? []).filter((m) => m.tipo === 'compra')
-    .map((m) => ({ valor: Number(m.valor), data: deDataHora(m.data_hora).data }));
-  const investido = Number(l.investido);
-  const { liquido, imposto } = liquidoDaCaixinha({ investido, valorAtual: Number(l.valor_atual), aplicacoes, hoje: agora().data });
-  return { ...l, valor_bruto: l.valor_atual, imposto, valor_atual: liquido, rendimento: investido > 0 ? liquido / investido - 1 : l.rendimento };
 }
 
 // O que o detalhe do ativo precisa (lido do que já foi carregado).
