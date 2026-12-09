@@ -286,7 +286,13 @@ function desenharMes() {
       <div><small>Entrou</small><strong class="entrada" id="mes-entrou">…</strong></div>
       <div><small>Saiu</small><strong id="mes-saiu">…</strong></div>
       <div><small>Resultado</small><strong id="mes-resultado">…</strong></div>
-      <div><small>Saldo no fim do mês</small><strong id="mes-saldo">…</strong></div>
+      <div>
+        <small>Saldo no fim do mês</small><strong id="mes-saldo">…</strong>
+        <span class="mes-cartao" id="mes-cartao" hidden>
+          <span class="mes-cartao-linha"><span>Já no cartão (faturas seguintes)</span><span id="mes-no-cartao"></span></span>
+          <span class="mes-cartao-linha"><span>Sobra de verdade</span><strong id="mes-sobra"></strong></span>
+        </span>
+      </div>
     </div>
     <p class="previsao" id="mes-previsao" hidden>${AVISO_PREVISAO}</p>`;
   area.querySelector('#mes-anterior').addEventListener('click', () => trocarMes(-1));
@@ -308,10 +314,12 @@ async function carregarMes() {
   area.querySelector('.botao-secundario')?.remove();
 
   const mes = `${mesResumo}-01`;
-  const [resumo, categorias, orcamentos] = await Promise.all([
+  const [resumo, categorias, orcamentos, noCartao] = await Promise.all([
     banco.rpc('resumo_do_mes', { mes }),
     banco.rpc('saiu_por_categoria', { mes }),
     banco.from('orcamentos').select('*'),
+    // O que já está no cartão (faturas que vencem depois do fim do mês): o saldo só desconta no vencimento.
+    banco.rpc('comprometido_ate', { limite: intervaloDoDia(ultimoDiaDoMes(mesResumo)).fim }),
   ]);
   if (pedido !== pedidoMes || !area.isConnected) return; // já trocou de mês (ou de tela)
 
@@ -331,6 +339,11 @@ async function carregarMes() {
   animarNumero(area.querySelector('#mes-saiu'), -saiu, comSinal);
   animarNumero(area.querySelector('#mes-resultado'), entrou - saiu, comSinal);
   animarNumero(area.querySelector('#mes-saldo'), saldoFim, saldoTexto);
+  // Se a busca do cartão falhar (ou a função ainda não existe no banco), só some a parte "no cartão": o resto segue.
+  const cartao = noCartao.error ? 0 : Number(noCartao.data);
+  area.querySelector('#mes-cartao').hidden = cartao <= 0;
+  area.querySelector('#mes-no-cartao').textContent = comSinal(-cartao);
+  area.querySelector('#mes-sobra').textContent = saldoTexto(saldoFim - cartao);
   area.querySelector('#mes-previsao').hidden = !temPrevisao(ultimoDiaDoMes(mesResumo), agora().data);
   // O orçamento tem erro próprio: se falhar, o resto do Início segue normal.
   const areaOrcamento = tela.querySelector('#inicio-orcamento');
