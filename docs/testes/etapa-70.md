@@ -13,6 +13,6 @@ O **Saldo no fim do mês** continua sendo o dinheiro que estará na conta, e gan
 - [ ] **Já no cartão** = o que você gastou no cartão até 31/12 em faturas que só vencem depois (aqui: Seguro Carro, Claude, Spotify e a parcela do Carro, que caem na fatura de janeiro do Itaú Platinum).
 - [ ] **Sobra de verdade** = Saldo no fim do mês − Já no cartão.
 - [ ] O **Saldo no fim do mês** em si **não mudou** (continua só descontando faturas que vencem até o fim do mês).
-- [ ] Trocar o mês com ‹ ›: os valores acompanham. Mês sem nada no cartão para depois: as duas linhas **somem**.
+- [ ] Trocar o mês com ‹ ›: os valores acompanham. Mês sem nada no cartão para depois: **Já no cartão** mostra **R$ 0,00** e a sobra é igual ao saldo. Se a busca falhar, as duas mostram **—**.
 - [ ] Ligar o **olho**: os valores das duas linhas viram bolinhas.
 - [ ] Pagar uma fatura que vence depois (ex.: a de janeiro) faz o **Já no cartão** diminuir pelo valor pago.

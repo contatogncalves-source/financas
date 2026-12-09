@@ -339,11 +339,16 @@ async function carregarMes() {
   animarNumero(area.querySelector('#mes-saiu'), -saiu, comSinal);
   animarNumero(area.querySelector('#mes-resultado'), entrou - saiu, comSinal);
   animarNumero(area.querySelector('#mes-saldo'), saldoFim, saldoTexto);
-  // Se a busca do cartão falhar (ou a função ainda não existe no banco), só some a parte "no cartão": o resto segue.
-  const cartao = noCartao.error ? 0 : Number(noCartao.data);
-  area.querySelector('#mes-cartao').hidden = cartao <= 0;
-  area.querySelector('#mes-no-cartao').textContent = comSinal(-cartao);
-  area.querySelector('#mes-sobra').textContent = saldoTexto(saldoFim - cartao);
+  // As duas linhas aparecem sempre: R$ 0,00 = nada no cartão para depois; "—" = a busca falhou (assim dá para ver a diferença).
+  area.querySelector('#mes-cartao').hidden = false;
+  if (noCartao.error) {
+    area.querySelector('#mes-no-cartao').textContent = '—';
+    area.querySelector('#mes-sobra').textContent = '—';
+  } else {
+    const cartao = Number(noCartao.data);
+    area.querySelector('#mes-no-cartao').textContent = cartao > 0 ? comSinal(-cartao) : formatarReais(0);
+    area.querySelector('#mes-sobra').textContent = saldoTexto(saldoFim - cartao);
+  }
   area.querySelector('#mes-previsao').hidden = !temPrevisao(ultimoDiaDoMes(mesResumo), agora().data);
   // O orçamento tem erro próprio: se falhar, o resto do Início segue normal.
   const areaOrcamento = tela.querySelector('#inicio-orcamento');
