@@ -312,6 +312,10 @@ select {
 .numeros small { display: block; color: var(--apagado); font-size: 12px; }
 .numeros strong { display: block; color: var(--tinta); font: 450 17px var(--fonte-titulo); overflow-wrap: anywhere; }
 .numeros strong.entrada { color: var(--verde); }
+.mes-cartao { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--linha); }
+.mes-cartao[hidden] { display: none; }
+.mes-cartao-linha { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--apagado); padding: 2px 0; }
+.mes-cartao-linha strong { display: inline; font: 450 13px var(--fonte-titulo); }
 #inicio-mes .navega .mes { margin: 0; }
 /* Computador largo: duas colunas (saldo, cartões e últimas | resumo do mês e gráfico). */
 @media (min-width: 1100px) {
