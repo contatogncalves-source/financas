@@ -24,3 +24,18 @@ export function cobrancasDoMes(assinaturas, mes, agoraIso) {
   }
   return resultado;
 }
+
+// Trocar o dia da cobrança (etapa 72): o "início" é a âncora de todos os ciclos, então só o DIA dele muda;
+// mês, ano e hora ficam (as cobranças já lançadas não mudam; valem as próximas).
+export function novoInicio(inicioIso, dia) {
+  const { data, hora } = deDataHora(inicioIso);
+  return paraDataHora(`${data.slice(0, 8)}${doisDigitos(dia)}`, hora);
+}
+
+// shortcut: só os dias 1 a 28 (o dia 29, 30 ou 31 pularia meses curtos); upgrade se alguém precisar de "último dia do mês".
+// Devolve { dia } ou { erro }.
+export function lerDiaDaCobranca(texto) {
+  const t = String(texto ?? '').trim();
+  const dia = /^\d{1,2}$/.test(t) ? Number(t) : 0;
+  return dia >= 1 && dia <= 28 ? { dia } : { erro: 'Dia de 1 a 28.' };
+}
