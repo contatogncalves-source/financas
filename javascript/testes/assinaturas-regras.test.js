@@ -31,3 +31,19 @@ test('inativa ou antes do início não aparece', () => {
   assert.equal(cobrancasDoMes([a({ ativa: false })], '2026-12', AGORA).length, 0);
   assert.equal(cobrancasDoMes([a()], '2026-03', AGORA).length, 0);
 });
+
+// ---------- trocar o dia da cobrança (etapa 72) ----------
+import { novoInicio, lerDiaDaCobranca } from '../assinaturas-regras.js';
+
+test('novo início: muda só o dia, mantém mês, ano e hora (fuso de São Paulo)', () => {
+  assert.equal(novoInicio('2026-11-20T22:01:00-03:00', 15), '2026-11-15T22:01:00-03:00');
+  // 02:30 de São Paulo é 05:30 em UTC; o dia vale o de São Paulo, não o do UTC
+  assert.equal(novoInicio('2026-11-20T02:30:00-03:00', 5), '2026-11-05T02:30:00-03:00');
+});
+
+test('dia da cobrança: de 1 a 28, senão erro (meses curtos não têm 29, 30, 31)', () => {
+  assert.deepEqual(lerDiaDaCobranca('15'), { dia: 15 });
+  assert.deepEqual(lerDiaDaCobranca(' 1 '), { dia: 1 });
+  assert.deepEqual(lerDiaDaCobranca('28'), { dia: 28 });
+  for (const ruim of ['', '0', '29', '31', '2,5', 'abc', '-3']) assert.ok(lerDiaDaCobranca(ruim).erro, ruim);
+});

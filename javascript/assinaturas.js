@@ -3,12 +3,13 @@
 // Por quê assim: quem calcula quais cobranças faltam é o banco (função cobrar_assinaturas() em
 // sql/03_faturas.sql). O app só pede "cobre o que faltar" ao abrir as telas. Se dois aparelhos
 // pedirem juntos, o banco ignora a cobrança repetida, então chamar a mais não faz mal.
-// Na lista dá para mudar título, valor e categoria (valem para as PRÓXIMAS cobranças) e desativar.
+// Na lista dá para mudar título, valor, categoria, cartão/conta e dia da cobrança (valem para as PRÓXIMAS cobranças) e desativar.
 
 import { banco } from './supabase.js';
 import { formatarReais } from './dinheiro.js';
 import { validarTransacao } from './transacoes-regras.js';
 import { deDataHora } from './datas.js';
+import { novoInicio, lerDiaDaCobranca } from './assinaturas-regras.js';
 import { ligarSegurar } from './segurar.js';
 import {
   elemento, campo, centavosParaCampo, mensagemErro, mostrarErroGeral, mostrarErrosDosCampos,
@@ -113,9 +114,11 @@ function abrirEdicao(a) {
   form.reset();
   limparErros(dialogoEdicao);
   dialogoEdicao.querySelector('h3').textContent = a.titulo;
-  const conta = contasPorId[a.conta_id];
   dialogoEdicao.querySelector('.aviso').textContent =
-    `${conta ? conta.descricao : '?'} · ${diaDaCobranca(a.inicio)}. As mudanças valem para as próximas cobranças.`;
+    'As mudanças valem para as próximas cobranças. As já lançadas continuam como estão.';
+  form.conta_id.replaceChildren(...Object.values(contasPorId).map((c) => new Option(c.descricao, c.id)));
+  form.conta_id.value = a.conta_id;
+  form.dia.value = Number(deDataHora(a.inicio).data.slice(8));
   form.titulo.value = a.titulo;
   form.valor.value = centavosParaCampo(a.valor);
   form.categoria.value = a.categoria;
@@ -147,6 +150,11 @@ function criarDialogos() {
       <p class="login-erro erro-geral" role="alert" hidden></p>
       ${campo('titulo', 'Título', 'maxlength="60"', 'assinatura')}
       ${campo('valor', 'Valor', 'inputmode="decimal" placeholder="0,00" autocomplete="off"', 'assinatura')}
+      <div class="linha2">
+        <div class="campo"><label for="campo-conta_id-assinatura">Conta ou cartão</label>
+          <select id="campo-conta_id-assinatura" name="conta_id"></select></div>
+        ${campo('dia', 'Dia da cobrança', 'inputmode="numeric" maxlength="2" autocomplete="off"', 'assinatura')}
+      </div>
       ${campo('categoria', 'Categoria', 'maxlength="30" list="categorias-sugeridas" autocomplete="off"', 'assinatura')}
       <div class="acoes">
         <button type="button" class="botao-secundario cancelar">Cancelar</button>
@@ -170,18 +178,28 @@ async function salvar(evento) {
   if (botao.disabled) return;
   limparErros(dialogoEdicao);
   const form = dialogoEdicao.querySelector('form');
-  // Reaproveita as regras da transação para título, valor e categoria; data, hora e conta
+  // Reaproveita as regras da transação para título, valor, categoria e conta; data e hora
   // não mudam aqui, então vão valores fixos só para passar na conferência.
   const { erros, registro } = validarTransacao({
     tipo: 'saida', titulo: form.titulo.value, valor: form.valor.value, categoria: form.categoria.value,
-    data: '2000-01-01', hora: '00:00', conta_id: emEdicao.conta_id,
+    data: '2000-01-01', hora: '00:00', conta_id: form.conta_id.value,
   });
-  if (!registro) return mostrarErrosDosCampos(dialogoEdicao, erros);
+  // O dia só é conferido (e gravado) se mudou: uma assinatura antiga no dia 30 continua podendo ser salva sem mexer nele.
+  const diaAntigo = Number(deDataHora(emEdicao.inicio).data.slice(8));
+  const lido = lerDiaDaCobranca(form.dia.value);
+  const mudouDia = String(form.dia.value).trim() !== String(diaAntigo);
+  if (mudouDia && lido.erro) erros.dia = lido.erro;
+  if (!registro || (mudouDia && lido.erro)) return mostrarErrosDosCampos(dialogoEdicao, erros);
 
+  const mudancas = { titulo: registro.titulo, valor: registro.valor, categoria: registro.categoria, conta_id: registro.conta_id };
+  if (mudouDia) mudancas.inicio = novoInicio(emEdicao.inicio, lido.dia);
   botao.textContent = 'Salvando…';
-  const { error } = await enquantoSalva(dialogoEdicao, () => banco.from('assinaturas')
-    .update({ titulo: registro.titulo, valor: registro.valor, categoria: registro.categoria })
-    .eq('id', emEdicao.id));
+  const { error } = await enquantoSalva(dialogoEdicao, async () => {
+    const resposta = await banco.from('assinaturas').update(mudancas).eq('id', emEdicao.id);
+    // Se o novo dia já passou neste mês, a cobrança deste mês é lançada agora.
+    if (!resposta.error && mudouDia) await cobrarAssinaturas();
+    return resposta;
+  });
   botao.textContent = 'Salvar';
   if (error) return mostrarErroGeral(dialogoEdicao, mensagemErro(error, 'Não foi possível salvar. Tente de novo.'));
   dialogoEdicao.close();
